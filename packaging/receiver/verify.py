@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-DEFAULT = ROOT / "dist/heyplay-0.4.1-x86-debug.fpk"
+DEFAULT = ROOT / "dist/heyplay-0.4.2-x86-debug.fpk"
 HOOKS = {"cmd/main"} | {
     f"cmd/{action}_{phase}"
     for action in ("config", "install", "uninstall", "upgrade")
@@ -112,7 +112,7 @@ def verify(path):
         check(manifest == expected, "changed manifest")
         check((manifest["appname"], manifest["version"], manifest["platform"],
                manifest["display_name"], manifest["desktop_applaunchname"]) ==
-              ("heyplay", "0.4.1", "x86", "HeyPlay", "heyplay.main"), "manifest")
+              ("heyplay", "0.4.2", "x86", "HeyPlay", "heyplay.main"), "manifest")
         check("service_port" not in manifest, "management service port not permitted")
         config(outer)
         with tarfile.open(fileobj=io.BytesIO(read(outer, "app.tgz")), mode="r:gz") as app:

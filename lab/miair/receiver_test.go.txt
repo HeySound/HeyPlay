@@ -318,10 +318,35 @@ func TestPanelSettingsAndState(t *testing.T) {
 		t.Fatal("missing admin hint")
 	}
 	request("/state", "42", url.Values{}, 405)
+	calls := 0
+	p.btCheck = func(ctx context.Context) bluetoothReport {
+		calls++
+		return bluetoothReport{Summary: "未检测到蓝牙", Checks: []bluetoothCheck{{Label: "蓝牙控制器", Detail: "设备不可用"}}}
+	}
+	request("/bluetooth", "", nil, 403)
+	request("/bluetooth", "42", url.Values{}, 405)
+	if calls != 0 {
+		t.Fatal("invalid request probed hardware")
+	}
+	beforeBT := p.snapshot()
+	for range 2 {
+		report := request("/bluetooth", "42", nil, 200)
+		body := report.Body.String()
+		if !strings.Contains(body, "未检测到蓝牙") || strings.Contains(body, p.csrf) || strings.Contains(body, host) || strings.Contains(body, dev) {
+			t.Fatal("unexpected bluetooth status")
+		}
+	}
+	if calls != 1 || p.snapshot().Revision != beforeBT.Revision || starts != 0 || stops != 0 {
+		t.Fatal("bluetooth check altered receiver or bypassed cooldown")
+	}
 	idle := p.snapshot()
 	var last string
 	for i := 0; i < 2; i++ {
 		w := request("", "42", nil, 200)
+		page := w.Body.String()
+		if !strings.Contains(page, "蓝牙接收") || !strings.Contains(page, "重新检测") || strings.Contains(page, "模拟手机请求") || strings.Contains(page, "确认配对") || !strings.Contains(page, "</html>") {
+			t.Fatal("invalid hardware-check panel")
+		}
 		csp := w.Header().Get("Content-Security-Policy")
 		_, rest, _ := strings.Cut(csp, "script-src 'nonce-")
 		nonce, _, _ := strings.Cut(rest, "'")

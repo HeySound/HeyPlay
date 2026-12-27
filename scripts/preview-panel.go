@@ -183,6 +183,11 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-preview'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; form-action 'self'; base-uri 'none'")
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if r.Method == "GET" && r.URL.Path == panelPath+"/bluetooth" {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"Summary":"未检测到蓝牙","Advice":"本机模拟预览，不查询实际硬件。","Checks":[{"Label":"蓝牙控制器","Detail":"系统未识别到蓝牙控制器","OK":false},{"Label":"BlueZ","Detail":"服务未运行","OK":false},{"Label":"音频接收端","Detail":"尚未确认","OK":false},{"Label":"BlueALSA","Detail":"服务未运行","OK":false}]}`))
+		return
+	}
 	if r.Method == "GET" && r.URL.Path == panelPath+"/state" {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{

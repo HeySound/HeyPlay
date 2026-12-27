@@ -1,6 +1,6 @@
 # 蓝牙音箱接收与新设备配对
 
-2026-12-27 · 本地开发实验。Intel 0.4.1 没有蓝牙入口，实验也没有安装到飞牛。
+2026-12-27 · Intel 0.4.2 新增「蓝牙接收 → 设备检测」，只读核对系统是否具备接收条件。配对管理与蓝牙收流仍在实验中，未交付到 FPK。
 
 [蓝牙 A2DP](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/a2dp_v1-4-1_1752513648/A2DP_v1.4.1/out/en/index-en.html) 中手机充当 Source，NAS 充当 Sink。手机蓝牙列表里选中 NAS，手机的媒体音频由 NAS 接收和解码，经 HeyPlay 送往已选的 USB 音箱或 3.5 mm 输出。音箱自身无需支持蓝牙。电话免提、麦克风、LE Audio 与 [HiPlay](hiplay.md) 各有独立需求。
 
@@ -10,7 +10,7 @@
 
 总开关仍控制原来的三项。启动服务不自动允许新设备配对。停止服务或关闭最后一种接收协议时，演示会一起结束蓝牙会话并保留已配对记录。离线演示关闭网页后重置，未对正在使用的 NAS 增加模拟控件。
 
-## 用户操作
+## 配对交互预览
 
 1. 日常保持蓝牙接收待机，允许已配对且在 HeyPlay 获授权的手机回连。启动服务、应用重启都不主动开放新配对。
 2. 新手机第一次使用时，从主面板小米妙播下方进入「蓝牙接收 → 配对与管理」，再点「连接新设备」。默认 2 分钟。可预选 3 分钟、5 分钟或「持续」。持续模式首次开启前显示确认，手动结束或停服后回到 2 分钟。
@@ -23,7 +23,7 @@
 
 ## 设备条件与实现
 
-- 需要支持传统蓝牙 BR/EDR 的控制器、驱动和固件。仅支持 BLE 的适配器或[飞牛蓝牙配网](https://help.fnnas.com/articles/v1/settings/ble)不能证明可收 A2DP。交接资料里曾记录测试环境未检测到蓝牙控制器和接收服务。本轮未重查 NAS，设备能力仍待核实。
+- 需要支持传统蓝牙 BR/EDR 的控制器、驱动和固件。仅支持 BLE 的适配器或[飞牛蓝牙配网](https://help.fnnas.com/articles/v1/settings/ble)不能证明可收 A2DP。[本轮实机核查](development.md#intel-接收器-042)未检测到蓝牙控制器，系统总线上没有运行的 BlueZ 和 BlueALSA。当前内核包含 btusb 模块。安装适配器后还需要核实驱动及固件、系统蓝牙服务和接收后端，单插适配器不能保证配对播放。
 - 由宿主 BlueZ 管理设备和配对。使用已有 [BlueALSA](https://github.com/arkq/bluez-alsa) 的 A2DP Sink 解码。确认包用户具备访问系统总线、蓝牙服务和目标声卡的权限。若已有 PipeWire 接管该角色，须先评估已有路由，避免同一控制器重复注册。
 - 接手的原型用 bluealsa-aplay 直写声卡。HeyPlay 的 [Go 接收实验](../lab/miair/bluealsa.go.txt)改为调用 [Manager1](https://github.com/arkq/bluez-alsa/blob/v5.0.0/doc/org.bluealsa.Manager1.7.rst) 和 [PCM1.Open](https://github.com/arkq/bluez-alsa/blob/v5.0.0/doc/org.bluealsa.PCM1.7.rst)。在打开前后检查同一适配器、配对、连接、阻止状态、本地授权、方向、序号与格式。只接收单路处于传输状态的立体声媒体流，拒绝空闲、麦克风及反向输出。
 - [蓝牙侧的 A2DP-sink 对应本机 PCM source](https://github.com/arkq/bluez-alsa/blob/v5.0.0/src/ba-transport.c#L421-L447)。保留控制句柄，用可中断的管道读取音频。接入同一[音频输出](../lab/miair/audio.go.txt)，遵守 30% 的软件上限。收到新音源后取消旧流，清理不能影响后继音源。没有自动启动蓝牙服务、更换系统默认设备或改硬件混音器。

@@ -46,7 +46,7 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     cp -R "$work/internal/miplay" internal/
     cp "$root/../../internal/output/port.go" internal/output/
     cp "$root/audio_hook.go.txt" internal/localaudio/heyplay_output.go
-    for f in panel audio stack preferences music; do cp "$root/$f.go.txt" "receiver/$f.go"; done
+    for f in panel audio stack preferences music bluetooth_probe bluetooth_probe_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
     cp "$root/panel.html" receiver/
     for patch in miplay position music; do git apply "$root/$patch.patch"; done
     cp "$root/local_test.go.txt" internal/localaudio/heyplay_test.go

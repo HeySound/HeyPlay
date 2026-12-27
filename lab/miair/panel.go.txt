@@ -38,6 +38,11 @@ type model struct {
 	Inputs, Outputs                                        []choice
 }
 type panel struct {
+	// Separate lock: a slow or missing system bus cannot block the receivers.
+	btMu                             sync.Mutex
+	btCheck                          func(context.Context) bluetoothReport
+	btLast                           time.Time
+	btReport                         bluetoothReport
 	mu                               sync.Mutex
 	parent                           context.Context
 	cfg                              setup
@@ -366,6 +371,26 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Header.Get("X-Trim-Isadmin") != "true" || r.Header.Get("X-Trim-Userid") == "" {
 		http.Error(w, "请从飞牛桌面使用管理员账号打开 HeyPlay", 403)
+		return
+	}
+	if r.URL.Path == prefix+"/bluetooth" {
+		if r.Method != "GET" {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		p.btMu.Lock()
+		if time.Since(p.btLast) >= time.Second {
+			check := p.btCheck
+			if check == nil {
+				check = probeBluetooth
+			}
+			p.btReport = check(r.Context())
+			p.btLast = time.Now()
+		}
+		report := p.btReport
+		p.btMu.Unlock()
+		h.Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(report)
 		return
 	}
 	if r.Method == "POST" && r.URL.Path == prefix+"/control" {

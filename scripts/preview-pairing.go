@@ -30,19 +30,14 @@ func replace(s, marker, value string) string {
 func main() {
 	// Run the production templates and its form, picker and guide JS. The
 	// offline controller replaces network polling and handles form submits.
-	panel, _, ok := strings.Cut(read("lab/miair/panel.html"), "  window.addEventListener('pageshow'")
+	panel, _, ok := strings.Cut(read("lab/miair/panel.html"), "  // Bluetooth capability checks")
 	if !ok {
 		panic("missing polling boundary")
 	}
 	panel = replace(panel, "<title>HeyPlay</title>", `<title>HeyPlay · 完整面板预览</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-preview'; base-uri 'none'; form-action 'none'">`)
 	panel = replace(panel, "</head>", `{{template "bt-style"}}</head>`)
-	panel = replace(panel, "</main>", `</main>{{template "bt-dialogs"}}`)
-	panel = replace(panel, `{{if .MiPlay}}checked{{end}}>
-        </label>`, `{{if .MiPlay}}checked{{end}}>
-        </label>
-        {{template "bt-row"}}`)
-	panel = replace(panel, "HeyPlay 0.4.1", "HeyPlay · 离线预览")
+	panel = replace(panel, "HeyPlay 0.4.2", "HeyPlay · 离线预览")
 	panel = replace(panel, "const settings=$('#settings')", "let settings=$('#settings')")
 	panel = replace(panel, `href="/app/heyplay"`, `href="#"`)
 	panel = strings.ReplaceAll(panel, `action="/app/heyplay/control"`, `action="#"`)

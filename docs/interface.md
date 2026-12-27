@@ -19,6 +19,10 @@
 
 面板下方显示 30% 软件音量上限。它不改变音箱自身的硬件音量。手机投送测试见[网易云音乐和 QQ 音乐](music-apps.md)。
 
+## 蓝牙状态
+
+0.4.2 的「蓝牙接收」排在小米妙播下方。点击整行可查看控制器、BlueZ、音频接收端和 BlueALSA 的状态。接入适配器后可点「重新检测」。检测不改动当前音源、音箱、网络或自动恢复。详细结果见[实机检测](development.md#intel-接收器-042)。正式配对流程尚未接入，参见[蓝牙说明](bluetooth.md)。
+
 ## 手机入口
 
 [应用入口配置](../packaging/receiver/app/ui/config)沿用桌面端的飞牛网关和管理员校验，无须在 NAS 另开管理端口。按照[飞牛 WebUI 容器规范](https://developer.fnnas.com/docs/core-concepts/app-entry/)，飞牛 App 1.36.0 及以上支持 `feature.app`。保留原生返回按钮，允许横竖屏和「请求桌面模式」。旧版本忽略这些配置，默认容器内仍按实际宽度排版。
