@@ -32,6 +32,11 @@ section p{border-top:1px solid var(--line)}
 <header><div><b>HeyPlay</b><span>fnOS · {{.Arch}}</span></div><a href="/app/heyplaycheck">重新检查</a></header>
 <h1>音频接收环境检查</h1>
 <p>这份快照只检查本机环境。它不会接收投送、播放声音或更改系统设置。</p>
+{{if .Checks}}<section>
+<h2>接收器自测</h2>
+{{template "list" .Checks}}
+<p>通过本机回环地址验证 DLNA 控制和经典 AirPlay 握手。没有广播设备、请求声卡或连接媒体源。此项不验证 AirPlay 2 时钟、音质或实际出声。</p>
+</section>{{end}}
 <section>
 <h2>音频输出</h2>
 {{template "list" .Outputs}}
@@ -42,7 +47,7 @@ section p{border-top:1px solid var(--line)}
 {{template "list" .Network}}
 <p>已有绑定可能来自正在运行的接收器。请先核实服务用途。端口快照不能判断手机能否发现 NAS，也不能确认播放成功。</p>
 </section>
-<footer>HeySound · 开发验证版 0.1.0 · 检查结果仅在本页展示</footer>
+<footer>HeySound · 开发验证版 {{if .Checks}}0.2.0{{else}}0.1.0{{end}} · 检查结果仅在本页展示</footer>
 </main>
 </body>
 </html>

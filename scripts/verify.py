@@ -1,4 +1,5 @@
 """Check both fnpack archives in memory. Do not execute packaged binaries."""
+import argparse
 import io
 import json
 import tarfile
@@ -23,8 +24,20 @@ def members(archive):
     return set(names)
 
 
+parser = argparse.ArgumentParser()
+parser.add_argument("platform", nargs="?", choices=["x86", "arm", "both"], default="both")
+parser.add_argument("--lab", action="store_true")
+args = parser.parse_args()
+if args.lab and args.platform != "x86":
+    parser.error("the receiver lab targets x86 only")
+version = "0.2.0" if args.lab else "0.1.0"
+if args.lab:
+    assets.update({"receiver-check", "COPYING"})
+
 for platform, machine in [("x86", 62), ("arm", 183)]:
-    path = root / "dist" / f"heyplaycheck-0.1.0-{platform}-debug.fpk"
+    if args.platform not in ("both", platform):
+        continue
+    path = root / "dist" / f"heyplaycheck-{version}-{platform}-debug.fpk"
     with tarfile.open(path) as outer:
         assert members(outer) == expected
         for hook in hooks:
@@ -35,7 +48,7 @@ for platform, machine in [("x86", 62), ("arm", 183)]:
         )
         assert manifest["platform"] == platform
         assert manifest["appname"] == "heyplaycheck"
-        assert manifest["version"] == "0.1.0"
+        assert manifest["version"] == version
         assert outer.extractfile("cmd/main").read() == (root / "packaging/cmd/main").read_bytes()
         content = io.BytesIO(outer.extractfile("app.tgz").read())
         with tarfile.open(fileobj=content, mode="r:gz") as app:
@@ -51,4 +64,11 @@ for platform, machine in [("x86", 62), ("arm", 183)]:
             assert header[:6] == b"\x7fELF\x02\x01"
             assert int.from_bytes(header[18:20], "little") == machine
             assert app.getmember("heyplaycheck").mode & 0o111
+            if args.lab:
+                data = app.extractfile("receiver-check").read()
+                assert data == (root / "dist/heyplay-lab-linux-amd64").read_bytes()
+                assert data[:6] == b"\x7fELF\x02\x01"
+                assert int.from_bytes(data[18:20], "little") == machine
+                assert app.getmember("receiver-check").mode & 0o111
+                assert app.extractfile("COPYING").read() == (root / "lab/miair/COPYING").read_bytes()
             print(path.name, "OK")

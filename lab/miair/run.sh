@@ -12,7 +12,7 @@ git -C "$src" archive "$sha" | tar xf - -C "$work"
 cd "$work"
 case "$mode" in
   baseline|reproduce) ;;
-  patched|build|prototype)
+  patched|build|prototype|receiver-x86)
     for patch in output bridge seek; do
       git apply --check "$root/$patch.patch"
       git apply "$root/$patch.patch"
@@ -24,12 +24,23 @@ export GOWORK=off
 go mod download
 go mod verify
 core=(./internal/{airplay,airplay2,config,diagnostics,dlna,localaudio,media})
-if [[ "$mode" == build || "$mode" == prototype ]]; then
+if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; then
   # Compile from a reduced tree. No server, cloud SDK, web app or packaging.
   mkdir -p slim/internal
   cp go.mod go.sum slim/
   cp -R "${core[@]}" slim/internal/
   cd slim
+  if [[ "$mode" == receiver-x86 ]]; then
+    mkdir receiver
+    cp "$root/receiver.go.txt" receiver/main.go
+    go vet ./receiver
+    go run -race ./receiver -mode check
+    dest="$root/../../dist"
+    mkdir -p "$dest"
+    GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$dest/heyplay-lab-linux-amd64" ./receiver
+    file "$dest/heyplay-lab-linux-amd64"
+    exit 0
+  fi
   if [[ "$mode" == prototype ]]; then
     mkdir internal/output
     cp "$root/../../internal/output/port.go" internal/output/

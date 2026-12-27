@@ -1,6 +1,25 @@
 # 飞牛开发与本地验证
 
-2026-12-27。这里的构建对象是独立检查包 `heyplaycheck` 0.1.0。产品用名为 HeyPlay。检查包可与未来接收器分开卸载，不带 Shairport Sync、NQPTP、DLNA 或播放功能。
+2026-12-27。独立检查包 `heyplaycheck` 有基础版 0.1.0 和 Intel 自测版 0.2.0。两者使用相同包名，均未附带 Shairport Sync、NQPTP、FFmpeg，也不提供实际播放入口。
+
+## Intel 自测包
+
+```sh
+# 上游克隆按 lab/README.md 准备，需包含 v2.2.0 标签
+./scripts/build.sh x86 lab "$work/miair"
+python3 scripts/verify.py x86 --lab
+go test -race -tags=receiverlab ./...
+```
+
+构建脚本先在开发机运行 [接收器实验程序](../lab/miair/receiver.go.txt) 的回环模式，再为 Linux amd64 生成静态二进制。FPK 中的服务只传固定参数 `-mode check`。管理员首次打开页面时，服务在本机回环地址临时监听，依次请求 DLNA 设备描述、SOAP GetTransportInfo 和经典 AirPlay RTSP OPTIONS。子进程随后退出，检查结果在服务重启前复用。常规刷新只更新设备和端口。调试包仅供内部联调。
+
+在 Intel x86_64、fnOS 1.2.1202 上实测，手动安装、包用户启动、统一网关和三项控制请求均通过。模拟输出候选和 USB 播放节点具备读写权限。应用进程 PATH 没有找到 ffmpeg、aplay。UDP 319、320、9000 和 TCP 7000 已被占用，未确定所属进程。未更改现有接收器或音量。实测不涵盖音频解码、真实写入、手机发现和 AirPlay 2 同步。
+
+下一版随包准备对应架构的播放组件。避免依赖系统命令路径，避免自动停止其他接收器。分别验证板载和 USB 声卡，设备重插后重新识别，避免根据临时数字索引绑定。完成 x86 测试后再构建 ARM64。
+
+## 商店的架构选择
+
+同一份代码、同一个应用标识，同批发布建议共用版本号。按飞牛 [Manifest](https://developer.fnnas.com/docs/core-concepts/manifest/) 和 [FAQ](https://developer.fnnas.com/docs/faq/) 分别打包 `platform=x86`（linux/amd64）与 `platform=arm`（linux/arm64）。两种 CPU 各自构建和测试原生程序、动态库和时钟组件，分别签名。避免把两套运行库装进一个 all 包。[上架流程第 4、5 节](https://developer.fnnas.com/docs/quick-started/publish-application/)允许一次上传一个或多个平台。可先提交 x86，ARM 实测通过后在后续版本加入。
 
 ## 工具和入口
 
@@ -12,7 +31,7 @@
 | 目标设备 | fnOS 测试机、系统的 sh、flock、可访问的 /proc 与统一网关。设备上的 [appcenter-cli](https://developer.fnnas.com/docs/cli/appcentercli/) 可辅助测试，不需要在开发机安装。 |
 | 上架 | [申请账号](https://developer.fnnas.com/console/register) · [签名](https://developer.fnnas.com/docs/quick-started/app-signing/) · [发布流程](https://developer.fnnas.com/docs/quick-started/publish-application/) |
 
-## 代码和权限
+## 基础版 0.1.0 代码和权限
 
 ```text
 probe/                     内核状态解析、管理页面、Unix Socket 和单元测试
@@ -31,11 +50,11 @@ scripts/
 构建时使用 `fnpack create` 的基础图标、空向导和无操作的安装、配置、升级及卸载钩子。以后发布接收器时需准备正式图标、版本和真实页面截图。
 
 - 只在包用户下运行。诊断目的在于验证加入 `audio` 后是否确有播放节点读写权限。该组在部分机器上还可访问录音设备，检查代码只对播放节点做权限查询，不打开设备或录制。实际属组与授权行为以测试机为准。
-- 页面使用[统一网关](https://developer.fnnas.com/docs/core-concepts/gateway-registration/)的 `/app/heyplaycheck`，检查网关转发的用户 ID 和管理员标记。只在应用目标目录创建属主可访问的 `check.sock`，不监听 TCP/UDP。实际网关进程能否连接仍需验证。若本地健康检查正常而页面返回 502，先核对网关身份和支持的权限方式。
+- 页面使用[统一网关](https://developer.fnnas.com/docs/core-concepts/gateway-registration/)的 `/app/heyplaycheck`，检查网关转发的用户 ID 和管理员标记。只在应用目标目录创建属主可访问的 `check.sock`，不监听 TCP/UDP。0.2.0 在测试机已成功连接。若本地健康检查正常而页面返回 502，先核对网关身份和支持的权限方式。
 - 读取 /proc/asound/pcm，仅展示播放端点类型、数字地址和权限判断。数字地址只用于这次排查。读取 /proc/net 的 TCP 与 UDP 表及低端口策略。结果按常用端口汇总，不显示本机 IP、设备名、进程或硬件序列号。缺少数据时标明未知。
 - 端口已有绑定不一定影响应用。音频设备有读写权限也不能证明没有被占用、能正常解码或能听到声音。检查包不会调整音量、安装驱动、终止其他服务或更改网络策略。
 
-## 复现构建
+## 复现基础版构建
 
 在仓库根目录执行。构建脚本会查找本地安装的技能校验器，其他位置可通过 `FNOS_VALIDATOR` 指定。脚本固定使用 `--nosign`，无须登录开发者中心。
 

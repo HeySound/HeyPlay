@@ -17,8 +17,8 @@ import (
 
 type row struct{ Label, State, Detail, Level string }
 type report struct {
-	Arch             string
-	Outputs, Network []row
+	Arch                     string
+	Outputs, Network, Checks []row
 }
 
 // Only extract numerical device addresses and coarse device types. Do not
@@ -164,7 +164,7 @@ func network(proc string) []row {
 }
 
 func inspect() report {
-	result := report{Arch: runtime.GOARCH, Network: network("/proc")}
+	result := report{Arch: runtime.GOARCH, Network: network("/proc"), Checks: receiverChecks()}
 	f, err := os.Open("/proc/asound/pcm")
 	if err != nil {
 		result.Outputs = []row{{"ALSA", "无法读取设备列表", "检查内核驱动和 /proc/asound/pcm 可见性", "warn"}}

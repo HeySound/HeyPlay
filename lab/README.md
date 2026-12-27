@@ -34,6 +34,14 @@ git clone --depth=1 --branch v1.7.18 https://github.com/youyoudezhuzhu/FusionPla
 - `build` 在空目录中仅保留七个 Go 包和模块文件，以 `CGO_ENABLED=0` 编译 Linux amd64 与 arm64 库。这个步骤不产生可安装的接收服务。
 - `prototype` 在精简目录临时加入 [HeyPlay Port](../internal/output/port.go)，用独立控制器共享一个模拟写入端。重复 5 轮[换源](miair/shared_test.go.txt)和 SOAP 测试。生产版尚需把模拟输出替换成长期打开、可取消的声卡写入端。
 
+### Intel 回环与接收实验
+
+```sh
+./lab/miair/run.sh "$work/miair" receiver-x86
+```
+
+[实验入口](miair/receiver.go.txt)在临时精简树中编译，默认仅在本机检查经典 AirPlay RTSP 和 DLNA，禁止解码。开发机构建时先以竞态检测运行该模式，再生成 `dist/heyplay-lab-linux-amd64`。独立的命令行模式允许在专用 Linux 环境列出端点或指定单个局域网地址和声卡。该路径使用带补丁的本地输出控制器，尚未切换为共享物理写入端。真实接收需外部 FFmpeg、ALSA 后端，AirPlay 2 还需独立的原生运行库与时钟权限。局域网监听、音量上限和热插拔未做硬件验收，禁止对公网开放。自测包的桌面入口仅运行回环。
+
 ## FusionPlay 1.7.18
 
 ```sh
