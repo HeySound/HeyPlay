@@ -6,9 +6,10 @@
 
 ## Download 1.0.1 Community Edition
 
-**[x86 download](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz)** · **[ARM64 download (experimental)](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-arm64-fnpack-project.tar.gz)** · **[Source bundle](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-sources.tar.gz)**
+- [HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.0.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
 
-Choose x86 for Intel or AMD NAS devices and ARM64 for 64-bit ARM devices. Both projects require [local packaging with fnpack](docs/listening.md#local-packaging) before installation. The ARM64 build has yet to be tested on an fnOS NAS.
+Choose the package for your NAS and [build the FPK with fnpack](docs/listening.md#local-packaging) before installation. ARM64 has yet to be tested on an fnOS NAS.
 
 The **1.1.0 development version** on this branch can [route protocols to separate speakers](docs/interface.md#按协议分配音箱). USB and analog outputs passed concurrent silent writes. Audible playback still needs verification.
 

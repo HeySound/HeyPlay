@@ -6,9 +6,10 @@
 
 ## 下载 1.0.1 社区版
 
-**[x86 下载包](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz)**　·　**[ARM64 下载包（实验版）](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-arm64-fnpack-project.tar.gz)**　·　**[源码包](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-sources.tar.gz)**
+- [HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.0.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-arm64-fnpack-project.tar.gz) · ARM64 (实验版)
 
-Intel / AMD 选 x86，64 位 ARM 选 ARM64。两个包都需要[用 fnpack 生成 FPK](docs/local-build.md) 后安装。ARM64 尚未在飞牛真机上验证。1.0.1 的三种协议共用一个输出，每次播放一路。
+按 NAS 处理器选择一个工程，[用 fnpack 生成 FPK](docs/local-build.md) 后安装。ARM64 尚未在飞牛真机上验证。1.0.1 的三种协议共用一个输出，每次播放一路。
 
 **1.1.0 测试版** 是当前源码，可[按协议分配音箱](docs/interface.md#按协议分配音箱)。例如 AirPlay 在 USB 音箱播放，DLNA 同时走 3.5 mm 模拟口。已通过[双路静音写入检查](docs/development.md#intel-飞牛双路实测)，实际出声仍待验证。
 
