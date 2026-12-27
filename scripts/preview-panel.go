@@ -42,7 +42,7 @@ type model struct {
 func preset(state, token string) (model, bool) {
 	// Documentation addresses only. Never enumerate the host's interfaces.
 	m := model{
-		CSRF: token, Nonce: "preview", Revision: "preview", MiPlay: true, AirPlay: true, DLNA: true, Auto: true,
+		CSRF: token, Nonce: "preview", Revision: randomID(), Auto: true,
 		Inputs: []choice{
 			{"192.0.2.24", "eth0 · 192.0.2.24", false},
 			{"198.51.100.42", "eth1 · 198.51.100.42", false},
@@ -64,10 +64,11 @@ func preset(state, token string) (model, bool) {
 		return m, true
 	case "pending", "starting":
 		m.Pending = true
+		m.MiPlay, m.AirPlay, m.DLNA = true, true, true
 		m.Message = "等待上次选定的网卡和音箱就绪"
 	case "running", "playing", "partial":
 		m.Running = true
-		m.Message = "小米妙播已启动。经典 AirPlay 已启动。DLNA 已启动"
+		m.MiPlay, m.AirPlay, m.DLNA = true, true, true
 		if state == "playing" {
 			m.Active = "小米妙播"
 		}
@@ -93,7 +94,8 @@ func (m model) problem() string {
 func selectedName(items []choice) string {
 	for _, item := range items {
 		if item.Selected {
-			return item.Name
+			label, _, _ := strings.Cut(item.Name, " (hw:")
+			return label
 		}
 	}
 	return ""
@@ -116,6 +118,12 @@ type preview struct {
 	m  model
 }
 
+func (m *model) stop() {
+	m.Running, m.Pending, m.Active, m.Failed = false, false, "", false
+	m.MiPlay, m.AirPlay, m.DLNA = false, false, false
+	m.Message = ""
+}
+
 func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	if r.ParseForm() != nil || r.PostForm.Get("csrf") != p.m.CSRF || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
@@ -124,56 +132,49 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 	}
 	f := r.PostForm.Get
 	m := &p.m
-	switch action := f("action"); action {
+	action := f("action")
+	if f("rev") != m.Revision || (m.Pending && action != "stop") ||
+		((action == "start" || action == "start-all" || action == "route") && m.Running) ||
+		((action == "apply" || action == "automatic") && !m.Running) {
+		http.Error(w, "接收状态已变更，请刷新后重试", http.StatusConflict)
+		return
+	}
+	switch action {
 	case "stop":
-		m.Running, m.Pending, m.Active, m.Failed = false, false, "", false
-		m.Message = "接收服务已关闭，重启应用也会保持关闭"
+		m.stop()
 	case "automatic":
-		if !m.Running {
-			http.Error(w, "接收状态已变更", http.StatusConflict)
-			return
-		}
 		m.Auto = f("auto") == "1"
-	case "start", "apply":
-		if m.Pending || (action == "apply") != m.Running {
-			http.Error(w, "请先停止当前接收器", http.StatusConflict)
-			return
-		}
+	case "start", "start-all", "quick", "apply", "route":
 		next := *m
+		next.AirPlay, next.DLNA, next.MiPlay = f("airplay") == "1", f("dlna") == "1", f("miplay") == "1"
+		switch action {
+		case "start-all":
+			next.MiPlay, next.AirPlay, next.DLNA = true, true, true
+		case "route":
+			next.stop()
+		}
+		if !next.AirPlay && !next.DLNA && !next.MiPlay && action != "route" {
+			if action == "quick" {
+				m.stop()
+			} else {
+				m.Failed, m.Message = true, "请至少选择一种接收协议"
+			}
+			break
+		}
 		next.Inputs = append([]choice(nil), m.Inputs...)
 		next.Outputs = append([]choice(nil), m.Outputs...)
 		if !selectChoice(next.Inputs, f("host")) || !selectChoice(next.Outputs, f("device")) {
-			m.Failed = true
-			m.Message = "网卡或播放端点已变更，请重新选择"
+			m.Failed, m.Message = true, "网卡或播放端点已变更，请重新选择"
 			break
 		}
-		next.MiPlay, next.AirPlay, next.DLNA = f("miplay") == "1", f("airplay") == "1", f("dlna") == "1"
-		var status []string
-		if next.MiPlay {
-			status = append(status, "小米妙播已启动")
-		}
-		if next.AirPlay {
-			status = append(status, "经典 AirPlay 已启动")
-		}
-		if next.DLNA {
-			status = append(status, "DLNA 已启动")
-		}
-		if len(status) == 0 {
-			m.Failed = true
-			m.Message = "请至少选择一种接收协议"
-			break
-		}
-		next.Auto, next.Active, next.Failed = f("auto") == "1", "", false
-		next.Running = m.Running || action == "start"
-		next.Message = "接收设置已保存"
-		if next.Running {
-			next.Message = strings.Join(status, "。")
-		}
+		next.Auto, next.Running = f("auto") == "1", action != "route"
+		next.Active, next.Message, next.Failed = "", "", false
 		*m = next
 	default:
 		http.Error(w, "未知操作", http.StatusBadRequest)
 		return
 	}
+	m.Revision = randomID()
 	http.Redirect(w, r, panelPath, http.StatusSeeOther)
 }
 
@@ -228,14 +229,18 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	out.WriteTo(w)
 }
 
-func main() {
-	port := flag.Int("port", 18763, "本机预览端口，0 表示自动分配")
-	flag.Parse()
+func randomID() string {
 	var token [16]byte
 	if _, err := rand.Read(token[:]); err != nil {
 		log.Fatal(err)
 	}
-	m, _ := preset("idle", hex.EncodeToString(token[:]))
+	return hex.EncodeToString(token[:])
+}
+
+func main() {
+	port := flag.Int("port", 18763, "本机预览端口，0 表示自动分配")
+	flag.Parse()
+	m, _ := preset("idle", randomID())
 	ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		log.Fatal(err)

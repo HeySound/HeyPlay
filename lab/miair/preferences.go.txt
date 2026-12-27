@@ -94,7 +94,7 @@ func (p *panel) load() {
 	defer f.Close()
 	var v preferences
 	if st, e := f.Stat(); e != nil || !st.Mode().IsRegular() || st.Size() > 8192 ||
-		json.NewDecoder(f).Decode(&v) != nil || !(v.MiPlay || v.AirPlay || v.DLNA) || v.Host == "" || v.Device == "" {
+		json.NewDecoder(f).Decode(&v) != nil || (v.Enabled && !(v.MiPlay || v.AirPlay || v.DLNA)) || v.Host == "" || v.Device == "" {
 		p.fail("上次设置无效，请重新选择")
 		return
 	}

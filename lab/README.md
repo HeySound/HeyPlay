@@ -42,7 +42,7 @@ git clone --depth=1 --branch v1.7.18 https://github.com/youyoudezhuzhu/FusionPla
 
 [实验入口](miair/receiver.go.txt)在临时精简树中编译，默认仅在本机检查经典 AirPlay RTSP 和 DLNA，禁止解码。开发机构建时先以竞态检测运行该模式，再生成 `dist/heyplay-lab-linux-amd64`。独立的命令行模式允许在专用 Linux 环境列出端点或指定单个局域网地址和声卡。该路径使用带补丁的本地输出控制器，尚未切换为共享物理写入端。真实接收需外部 FFmpeg、ALSA 后端，AirPlay 2 还需独立的原生运行库与时钟权限。局域网监听、音量上限和热插拔未做硬件验收，禁止对公网开放。自测包的桌面入口仅运行回环。
 
-### Intel 接收器 0.4.0
+### Intel 接收器 0.4.1
 
 在仓库根目录运行，使用本页开头创建的 `$work` 和上游克隆。另需 GitHub CLI、fnpack 及支持 lavfi、AAC、FLAC、libmp3lame 编码和 FLV 封装的本机 FFmpeg。输出目录须为空或不存在。
 
@@ -52,15 +52,15 @@ gh release download v2.2.0 --repo BearHero520/miair-plus \
 python3 lab/miair/runtime.py "$work/miair-plus-2.2.0-x86.fpk" "$work/intel"
 ./lab/miair/run.sh "$work/miair" app-x86
 ./packaging/receiver/build.sh dist/heyplay-receiver-linux-amd64 "$work/intel"
-python3 packaging/receiver/verify.py dist/heyplay-0.4.0-x86-debug.fpk
+python3 packaging/receiver/verify.py dist/heyplay-0.4.1-x86-debug.fpk
 ```
 
 - [运行库准备脚本](miair/runtime.py) 固定校验[上游发行包](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0)的 SHA-256。只取 FFmpeg、11 个所需动态库、ALSA 配置和许可资料。提取阶段不执行上游程序。未打入上游主程序、登录服务、原生 AirPlay 2 或时钟程序。
 - `app-x86` 和 `receiver-x86` 编译相同代码，分别生成接收器和检查工具所需的文件名。面板入口使用[三协议服务](miair/stack.go.txt)、[共用输出](miair/audio.go.txt)及[设备适配](miair/audio_hook.go.txt)，不使用旧的命令行双协议播放模式。临时树增加上游 miplay 包。[新补丁](miair/miplay.patch)在写入端失效时取消妙播解码，并在接收器待机时刷新发现记录。
-- [响应式控制面板](../docs/interface.md)可在本机模拟。运行中只改自动恢复、切换输出失败、部分协议失效和过期提交均有独立用例。修改界面前执行 `go run scripts/preview-panel.go` 可直接预览。
+- [响应式控制面板](../docs/interface.md)可在本机模拟。总开关与单项联动、停用中修改路由、运行中只改自动恢复、切换输出失败、部分协议失效和过期提交均有独立用例。修改界面前执行 `go run scripts/preview-panel.go` 可直接预览。
 - 0.3.1 起的 [DLNA 补丁](miair/music.patch)只在两个 Intel 接收器构建模式启用，配合[本机定位](miair/position.patch)、[本地状态检查](miair/dlna_hook.go.txt)和[流格式适配](miair/music.go.txt)。[应用投放测试](miair/music_test.go.txt)和[定位用例](miair/position_test.go.txt)用合成信号。另在仓库根执行 `go test -race -count=1 ./...` 与 `go vet ./...`，覆盖[纯音频 FLV 提取](../internal/flvaudio)。
 - [接收器测试](miair/receiver_test.go.txt)用竞态检测重复三轮，覆盖管理授权、表单校验、启停与端口释放、端口冲突下其他协议继续工作、模拟音量和会话交接。另测上游发现报文和[妙播解码](miair/mi_bridge_test.go.txt)，后者把合成脉冲编码成 AAC 后从解码器标准输入送入，检查非零 PCM、失去写入权后及时释放。没有模拟完整手机连接。
-- `-mode check-all` 仅回环，禁用组播和声卡，检查三种监听能同时启动，以及经典 AirPlay 与 DLNA 的控制响应。部署状态见[实机记录](../docs/development.md#intel-接收器-040)。不会在安装时自动执行测试。
+- `-mode check-all` 仅回环，禁用组播和声卡，检查三种监听能同时启动，以及经典 AirPlay 与 DLNA 的控制响应。部署状态见[实机记录](../docs/development.md#intel-接收器-041)。不会在安装时自动执行测试。
 - 本地未签名调试包仅用于内部验证。发布前仍需整理完整对应源代码、构建脚本、修改与许可声明，复核协议和二进制分发条件、签名和上架要求。
 
 ## FusionPlay 1.7.18

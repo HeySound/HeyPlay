@@ -117,6 +117,8 @@ func (p *panel) fail(text string) {
 func (p *panel) disable() {
 	p.pending = false
 	p.saved.Enabled = false
+	p.saved.MiPlay, p.saved.AirPlay, p.saved.DLNA = false, false, false
+	p.cfg.mi, p.cfg.air, p.cfg.dl = false, false, false
 	p.problem = ""
 	p.message = "接收服务已关闭，重启应用也会保持关闭"
 	if p.saved.Device != "" {
@@ -194,14 +196,39 @@ func (p *panel) configure(form url.Values) {
 	cfg := p.cfg
 	cfg.host, cfg.device = form.Get("host"), form.Get("device")
 	cfg.auto = form.Get("auto") == "1"
-	cfg.mi, cfg.air, cfg.dl = form.Get("miplay") == "1", form.Get("airplay") == "1", form.Get("dlna") == "1"
-	if !cfg.mi && !cfg.air && !cfg.dl {
-		p.fail("请至少选择一种接收协议")
-		return
+	action := form.Get("action")
+	switch action {
+	case "start-all":
+		// The master switch always enables all supported receivers, regardless
+		// of the previously active subset or submitted checkbox values.
+		cfg.mi, cfg.air, cfg.dl = true, true, true
+	case "route":
+		cfg.mi, cfg.air, cfg.dl = false, false, false
+	default:
+		cfg.mi, cfg.air, cfg.dl = form.Get("miplay") == "1", form.Get("airplay") == "1", form.Get("dlna") == "1"
+		if !cfg.mi && !cfg.air && !cfg.dl {
+			if action == "quick" {
+				// Stopping the last listener also works after a USB unplug.
+				p.disable()
+			} else {
+				p.fail("请至少选择一种接收协议")
+			}
+			return
+		}
 	}
 	h, d := p.inputs(cfg)
 	if !selected(h, cfg.host) || !selected(d, cfg.device) {
 		p.fail("网卡或播放端点已变更，请重新选择")
+		return
+	}
+	if action == "route" {
+		next := preferenceFor(cfg, h, d)
+		next.Enabled = false
+		if err := persist(p.settingsFile(), next); err != nil {
+			p.fail("无法保存设备设置，请重试")
+			return
+		}
+		p.cfg, p.saved, p.message, p.problem = cfg, next, "设备设置已保存", ""
 		return
 	}
 	s, err := p.startOrRestore(cfg)
@@ -240,8 +267,10 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 	switch action := r.PostForm.Get("action"); action {
 	case "stop":
 		p.disable()
-	case "start", "apply", "automatic":
-		if p.pending || (action != "start") != (p.stack != nil) {
+	case "start", "start-all", "apply", "quick", "automatic", "route":
+		requiresRunning := action == "apply" || action == "automatic"
+		requiresIdle := action == "start" || action == "start-all" || action == "route"
+		if p.pending || (requiresRunning && p.stack == nil) || (requiresIdle && p.stack != nil) {
 			http.Error(w, "接收状态已变更，请刷新页面后重试", 409)
 			return
 		}
@@ -267,14 +296,17 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 func (p *panel) snapshot() model {
 	p.mu.Lock()
 	cfg, s := p.cfg, p.stack
-	m := model{Auto: cfg.auto, Pending: p.pending, MiPlay: cfg.mi, AirPlay: cfg.air, DLNA: cfg.dl,
+	m := model{Auto: cfg.auto, Pending: p.pending,
 		CSRF: p.csrf, Revision: p.revisionLocked(), Message: p.message, Problem: p.problem, Running: s != nil}
 	p.mu.Unlock()
 
 	m.Inputs, m.Outputs = p.inputs(cfg)
 	m.HostName, m.DeviceName = routeName(m.Inputs, cfg.host), routeName(m.Outputs, cfg.device)
-	if m.Pending && m.Problem == "" {
-		m.Notice = "等待上次选定的网卡和音箱就绪"
+	if m.Pending {
+		m.MiPlay, m.AirPlay, m.DLNA = cfg.mi, cfg.air, cfg.dl
+		if m.Problem == "" {
+			m.Notice = "等待上次选定的网卡和音箱就绪"
+		}
 	}
 	var problems []string
 	if m.Problem != "" {
@@ -289,7 +321,7 @@ func (p *panel) snapshot() model {
 		}
 		if cfg.mi && !m.MiPlay {
 			if s.mi != nil {
-				problems = append(problems, "小米妙播已中断，请刷新后重新勾选并应用")
+				problems = append(problems, "小米妙播已中断，请刷新后重新开启")
 			} else {
 				problems = append(problems, miFailed)
 			}

@@ -442,3 +442,94 @@ func TestPanelSettingsAndState(t *testing.T) {
 		t.Fatal("rollback failure reported as active or overwrote settings")
 	}
 }
+
+// Exercise the master switch and individual toggles with real loopback
+// listeners (no discovery and no audio device) and reload the saved state.
+func TestPanelMasterAndQuickControls(t *testing.T) {
+	const host, dev = "127.0.0.1", "plughw:CARD=DAC,DEV=0"
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	ln.Close()
+	cfg := setup{ffmpeg: "/dev/null/disabled", quiet: true, miPort: port, data: t.TempDir(), mi: true, air: true, dl: true, auto: true}
+	devAvailable := true
+	fresh := func() *panel {
+		p := &panel{parent: t.Context(), cfg: cfg, csrf: "lab", inputs: func(c setup) ([]choice, []choice) {
+			nic := []choice{{host, "Lab", c.host == host}}
+			if !devAvailable {
+				return nic, nil
+			}
+			return nic, []choice{{dev, "USB · DAC (hw:2,0)", c.device == dev}}
+		}, start: startStack}
+		p.load()
+		return p
+	}
+	p := fresh()
+	defer p.stop()
+	f := url.Values{"csrf": {"lab"}, "host": {host}, "device": {dev}, "auto": {"1"}}
+	post := func(action string, want int) {
+		t.Helper()
+		f.Set("rev", p.snapshot().Revision)
+		f.Set("action", action)
+		req := httptest.NewRequest("POST", prefix+"/control", strings.NewReader(f.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Trim-Isadmin", "true")
+		req.Header.Set("X-Trim-Userid", "9")
+		w := httptest.NewRecorder()
+		p.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("%s: got %d, want %d", action, w.Code, want)
+		}
+	}
+	check := func(p *panel, air, dl, mi bool) {
+		t.Helper()
+		m := p.snapshot()
+		if m.Running != (air || dl || mi) || m.Pending || m.AirPlay != air || m.DLNA != dl || m.MiPlay != mi || m.Failed {
+			t.Fatalf("unexpected state: running %t, pending %t, air %t dl %t mi %t, %s", m.Running, m.Pending, m.AirPlay, m.DLNA, m.MiPlay, m.Problem)
+		}
+	}
+	check(p, false, false, false)
+	f.Set("device", "stale")
+	post("route", 303)
+	if !p.snapshot().Failed || p.saved.Device != "" {
+		t.Fatal("stored unknown device")
+	}
+	f.Set("device", dev)
+	post("route", 303)
+	check(p, false, false, false)
+	cold := fresh()
+	check(cold, false, false, false)
+	if cold.cfg.host != host || cold.cfg.device != dev || !cold.cfg.auto || cold.saved.Enabled {
+		t.Fatal("lost idle route")
+	}
+	post("start-all", 303)
+	check(p, true, true, true)
+	post("start-all", 409)
+	post("route", 409)
+	f.Set("dlna", "1")
+	post("quick", 303)
+	check(p, false, true, false)
+	if cold = fresh(); !cold.pending || !cold.cfg.dl || cold.cfg.mi || cold.cfg.air {
+		t.Fatal("did not save current subset")
+	}
+	f.Del("dlna")
+	devAvailable = false
+	post("quick", 303)
+	devAvailable = true
+	check(p, false, false, false)
+	cold = fresh()
+	check(cold, false, false, false)
+	if cold.cfg.device != dev || !cold.cfg.auto || cold.saved.Enabled {
+		t.Fatal("stopping last listener lost settings")
+	}
+	f.Set("airplay", "1")
+	post("quick", 303)
+	check(p, true, false, false)
+	post("stop", 303)
+	check(p, false, false, false)
+	check(fresh(), false, false, false)
+	post("start-all", 303)
+	check(p, true, true, true)
+}

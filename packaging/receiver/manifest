@@ -1,5 +1,5 @@
 appname=heyplay
-version=0.4.0
+version=0.4.1
 display_name=HeyPlay
 desc=局域网音频接收器测试版，支持选择 NAS 本机音频输出。协议兼容性和实际播放效果需在目标设备上验证。
 platform=x86
