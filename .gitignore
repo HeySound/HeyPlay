@@ -1,0 +1,26 @@
+# Generated dependencies and local build output
+/vendor/
+/internal/airplay/airport.go
+/heyplay-receiver-linux-amd64
+/build/
+/dist/
+/runtime/
+/out/
+*.fpk
+*.tar.gz
+*.tar.xz
+*.test
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local credentials and diagnostic data
+.env
+.env.*
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.pem
+*.log
