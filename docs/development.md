@@ -1,0 +1,86 @@
+# 飞牛开发与本地验证
+
+2026-12-27。这里的构建对象是独立检查包 `heyplaycheck` 0.1.0。产品用名为 HeyPlay。检查包可与未来接收器分开卸载，不带 Shairport Sync、NQPTP、DLNA 或播放功能。
+
+## 工具和入口
+
+| 用途 | 版本或入口 |
+| --- | --- |
+| 打包 | [官方 fnpack](https://developer.fnnas.com/docs/cli/fnpack/) 1.3.4。使用与开发机匹配的版本，本次为 darwin-arm64。 |
+| 代码与测试 | Go 标准库，本次开发机为 Go 1.27.5，交叉编译 Linux amd64 和 arm64。Bash、Python 3、curl、shasum。 |
+| 规范与检查 | [FNOSP/fnos-developer-skill](https://github.com/FNOSP/fnos-developer-skill/tree/ef941f19266db51ea8f8f3654e1c4ffc5d2a7286) 1.2.0。另核对了[官方更新日志](https://developer.fnnas.com/docs/update-log/)、[文档索引](https://developer.fnnas.com/llms.txt)和[权限规范](https://developer.fnnas.com/docs/core-concepts/privilege/)。 |
+| 目标设备 | fnOS 测试机、系统的 sh、flock、可访问的 /proc 与统一网关。设备上的 [appcenter-cli](https://developer.fnnas.com/docs/cli/appcentercli/) 可辅助测试，不需要在开发机安装。 |
+| 上架 | [申请账号](https://developer.fnnas.com/console/register) · [签名](https://developer.fnnas.com/docs/quick-started/app-signing/) · [发布流程](https://developer.fnnas.com/docs/quick-started/publish-application/) |
+
+## 代码和权限
+
+```text
+probe/                     内核状态解析、管理页面、Unix Socket 和单元测试
+packaging/
+  manifest                 独立诊断包标识
+  config/privilege         包用户及 audio 附加组
+  config/resource          空对象，不申请共享目录或开放 API
+  app/ui/config            桌面入口和本地网关映射
+  cmd/main                 启停、进程匹配与健康检查
+scripts/
+  smoke.sh                 在开发机启动临时 Unix Socket 测试
+  build.sh                 每次新建 fnpack 工程，只复制清单中的文件
+  verify.py                检查两个 FPK 的主清单、资源、执行位及 ELF 架构
+```
+
+构建时使用 `fnpack create` 的基础图标、空向导和无操作的安装、配置、升级及卸载钩子。以后发布接收器时需准备正式图标、版本和真实页面截图。
+
+- 只在包用户下运行。诊断目的在于验证加入 `audio` 后是否确有播放节点读写权限。该组在部分机器上还可访问录音设备，检查代码只对播放节点做权限查询，不打开设备或录制。实际属组与授权行为以测试机为准。
+- 页面使用[统一网关](https://developer.fnnas.com/docs/core-concepts/gateway-registration/)的 `/app/heyplaycheck`，检查网关转发的用户 ID 和管理员标记。只在应用目标目录创建属主可访问的 `check.sock`，不监听 TCP/UDP。实际网关进程能否连接仍需验证。若本地健康检查正常而页面返回 502，先核对网关身份和支持的权限方式。
+- 读取 /proc/asound/pcm，仅展示播放端点类型、数字地址和权限判断。数字地址只用于这次排查。读取 /proc/net 的 TCP 与 UDP 表及低端口策略。结果按常用端口汇总，不显示本机 IP、设备名、进程或硬件序列号。缺少数据时标明未知。
+- 端口已有绑定不一定影响应用。音频设备有读写权限也不能证明没有被占用、能正常解码或能听到声音。检查包不会调整音量、安装驱动、终止其他服务或更改网络策略。
+
+## 复现构建
+
+在仓库根目录执行。构建脚本会查找本地安装的技能校验器，其他位置可通过 `FNOS_VALIDATOR` 指定。脚本固定使用 `--nosign`，无须登录开发者中心。
+
+```sh
+fnpack --help
+fnpack build --help
+go test -count=1 ./...
+go vet ./...
+./scripts/smoke.sh
+./scripts/build.sh x86
+./scripts/build.sh arm
+python3 scripts/verify.py
+```
+
+| 2026-12-27 的本地测试 | 结果及边界 |
+| --- | --- |
+| 5 组 Go 测试、go vet、Shell 语法检查 | 通过。覆盖模拟输出和 USB 的测试样例、忽略纯采集设备、节点缺失、读写拒绝、端口冲突、信息不全、普通账号拒绝。 |
+| 开发机 Unix Socket 冒烟测试 | 通过。包括停机状态、占用文件保护、启动、重复启动拒绝、匿名 403、模拟管理员访问、停止与套接字清理。 |
+| 技能静态校验 | 两架构均只有一项低级别提示，要求核实 audio 组必要性。无高风险提示不等于通过上架审核。 |
+| fnpack 1.3.4 和包内容检查 | x86_64 与 ARM64 均打包成功。核对了包内文件白名单、ELF 架构、脚本执行位、入口和权限。输出目录为 dist，安装包和本机生成文件不提交。 |
+| 飞牛设备、协议、音响 | 未执行。未验证实际 Linux 生命周期、网关身份、驱动、权限组、时钟、投送或声学效果。 |
+
+## 测试机安装与回退
+
+1. 在专用测试机记录系统版本和架构。按[官方说明](https://developer.fnnas.com/docs/quick-started/test-application/)使用应用中心手动安装。x86_64 对应 `dist/heyplaycheck-0.1.0-x86-debug.fpk`，aarch64 对应 `dist/heyplaycheck-0.1.0-arm-debug.fpk`。未签名包可能有安全提示，不用于公开分发。
+2. 如需命令行复测，在测试机上用下列命令。ARM64 需替换文件名。按实际安装状态决定是否启动。CLI 与手动安装的提示可能不同。
+
+```sh
+appcenter-cli install-fpk heyplaycheck-0.1.0-x86-debug.fpk
+appcenter-cli list
+appcenter-cli start heyplaycheck
+```
+
+3. 管理员从飞牛桌面打开页面，插拔 USB 后手动重新检查。分别验证普通用户拒绝、无授权、无声卡、已有协议服务、重复启停及重启恢复。不因显示占用就关闭现有服务。
+4. 用更高版本的同包名测试升级，核对入口、权限、无重复进程。测试失败时停止并通过应用中心卸载检查包。检查包没有共享数据和需要迁移的设置。保留此前验证过的构建供回退，遵循系统的版本限制。
+
+## 正式签名准备
+
+开发者中心要求名称、邮箱、邮件验证码、申请说明和协议确认。申请通过后经邮件激活。每位开发者同一时间最多一张有效证书，签发前核实账号与现有证书归属，不注销其他有效证书。
+
+在仓库外的受限目录生成签名请求，只将 CSR 提交给开发者中心。下载证书后，在独立签名目录导入对应文件。以下是后续操作示例，本次没有导入或提交。
+
+```sh
+fnpack cert import -key ./developer.key -crt ./developer.crt
+fnpack cert status
+```
+
+发行时在审核过的完整应用暂存目录运行 `fnpack build`。检查签名、证书和校验清单，复测最终包，再按流程上传、提审并单独发布。检查工具的开发构建脚本不承担发布任务。凭据、个人邮箱、私钥、证书和原始设备记录均不得进入仓库。

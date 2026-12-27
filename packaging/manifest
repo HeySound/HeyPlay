@@ -1,0 +1,13 @@
+appname=heyplaycheck
+version=0.1.0
+display_name=HeyPlay 兼容性检查
+desc=本地检查播放设备权限和常用协议端口。仅供开发验证，不能接收或播放音乐。
+platform=x86
+source=thirdparty
+maintainer=HeySound
+maintainer_url=https://github.com/HeySound
+desktop_uidir=ui
+desktop_applaunchname=heyplaycheck.main
+ctl_stop=true
+checkport=false
+disable_authorization_path=true

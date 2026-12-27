@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+umask 077
+fail() {
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then printf '%s\n' "$1" >> "$TRIM_TEMP_LOGFILE"; fi
+    printf '%s\n' "$1" >&2
+    exit 1
+}
+[ -n "${TRIM_APPDEST:-}" ] && [ -n "${TRIM_PKGTMP:-}" ] || fail "未获得应用运行目录"
+bin="$TRIM_APPDEST/heyplaycheck"
+pidfile="$TRIM_PKGTMP/heyplaycheck.pid"
+running() {
+    [ -r "$pidfile" ] && read -r pid < "$pidfile" || return 1
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$pid" -gt 1 ] && [ "/proc/$pid/exe" -ef "$bin" ] && kill -0 "$pid" 2>/dev/null
+}
+ready() { running && "$bin" status; }
+case "${1:-}" in
+    status) ready && exit 0; exit 3 ;;
+    start|stop) ;;
+    *) exit 1 ;;
+esac
+command -v flock >/dev/null || fail "需要系统提供 flock"
+exec 9>"$TRIM_PKGTMP/heyplaycheck.lock"
+flock -w 10 9 || fail "操作仍在进行，请稍后重试"
+case "$1" in
+    start)
+        if running; then ready && exit 0; fail "服务仍在运行，本地套接字健康检查失败"; fi
+        [ -x "$bin" ] || fail "缺少检查程序"
+        "$bin" </dev/null >/dev/null 2>&1 9>&- &
+        child=$!
+        printf '%s\n' "$child" > "$pidfile"
+        i=0
+        while [ "$i" -lt 40 ]; do
+            ready && exit 0
+            kill -0 "$child" 2>/dev/null || break
+            i=$((i+1))
+            sleep 0.1
+        done
+        if running && [ "$pid" = "$child" ]; then kill -TERM "$child" 2>/dev/null || :; fi
+        fail "本地服务未就绪，请核对 CPU 架构、应用身份和套接字权限"
+        ;;
+    stop)
+        if running; then
+            kill -TERM "$pid" || fail "无法停止检查服务"
+            i=0
+            while running; do
+                [ "$i" -lt 50 ] || fail "检查服务未按时退出"
+                i=$((i+1))
+                sleep 0.1
+            done
+        fi
+        rm -f "$pidfile"
+        ;;
+esac

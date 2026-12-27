@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "heyplaycheck.main": {
+      "title": "HeyPlay 兼容性检查",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/heyplaycheck",
+      "gatewaySocket": "check.sock",
+      "url": "/app/heyplaycheck",
+      "allUsers": false,
+      "control": {"accessPerm": "readonly"}
+    }
+  }
+}

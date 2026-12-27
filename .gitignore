@@ -1,0 +1,14 @@
+/dist/
+/build/
+*.fpk
+*.log
+.env
+.env.*
+config.env
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.pem
+.DS_Store
