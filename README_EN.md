@@ -2,17 +2,17 @@
 <h1 align="center">HeyPlay</h1>
 <p align="center"><strong>Wired speakers. Wireless music.</strong></p>
 <p align="center">Stream music to speakers on your fnOS NAS with classic AirPlay, DLNA or Xiaomi MiPlay (experimental).</p>
-<p align="center"><a href="https://heysound.github.io/">HeySound</a> · <a href="README.md">简体中文</a> · <a href="https://www.bilibili.com/video/BV1CW2jz9EDE/">42-second demo</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases">Releases</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/issues">Issues</a></p>
+<p align="center"><a href="https://heysound.github.io/">HeySound</a> · <a href="README.md">简体中文</a> · <a href="https://www.bilibili.com/video/BV1CW2jz9EDE/">Demo</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases">Releases</a></p>
 
 ## Downloads
 
 **HeyPlay 1.0.0 Community Edition** targets x86_64 fnOS systems (Intel / AMD). Use fnpack on macOS or Linux to build the package locally. Ready-to-install FPKs and ARM builds are unavailable.
 
 <table width="100%">
-  <tr><th>File</th><th>Contents</th><th>Links</th></tr>
-  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz">HeyPlay fnpack project</a></strong></td><td>Prebuilt receiver and audio libraries</td><td><a href="#local-packaging">Build</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">Receiver source</a></td><td>Receiver, control panel and Go dependencies</td><td><a href="BUILD.md">Compile (中文)</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">Audio library sources</a></td><td>FFmpeg, ALSA, <a href="https://lame.sourceforge.io/">LAME</a> and OpenSSL</td><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">Hashes</a></td></tr>
+  <tr><th width="235">Download</th><th width="845">Contents and guides</th></tr>
+  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz">fnpack project</a></strong></td><td>Prebuilt receiver and audio libraries · <a href="#local-packaging">Build</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">Receiver source</a></td><td>Receiver, panel and Go dependencies · <a href="BUILD.md">Compile (中文)</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">Library sources</a></td><td>FFmpeg, ALSA, <a href="https://lame.sourceforge.io/">LAME</a> and OpenSSL · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">Hashes</a></td></tr>
 </table>
 
 <picture>
@@ -39,11 +39,12 @@
 
 HeyPlay is a native wireless audio receiver for fnOS. It runs without Docker and plays through USB speakers, a USB DAC or powered speakers connected to the 3.5 mm jack. All three protocols can listen at once. One stream plays at a time through the selected output.
 
-| Source | Where to connect | Support |
-| --- | --- | --- |
-| iPhone, iPad or Mac | Control Center → AirPlay | Classic AirPlay (RAOP) only. No AirPlay 2 or multiroom sync. |
-| NetEase Cloud Music, QQ Music and other DLNA apps | Playback screen → Cast → DLNA | UPnP AV MediaRenderer. Availability depends on the app version, local network permissions and track. |
-| Select Xiaomi phones and tablets | Control Center → MiPlay | Experimental. Requires a compatible model and OS version. |
+<table width="100%">
+  <tr><th width="235">Protocol</th><th width="845">Where to connect</th></tr>
+  <tr><td>AirPlay</td><td>iPhone, iPad or Mac → Control Center → AirPlay. Classic AirPlay (RAOP) only. No AirPlay 2 or multiroom sync.</td></tr>
+  <tr><td>DLNA</td><td>NetEase Cloud Music, QQ Music or another DLNA app → Cast. The UPnP AV MediaRenderer requires a supported track, app version and local network access.</td></tr>
+  <tr><td>MiPlay</td><td>Xiaomi phone or tablet → Control Center → MiPlay. Experimental support on select models and OS versions.</td></tr>
+</table>
 
 The Bluetooth panel checks hardware and system services only. Pairing and A2DP playback are unavailable.
 
