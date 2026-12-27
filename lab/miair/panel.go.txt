@@ -4,11 +4,13 @@ import (
 	"context"
 	"crypto/rand"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,20 +32,21 @@ type choice struct {
 	Selected bool
 }
 type model struct {
-	Running, Pending, MiPlay, AirPlay, DLNA, Auto bool
-	Message, Active, CSRF                         string
-	Inputs, Outputs                               []choice
+	Running, Pending, MiPlay, AirPlay, DLNA, Auto, Failed  bool
+	Nonce, Revision, Notice, DeviceName, HostName, Problem string
+	Message, Active, CSRF                                  string
+	Inputs, Outputs                                        []choice
 }
 type panel struct {
-	mu            sync.Mutex
-	parent        context.Context
-	cfg           setup
-	csrf, message string
-	stack         *stack
-	saved         preferences
-	pending       bool
-	inputs        func(setup) ([]choice, []choice)
-	start         func(context.Context, setup) (*stack, error)
+	mu                               sync.Mutex
+	parent                           context.Context
+	cfg                              setup
+	csrf, message, revision, problem string
+	stack                            *stack
+	saved                            preferences
+	pending                          bool
+	inputs                           func(setup) ([]choice, []choice)
+	start                            func(context.Context, setup) (*stack, error)
 }
 
 func enumerate(cfg setup) ([]choice, []choice) {
@@ -97,88 +100,247 @@ func (p *panel) stop() {
 		p.stack = nil
 	}
 }
+
+// Revisions belong to the settings and service lifecycle, never the current
+// track. Changing tracks must not invalidate an edit in progress.
+func (p *panel) revisionLocked() string {
+	if p.revision == "" {
+		p.revision = rand.Text()
+	}
+	return p.revision
+}
+
+func (p *panel) fail(text string) {
+	p.message, p.problem = text, text
+}
+
+func (p *panel) disable() {
+	p.pending = false
+	p.saved.Enabled = false
+	p.problem = ""
+	p.message = "接收服务已关闭，重启应用也会保持关闭"
+	if p.saved.Device != "" {
+		if err := persist(p.settingsFile(), p.saved); err != nil {
+			if e := os.Remove(p.settingsFile()); e != nil && !errors.Is(e, os.ErrNotExist) {
+				p.fail("本次已停止，无法保存关闭状态，请留意重启时可能恢复")
+			}
+		}
+	}
+	if p.stack != nil {
+		p.stack.close()
+		p.stack = nil
+	}
+}
+
+func (s *stack) protocols() (mi, air, dl bool) {
+	return s.mi != nil && s.mi.Alive(), s.ap != nil, s.web != ""
+}
+
+const (
+	miFailed   = "小米妙播启动失败，请检查 TCP 8899、UDP 55982 和 mDNS 占用"
+	airFailed  = "经典 AirPlay 启动失败，请检查 mDNS"
+	dlnaFailed = "DLNA 启动失败，请检查 SSDP 和所选网卡"
+)
+
+// Only known application diagnostics are public. An unexpected startup error
+// may include network addresses, filenames, or media URLs.
+func startupProblem(err error) string {
+	for _, msg := range strings.Split(err.Error(), "。") {
+		switch msg {
+		case miFailed, airFailed, dlnaFailed, "请选择有效的局域网地址", "应用目录或播放组件不可用",
+			"内置 FFmpeg 未能加载 ALSA，请检查运行库和系统版本", "无效的声卡设备标识":
+		default:
+			return "接收服务启动失败，请检查网卡、音频设备和端口占用"
+		}
+	}
+	return err.Error()
+}
+
+func (p *panel) startOrRestore(cfg setup) (*stack, error) {
+	old := p.stack
+	if old != nil {
+		mi, air, dl := old.protocols()
+		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
+			return old, nil // An automatic restore preference does not affect playback.
+		}
+		old.close()
+		p.stack = nil
+	}
+	next, err := p.start(p.parent, cfg)
+	if err == nil {
+		return next, nil
+	}
+	p.fail(startupProblem(err))
+	if old != nil {
+		// Re-enumerate after startup: a USB endpoint may have vanished or
+		// been replaced while the new receiver was opening.
+		h, d := p.inputs(p.cfg)
+		if p.saved.Network != "" && p.saved.Output != "" &&
+			routeName(h, p.cfg.host) == p.saved.Network && routeName(d, p.cfg.device) == p.saved.Output {
+			p.stack, _ = p.start(p.parent, p.cfg)
+		}
+		if p.stack != nil {
+			p.fail(p.problem + "。已恢复原设置")
+		} else {
+			p.fail(p.problem + "。原服务也无法恢复，请检查设备后重新开启")
+		}
+	}
+	return nil, err
+}
+
+// Caller holds p.mu across validation, handover and persistence. A failed
+// handover never replaces the last saved route with the rejected one.
+func (p *panel) configure(form url.Values) {
+	cfg := p.cfg
+	cfg.host, cfg.device = form.Get("host"), form.Get("device")
+	cfg.auto = form.Get("auto") == "1"
+	cfg.mi, cfg.air, cfg.dl = form.Get("miplay") == "1", form.Get("airplay") == "1", form.Get("dlna") == "1"
+	if !cfg.mi && !cfg.air && !cfg.dl {
+		p.fail("请至少选择一种接收协议")
+		return
+	}
+	h, d := p.inputs(cfg)
+	if !selected(h, cfg.host) || !selected(d, cfg.device) {
+		p.fail("网卡或播放端点已变更，请重新选择")
+		return
+	}
+	s, err := p.startOrRestore(cfg)
+	if err != nil {
+		return
+	}
+	p.stack, p.cfg, p.saved = s, cfg, preferenceFor(cfg, h, d)
+	p.message, p.problem = s.message, ""
+	if cfg.auto && !p.saved.matches(h, d) {
+		p.saved.Automatic, p.cfg.auto = false, false
+		p.problem = "此输出缺少稳定标识，仅本次启用"
+	}
+	if err := persist(p.settingsFile(), p.saved); err != nil {
+		p.problem = "设置写入失败，重启应用后可能恢复原设置"
+	}
+}
+
+func (p *panel) control(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	if r.ParseForm() != nil || p.csrf == "" || r.PostForm.Get("csrf") != p.csrf || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		http.Error(w, "请用管理员账号从飞牛重新打开 HeyPlay", 403)
+		return
+	}
+	for _, values := range r.PostForm {
+		if len(values) != 1 {
+			http.Error(w, "重复的参数，请刷新页面后重试", 400)
+			return
+		}
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if r.PostForm.Get("rev") != p.revisionLocked() {
+		http.Error(w, "设置已变更，请刷新页面后重试", 409)
+		return
+	}
+	switch action := r.PostForm.Get("action"); action {
+	case "stop":
+		p.disable()
+	case "start", "apply", "automatic":
+		if p.pending || (action != "start") != (p.stack != nil) {
+			http.Error(w, "接收状态已变更，请刷新页面后重试", 409)
+			return
+		}
+		for _, key := range []string{"auto", "miplay", "airplay", "dlna"} {
+			if v := r.PostForm.Get(key); v != "" && v != "0" && v != "1" {
+				http.Error(w, "设置参数无效", 400)
+				return
+			}
+		}
+		if action == "automatic" {
+			p.setAutomatic(r.PostForm.Get("auto") == "1")
+		} else {
+			p.configure(r.PostForm)
+		}
+	default:
+		http.Error(w, "未知操作", 400)
+		return
+	}
+	p.revision = rand.Text()
+	http.Redirect(w, r, prefix, http.StatusSeeOther)
+}
+
+func (p *panel) snapshot() model {
+	p.mu.Lock()
+	cfg, s := p.cfg, p.stack
+	m := model{Auto: cfg.auto, Pending: p.pending, MiPlay: cfg.mi, AirPlay: cfg.air, DLNA: cfg.dl,
+		CSRF: p.csrf, Revision: p.revisionLocked(), Message: p.message, Problem: p.problem, Running: s != nil}
+	p.mu.Unlock()
+
+	m.Inputs, m.Outputs = p.inputs(cfg)
+	m.HostName, m.DeviceName = routeName(m.Inputs, cfg.host), routeName(m.Outputs, cfg.device)
+	if m.Pending && m.Problem == "" {
+		m.Notice = "等待上次选定的网卡和音箱就绪"
+	}
+	var problems []string
+	if m.Problem != "" {
+		problems = append(problems, m.Problem)
+	}
+	if s != nil {
+		m.MiPlay, m.AirPlay, m.DLNA = s.protocols()
+		m.Active = s.bus.active()
+		if strings.HasPrefix(m.Active, "声卡写入失败") {
+			problems = append(problems, m.Active)
+			m.Active = ""
+		}
+		if cfg.mi && !m.MiPlay {
+			if s.mi != nil {
+				problems = append(problems, "小米妙播已中断，请刷新后重新勾选并应用")
+			} else {
+				problems = append(problems, miFailed)
+			}
+		}
+		if cfg.air && !m.AirPlay {
+			problems = append(problems, airFailed)
+		}
+		if cfg.dl && !m.DLNA {
+			problems = append(problems, dlnaFailed)
+		}
+		if s.renderer != nil && s.renderer.Snapshot().Error != "" {
+			hint := s.music.status()
+			if hint == "" {
+				hint = "DLNA 请求失败，请检查曲目格式和播放操作，或换一首重试"
+			}
+			problems = append(problems, hint)
+		}
+		if m.DeviceName == "" {
+			problems = append(problems, "已选声卡离线，请重新连接或选择其他设备")
+		}
+		if m.HostName == "" {
+			problems = append(problems, "已选网卡离线，请重新连接或选择其他网卡")
+		}
+	}
+	m.Problem = strings.Join(problems, "。")
+	m.Failed = m.Problem != ""
+	if m.Failed {
+		m.Message = m.Problem
+	}
+	return m
+}
+
 func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Cache-Control", "no-store")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; form-action 'self'; base-uri 'none'")
+	nonce := rand.Text()
+	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; connect-src 'self'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; form-action 'self'; base-uri 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	if r.Method == "GET" && r.URL.Path == prefix+"/health" {
 		w.WriteHeader(204)
 		return
 	}
 	if r.Header.Get("X-Trim-Isadmin") != "true" || r.Header.Get("X-Trim-Userid") == "" {
-		http.Error(w, "请从飞牛桌面使用管理员账号打开。", 403)
+		http.Error(w, "请从飞牛桌面使用管理员账号打开 HeyPlay", 403)
 		return
 	}
 	if r.Method == "POST" && r.URL.Path == prefix+"/control" {
-		r.Body = http.MaxBytesReader(w, r.Body, 4096)
-		if r.ParseForm() != nil || r.PostForm.Get("csrf") != p.csrf || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
-			http.Error(w, "刷新页面后重试", 403)
-			return
-		}
-		p.mu.Lock()
-		defer p.mu.Unlock()
-		f := r.PostForm.Get
-		switch f("action") {
-		case "stop":
-			p.pending = false
-			p.saved.Enabled = false
-			p.message = "接收服务已关闭，重启应用也会保持关闭"
-			if p.saved.Device != "" {
-				if err := persist(p.settingsFile(), p.saved); err != nil {
-					if e := os.Remove(p.settingsFile()); e != nil && !errors.Is(e, os.ErrNotExist) {
-						p.message = "本次已停止，无法保存关闭状态，请留意重启时可能恢复"
-					}
-				}
-			}
-			if p.stack != nil {
-				p.stack.close()
-				p.stack = nil
-			}
-
-		case "start":
-			if p.stack != nil || p.pending {
-				http.Error(w, "请先停止当前接收器", 409)
-				return
-			}
-			cfg := p.cfg
-			cfg.host, cfg.device = f("host"), f("device")
-			cfg.auto = f("auto") == "1"
-			cfg.mi, cfg.air, cfg.dl = f("miplay") == "1", f("airplay") == "1", f("dlna") == "1"
-			h, d := p.inputs(cfg)
-			if !selected(h, cfg.host) || !selected(d, cfg.device) {
-				p.message = "网卡或播放端点已变更，请重新选择"
-				break
-			}
-			if !cfg.mi && !cfg.air && !cfg.dl {
-				p.message = "请至少选择一种接收协议"
-				break
-			}
-			p.cfg = cfg
-			s, err := p.start(p.parent, cfg)
-			if err != nil {
-				p.message = err.Error()
-				break
-			}
-			p.stack = s
-			p.message = s.message
-			p.saved = preferenceFor(cfg, h, d)
-			if cfg.auto && !p.saved.matches(h, d) {
-				p.saved.Automatic = false
-				p.cfg.auto = false
-				p.message += "。此输出缺少稳定标识，仅本次启用"
-			}
-			if err := persist(p.settingsFile(), p.saved); err != nil {
-				p.message += "。设置写入失败，重启前请检查私有目录"
-			}
-		default:
-			http.Error(w, "invalid action", 400)
-			return
-		}
-		http.Redirect(w, r, prefix, http.StatusSeeOther)
+		p.control(w, r)
 		return
 	}
-	if r.URL.Path != prefix && r.URL.Path != prefix+"/" {
+	if r.URL.Path != prefix && r.URL.Path != prefix+"/" && r.URL.Path != prefix+"/state" {
 		http.NotFound(w, r)
 		return
 	}
@@ -186,30 +348,15 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(405)
 		return
 	}
-	p.mu.Lock()
-	cfg, s, message, pending := p.cfg, p.stack, p.message, p.pending
-	p.mu.Unlock()
-	m := model{Auto: cfg.auto, Pending: pending, MiPlay: cfg.mi, AirPlay: cfg.air, DLNA: cfg.dl, CSRF: p.csrf, Message: message, Running: s != nil}
-	if s != nil {
-		m.Active = s.bus.active()
-		m.MiPlay = s.mi != nil && s.mi.Alive()
-		m.AirPlay = s.ap != nil
-		m.DLNA = s.web != ""
-		if s.renderer != nil && s.renderer.Snapshot().Error != "" {
-			hint := s.music.status()
-			if hint == "" {
-				hint = "DLNA 请求失败，请检查曲目格式和播放操作，或换一首重试"
-			}
-			m.Message = hint
-		}
-		if s.mi != nil && !m.MiPlay {
-			m.Message = "小米妙播已中断，请停止后重新启动"
-		}
+	m := p.snapshot()
+	if r.URL.Path == prefix+"/state" {
+		h.Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"revision": m.Revision, "active": m.Active, "problem": m.Problem,
+		})
+		return
 	}
-	m.Inputs, m.Outputs = p.inputs(cfg)
-	if s != nil && !selected(m.Outputs, cfg.device) {
-		m.Message = "已选声卡离线，请停止并重新选择设备"
-	}
+	m.Nonce = nonce
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	_ = htmlPage.Execute(w, m)
 }

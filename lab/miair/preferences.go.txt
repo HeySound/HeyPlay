@@ -63,6 +63,23 @@ func (v preferences) matches(h, d []choice) bool {
 		routeName(h, v.Host) == v.Network && routeName(d, v.Device) == v.Output
 }
 
+// The switches show live listeners. A failed listener can be unchecked on the
+// page even if the user wants it back at boot. Ignore all other form fields
+// when the only edit was automatic restore, including a stale listener list.
+func (p *panel) setAutomatic(on bool) {
+	next := p.saved
+	if on && !next.matches(p.inputs(p.cfg)) {
+		p.fail("网卡或音箱已变化，无法开启自动恢复，请重新选择")
+		return
+	}
+	next.Automatic = on
+	if err := persist(p.settingsFile(), next); err != nil {
+		p.fail("无法保存自动恢复设置，请重试")
+		return
+	}
+	p.saved, p.cfg.auto, p.problem = next, on, ""
+}
+
 // Read before serving the first HTTP request. Only an explicitly enabled
 // receiver may resume. A user's Stop takes precedence over any pending retry.
 func (p *panel) load() {
@@ -71,14 +88,14 @@ func (p *panel) load() {
 		return
 	}
 	if err != nil {
-		p.message = "无法读取上次设置，请重新选择"
+		p.fail("无法读取上次设置，请重新选择")
 		return
 	}
 	defer f.Close()
 	var v preferences
 	if st, e := f.Stat(); e != nil || !st.Mode().IsRegular() || st.Size() > 8192 ||
 		json.NewDecoder(f).Decode(&v) != nil || !(v.MiPlay || v.AirPlay || v.DLNA) || v.Host == "" || v.Device == "" {
-		p.message = "上次设置无效，请重新选择"
+		p.fail("上次设置无效，请重新选择")
 		return
 	}
 	p.saved = v
@@ -95,23 +112,28 @@ func (p *panel) restoreOnce(last bool) bool {
 	if !p.pending || p.parent.Err() != nil || p.stack != nil {
 		return true
 	}
+	defer func() {
+		if !p.pending {
+			p.revision = ""
+		}
+	}()
 	h, d := p.inputs(p.cfg)
 	if !p.saved.matches(h, d) {
-		p.message = "等待上次选定的网卡和音箱就绪"
+		p.message, p.problem = "等待上次选定的网卡和音箱就绪", ""
 		if last {
 			p.pending = false
 			p.cfg.host, p.cfg.device = "", ""
-			p.message = "上次的网卡或音箱不可用，未自动切换输出，请重新选择"
+			p.fail("上次的网卡或音箱不可用，未自动切换输出，请重新选择")
 		}
 		return last
 	}
 	s, err := p.start(p.parent, p.cfg)
 	if err != nil {
-		p.message = err.Error()
+		p.fail(startupProblem(err))
 		p.pending = !last
 		return last
 	}
-	p.stack, p.message, p.pending = s, s.message, false
+	p.stack, p.message, p.pending, p.problem = s, s.message, false, ""
 	return true
 }
 

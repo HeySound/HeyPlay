@@ -9,7 +9,20 @@
       "gatewaySocket": "heyplay.sock",
       "url": "/app/heyplay",
       "allUsers": false,
-      "control": {"accessPerm": "readonly"}
+      "control": {
+        "accessPerm": "readonly"
+      },
+      "feature": {
+        "app": {
+          "navigationStyle": "default",
+          "navigationBarTextStyle": "auto",
+          "navigationBarBackgroundColor": "auto",
+          "statusBarStyle": "default",
+          "backgroundColor": "auto",
+          "pageOrientation": "auto",
+          "desktopMode": "auto"
+        }
+      }
     }
   }
 }

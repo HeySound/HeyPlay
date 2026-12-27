@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net"
@@ -143,6 +144,8 @@ func TestPanelAndMiPlayLifecycle(t *testing.T) {
 	req(true, f, 403)
 	f.Set("csrf", "testing")
 	req(false, f, 403)
+	req(true, f, 409) // Missing revision.
+	f.Set("rev", p.snapshot().Revision)
 	f.Set("device", "unknown")
 	req(true, f, 303)
 	if p.stack != nil {
@@ -150,15 +153,17 @@ func TestPanelAndMiPlayLifecycle(t *testing.T) {
 	}
 	f.Set("device", "test")
 	for i := 0; i < 2; i++ {
+		f.Set("rev", p.snapshot().Revision)
 		f.Set("action", "start")
 		req(true, f, 303)
 		if p.stack == nil || p.stack.mi == nil || !p.stack.mi.Alive() || p.stack.web != "" || p.stack.ap != nil {
 			t.Fatal(p.message)
 		}
 		req(true, f, 409)
-		if text := req(true, nil, 200); !strings.Contains(text, "停止服务") || !strings.Contains(text, "小米妙播已启动") {
+		if text := req(true, nil, 200); !strings.Contains(text, "停止服务") || !strings.Contains(p.snapshot().Message, "小米妙播已启动") || p.snapshot().Failed {
 			t.Fatal("missing status")
 		}
+		f.Set("rev", p.snapshot().Revision)
 		f.Set("action", "stop")
 		req(true, f, 303)
 		if p.stack != nil {
@@ -210,7 +215,7 @@ func TestPanelAutoRestore(t *testing.T) {
 		return p
 	}
 	submit := func(p *panel, action string) {
-		form := url.Values{"csrf": {"lab"}, "action": {action}, "device": {dev}, "host": {"127.0.0.1"}, "auto": {"1"}, "airplay": {"1"}, "dlna": {"1"}, "miplay": {"1"}}
+		form := url.Values{"csrf": {"lab"}, "rev": {p.snapshot().Revision}, "action": {action}, "device": {dev}, "host": {"127.0.0.1"}, "auto": {"1"}, "airplay": {"1"}, "dlna": {"1"}, "miplay": {"1"}}
 		req := httptest.NewRequest("POST", prefix+"/control", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("X-Trim-Isadmin", "true")
@@ -240,8 +245,9 @@ func TestPanelAutoRestore(t *testing.T) {
 	if !reboot.pending || reboot.restoreOnce(false) || calls != 1 {
 		t.Fatal("switched output or stopped retrying")
 	}
+	beforeRestore := reboot.snapshot().Revision
 	live = true
-	if !reboot.restoreOnce(false) || reboot.stack == nil || reboot.pending || calls != 2 {
+	if !reboot.restoreOnce(false) || beforeRestore == reboot.snapshot().Revision || reboot.stack == nil || reboot.pending || calls != 2 {
 		t.Fatal("not restored")
 	}
 	reboot.stop()
@@ -260,5 +266,179 @@ func TestPanelAutoRestore(t *testing.T) {
 	}
 	if os.WriteFile(p.settingsFile(), []byte("{"), 0600) != nil || fresh().pending {
 		t.Fatal("bad settings")
+	}
+}
+
+func TestPanelSettingsAndState(t *testing.T) {
+	const dev = "plughw:CARD=DAC,DEV=0"
+	const other = "plughw:CARD=PCH,DEV=0"
+	const host = "192.0.2.5"
+	const leak = "https://fixture.invalid/music?private=1"
+	starts, stops := 0, 0
+	failNew, failOld := false, false
+	p := &panel{parent: t.Context(), csrf: "test-csrf", cfg: setup{data: t.TempDir(), dl: true},
+		inputs: func(c setup) ([]choice, []choice) {
+			return []choice{{host, "eth0 · " + host, c.host == host}}, []choice{
+				{dev, "USB · DAC (hw:2,0)", c.device == dev}, {other, "PCH (hw:0,0)", c.device == other},
+			}
+		}, start: func(ctx context.Context, c setup) (*stack, error) {
+			starts++
+			if c.device == other && failNew || c.device == dev && failOld {
+				return nil, errors.New("failed " + leak)
+			}
+			child, cancel := context.WithCancel(ctx)
+			s := &stack{cancel: cancel, bus: newBus(child, nil), web: leak, message: "DLNA 已启动"}
+			s.stop = []func(){func() { stops++ }}
+			if c.mi {
+				s.message = "小米妙播启动失败。DLNA 已启动"
+			}
+			return s, nil
+		}}
+	defer p.stop()
+
+	request := func(path, user string, form url.Values, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest("GET", prefix+path, nil)
+		if form != nil {
+			r = httptest.NewRequest("POST", prefix+path, strings.NewReader(form.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		r.Header.Set("X-Trim-Isadmin", "true")
+		if user != "" {
+			r.Header.Set("X-Trim-Userid", user)
+		}
+		w := httptest.NewRecorder()
+		p.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("%s %s returned %d, want %d", r.Method, path, w.Code, want)
+		}
+		return w
+	}
+	if !strings.Contains(request("/state", "", nil, 403).Body.String(), "管理员") {
+		t.Fatal("missing admin hint")
+	}
+	request("/state", "42", url.Values{}, 405)
+	idle := p.snapshot()
+	var last string
+	for i := 0; i < 2; i++ {
+		w := request("", "42", nil, 200)
+		csp := w.Header().Get("Content-Security-Policy")
+		_, rest, _ := strings.Cut(csp, "script-src 'nonce-")
+		nonce, _, _ := strings.Cut(rest, "'")
+		if nonce == "" || nonce == last || !strings.Contains(csp, "connect-src 'self'") ||
+			!strings.Contains(w.Body.String(), "nonce=\""+nonce+"\"") || !strings.Contains(w.Body.String(), idle.Revision) {
+			t.Fatal("missing or reused script nonce, connect policy, or settings revision")
+		}
+		last = nonce
+	}
+	state := func() map[string]string {
+		t.Helper()
+		w := request("/state", "42", nil, 200)
+		var fields map[string]string
+		if !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") ||
+			json.Unmarshal(w.Body.Bytes(), &fields) != nil || len(fields) != 3 ||
+			fields["revision"] == "" || strings.Contains(w.Body.String(), "fixture.invalid") ||
+			strings.Contains(w.Body.String(), p.csrf) || strings.Contains(w.Body.String(), host) {
+			t.Fatal("unexpected state response")
+		}
+		return fields
+	}
+	f := url.Values{"csrf": {p.csrf}, "host": {host}, "device": {dev}, "dlna": {"1"}}
+	post := func(action string, want int) {
+		t.Helper()
+		f.Set("rev", state()["revision"])
+		f.Set("action", action)
+		request("/control", "42", f, want)
+	}
+	post("apply", 409)
+	post("automatic", 409)
+	post("start", 303)
+	first := p.stack
+	m := p.snapshot()
+	if !m.Running || m.Failed || m.Problem != "" || m.DeviceName != "USB · DAC" || m.HostName != "eth0 · "+host || m.Revision == idle.Revision {
+		t.Fatal("wrong running model")
+	}
+	post("start", 409)
+	f.Set("auto", "1")
+	post("automatic", 303)
+	if p.stack != first || starts != 1 || stops != 0 || !p.saved.Automatic || p.snapshot().Failed {
+		t.Fatal("automatic restore edit interrupted the receiver")
+	}
+	stale := f.Get("rev")
+	f.Set("action", "stop")
+	request("/control", "42", f, 409)
+	if p.stack != first || state()["revision"] == stale {
+		t.Fatal("stale tab stopped current receiver")
+	}
+	f.Del("dlna")
+	post("apply", 303)
+	if p.stack != first || !strings.Contains(state()["problem"], "至少") {
+		t.Fatal("empty protocols interrupted receiver")
+	}
+	f.Set("dlna", "1")
+	f.Set("device", "unlisted")
+	post("apply", 303)
+	if p.stack != first || stops != 0 || !p.snapshot().Failed {
+		t.Fatal("invalid output interrupted receiver")
+	}
+	f.Set("device", other)
+	failNew = true
+	post("apply", 303)
+	if p.stack == nil || p.stack == first || starts != 3 || stops != 1 || p.saved.Device != dev ||
+		p.cfg.device != dev || !strings.Contains(state()["problem"], "已恢复原设置") {
+		t.Fatal("did not restore the previous receiver")
+	}
+	cold := &panel{cfg: setup{data: p.cfg.data}}
+	cold.load()
+	if cold.cfg.device != dev || !cold.pending {
+		t.Fatal("rejected configuration persisted")
+	}
+	failNew = false
+	post("apply", 303)
+	if starts != 4 || stops != 2 || p.cfg.device != other || state()["problem"] != "" {
+		t.Fatal("failed to switch output")
+	}
+	f.Set("miplay", "1")
+	post("apply", 303)
+	m = p.snapshot()
+	if starts != 5 || stops != 3 || !m.Running || m.MiPlay || !m.DLNA || !m.Failed ||
+		!strings.Contains(m.Problem, "小米妙播") || strings.Contains(m.Problem, "已启动") {
+		t.Fatal("partial start discarded working protocols or hid the error")
+	}
+	f.Del("miplay")
+	f.Del("auto")
+	post("automatic", 303)
+	cold = &panel{cfg: setup{data: p.cfg.data}}
+	cold.load()
+	if starts != 5 || stops != 3 || p.cfg.auto || p.saved.Automatic || cold.pending ||
+		!cold.cfg.mi || !cold.cfg.dl || cold.cfg.device != other || !strings.Contains(state()["problem"], "小米妙播") {
+		t.Fatal("automatic restore edit restarted service or forgot unavailable protocol")
+	}
+	f.Set("miplay", "1") // still checked on a tab opened before the failure
+	f.Set("auto", "1")
+	post("automatic", 303)
+	if starts != 5 || stops != 3 || !p.cfg.auto || !p.saved.MiPlay {
+		t.Fatal("stale protocol list caused a restart")
+	}
+	f.Del("miplay")
+	post("apply", 303) // explicitly remove the unavailable protocol
+	if starts != 5 || stops != 3 || p.saved.MiPlay || !p.saved.DLNA {
+		t.Fatal("explicit protocol edit failed")
+	}
+	b := p.stack.bus
+	b.source = b.begin(t.Context(), "DLNA")
+	before := state()
+	if before["active"] != "DLNA" || before["problem"] != "" {
+		t.Fatal("missing current protocol")
+	}
+	b.lastError = true
+	if now := state(); now["active"] != "" || now["problem"] == "" || now["revision"] != before["revision"] {
+		t.Fatal("output failure leaked into protocol name or invalidated settings")
+	}
+	f.Set("device", dev)
+	failOld, failNew = true, true
+	post("apply", 303)
+	if p.stack != nil || p.saved.Device != other || !strings.Contains(state()["problem"], "无法恢复") {
+		t.Fatal("rollback failure reported as active or overwrote settings")
 	}
 }

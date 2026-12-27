@@ -2,248 +2,455 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HeyPlay · 音频接收器</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>HeyPlay · 无线音频接收器</title>
 <style>
-:root{color-scheme:light;--paper:#f7f6f1;--ink:#13233d;--muted:#59687b;--rule:#e0e4e9;--blue:#155bc6;--orange:#ff9957}
+/* Touch switch and glass treatments adapted from ios27-design-system.
+   Copyright (c) 2026 Dcode Labs (Seunghan Kim), MIT, see LICENSE.ios27. */
+:root{
+ color-scheme:light dark; --paper:#f4f6fb;--ink:#172031;--sub:#626d80;--muted:#637186;--panel:#fff;
+ --glass:#ffffffaa;--accent:#0064d8;--stroke:#fff;--line:#dfe4ee;--switch:#dcdfe6;--green:#34c759;
+ --shadow:0 5px 18px #253b6509,0 1px 3px #26386008;--rim:inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff76,0 1px 5px #2c47720f,0 5px 18px #26456909;
+ --mist:#dae8ff;--edge:#d4e5ff;--hero:#e8f3ff;--halo:#b6d9ff;--lilac:#d8d3ff;--hero-ink:#122445;
+ --hero-sub:#405b82;--alert-bg:#fff1d9;--alert:#804300;--radius:24px;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Helvetica Neue","Microsoft YaHei",system-ui,sans-serif;
+ -webkit-font-smoothing:antialiased;font-synthesis:none;
+}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#101115;--ink:#f6f7fb;--sub:#acb5c7;--muted:#a1adc2;--panel:#202127;--glass:#333944c9;
+ --accent:#7ab7ff;--stroke:#ffffff27;--line:#393c45;--switch:#535763;--green:#31ca60;--mist:#222c44;--edge:#263e68;
+ --hero:#172942;--halo:#3467a8;--lilac:#514792;--hero-ink:#f6f9ff;--hero-sub:#ccdefc;
+ --shadow:0 5px 18px #05061225,0 0 0 1px #ffffff09;--rim:inset 0 1px #ffffff2b,inset 0 -1px #ffffff0d,0 4px 16px #0607182b;
+ --alert-bg:#422e1d;--alert:#ffd19b}
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-main{width:min(960px,100%);padding:0 clamp(16px,4vw,36px) 28px;margin:auto}
-svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-h1,h2,p,fieldset,legend{padding:0;margin:0;border:none}
-h2{font-size:17px;font-weight:650}
-a,button,select,input{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid #3386ec;outline-offset:4px}
-header,.brand,.refresh,.status,.heading,.choice,.actions,button,.safe,.badge{display:flex;align-items:center}
-header,.actions{justify-content:space-between;gap:12px}
-header{min-height:78px}
-.brand{gap:9px;font-size:24px;font-weight:740;letter-spacing:-1px}
-.version{font-size:12px;letter-spacing:0;padding-left:12px;margin-left:4px;border-left:1px solid #ccd2d9;font-weight:500;color:var(--muted)}
-.refresh{flex:none;text-decoration:none;gap:6px;font-size:14px;min-height:44px}
-.refresh:hover{color:var(--blue)}
-.hero{color:#fff;background:radial-gradient(ellipse at 84% 68%,#274b7d 0%,transparent 55%),#10213c;position:relative;isolation:isolate;overflow:hidden;border-radius:22px;min-height:166px;display:flex;align-items:center;padding:26px 32px}
-.copy{width:59%;overflow-wrap:anywhere}
-.status{font-size:13px;color:#d6e3f7;gap:9px}
-.dot{width:8px;height:8px;border-radius:100%;background:currentColor;color:#adbbcf;box-shadow:0 0 0 4px #ffffff13}
-.pending{color:#ffb265}
-.on{color:#65e8bd}
-h1{font-weight:640;font-size:clamp(25px,3.5vw,32px);letter-spacing:-.6px;margin:8px 0 6px;line-height:1.35}
-.copy p{font-size:14px;color:#c2d4ec}
-.art{position:absolute;z-index:-1;width:45%;right:0;top:50%;transform:translateY(-50%);stroke:none}
-.note{display:flex;gap:10px;align-items:flex-start;background:#fff2dc;color:#85400a;border:1px solid #efcea4;padding:12px 16px;margin:16px 0 0;overflow-wrap:anywhere;border-radius:14px;font-size:14px}
-.note svg{margin-top:1px}
-.settings{min-width:0;width:100%;margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.card{min-width:0;border:1px solid var(--rule);border-radius:18px;background:#fff;padding:21px 24px 14px}
-.heading{gap:9px;margin-bottom:10px}
-.heading svg{color:var(--blue)}
-.route{padding-bottom:22px}
-.route label{display:block;font-size:13px;color:var(--muted);margin:16px 0 6px;font-weight:520}
-.route .resume{display:flex;gap:10px;align-items:center;color:inherit;font-size:14px;cursor:pointer}
-.resume small{display:block;margin-top:3px;color:var(--muted);line-height:1.4}
-.picker{position:relative}
-.picker>svg{position:absolute;right:13px;top:calc(50% - 9px);pointer-events:none;color:#596c84}
-select{appearance:none;-webkit-appearance:none;background:#f8f9fb;border:1px solid #d9dfe7;border-radius:10px;width:100%;min-width:0;height:46px;font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:0 36px 0 12px;font-weight:550}
-select:hover:enabled{border-color:var(--blue)}
-select:disabled{cursor:default;opacity:1;color:#485970;-webkit-text-fill-color:currentColor}
-.choice{position:relative;gap:12px;min-height:64px;padding:10px 0;cursor:pointer}
-.choice+.choice{border-top:1px solid #edf0f3}
-.choice>svg{color:#36557f}
-.choice strong{font-size:15px;font-weight:620}
-.choice .desc{min-width:0;flex:1}
-.choice small{font-size:12px;color:var(--muted);display:block;margin-top:1px}
-.badge{gap:8px;flex-wrap:wrap}
-.badge em{font:500 11px/19px system-ui,sans-serif;color:#99420d;border-radius:6px;background:#ffefdf;padding:0 6px}
-input[type=checkbox]{appearance:none;-webkit-appearance:none;border:none;position:relative;flex:none;margin:0;width:40px;height:24px;border-radius:20px;background:#acb7c6;transition:background .15s}
-input[type=checkbox]::before{content:"";display:block;position:absolute;inset:3px auto auto 3px;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #14203635;transition:transform .15s}
-input[type=checkbox]:checked{background:var(--blue)}
-input[type=checkbox]:checked::before{transform:translateX(16px)}
-fieldset:disabled .choice,fieldset:disabled input{cursor:default}
-fieldset:disabled input{opacity:.75}
-.actions{padding:3px 1px}
-.safe{gap:10px;color:var(--muted);font-size:13px}
-.safe b{font-weight:600;color:var(--ink);font-size:14px;display:block;margin-bottom:2px}
-button{justify-content:center;min-width:158px;height:48px;padding:0 24px;gap:9px;border:0;border-radius:12px;color:white;background:var(--blue);font-weight:600;white-space:nowrap}
-button.stop{background:var(--ink)}
-button:hover:enabled{filter:brightness(1.12)}
-button:disabled{background:#dce1e8;color:#59667a;cursor:not-allowed}
-@media(max-width:690px){
- .settings{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}
- .card{padding:17px 18px 10px}
- .route{padding-bottom:18px}
- .route label{margin-top:12px}
- .hero{min-height:150px;border-radius:17px;padding:22px}
- .art{width:48%;right:-4%}
- .copy{width:62%}
- .choice{min-height:58px}
- .actions{align-items:stretch;flex-direction:column;gap:16px;padding-top:6px}
- header{min-height:66px}
- .brand{font-size:22px}
- select{font-size:16px}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%}
+body{background:radial-gradient(ellipse 115% 425px at 78% -65px,var(--mist),transparent 84%);min-height:100vh;min-height:100dvh}
+main{max-width:984px;margin:auto;padding:clamp(16px,4vh,42px) clamp(20px,4.4vw,46px) max(24px,env(safe-area-inset-bottom))}
+button,select,input,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,input,select,a,label{cursor:pointer}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;text-decoration:none;font-weight:550;font-size:14px;border:0;background:none;border-radius:100px;padding:0 17px;white-space:nowrap}
+button:active,a:active{transform:scale(.97)}
+:focus-visible,.picker:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+[hidden]{display:none!important}
+h1,h2,h3,p,fieldset,form{margin:0;padding:0;border:0;min-width:0}
+svg{stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none;display:block}
+header,.brand,.tools,.row,.status,.meta,.actions,.hint,.tip,.dialog-top,.foot,.notice{display:flex;align-items:center}
+header,.foot,.dialog-top{justify-content:space-between}
+header{margin:0 1px 23px}
+.brand{font-size:26px;line-height:1;font-weight:710;letter-spacing:-1.1px;gap:11px}
+.mark{width:40px;height:40px;border-radius:28%;box-shadow:inset 0 0 0 1px #0001,0 3px 8px #14326818}
+.tools{gap:10px}
+.glass{background:var(--glass);border:1px solid var(--stroke);box-shadow:var(--rim);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.round{width:44px;height:44px;min-height:44px;padding:0;flex:none}
+.hero{isolation:isolate;position:relative;overflow:hidden;border-radius:calc(var(--radius) + 5px);color:var(--hero-ink);box-shadow:inset 0 1px 1px #ffffff50,0 6px 20px #5070b50d;border:1px solid var(--stroke);
+ background:radial-gradient(ellipse 45% 120% at 90% 117%,var(--lilac),transparent 90%),radial-gradient(ellipse 58% 117% at 82% -5%,var(--halo),transparent),linear-gradient(108deg,var(--hero) 12%,var(--edge) 92%)}
+.hero-inner{position:relative;padding:27px 34px 26px;display:flex;align-items:flex-start;flex-direction:column;min-height:217px;justify-content:center}
+.status{font-size:13px;line-height:20px;font-weight:560;gap:9px;color:var(--hero-sub)}
+.status i{width:8px;height:8px;border-radius:50%;background:#8794a9;box-shadow:0 0 0 4px #7589ab15;margin-left:4px}
+[data-mode="on"] .status i{background:#17b86b;box-shadow:0 0 0 4px #1dc98026}
+[data-mode="pending"] .status i{background:#ff9b29;box-shadow:0 0 0 4px #ffaf3926}
+h1{font-size:clamp(31px,4.5vw,38px);line-height:1.16;letter-spacing:-1.35px;font-weight:680;margin:9px 0 7px;overflow-wrap:anywhere}
+.hero p{font-size:15px;color:var(--hero-sub);line-height:1.5}
+.hero .power{margin-top:24px;font-size:14px;font-weight:600;padding:0 19px;gap:8px}
+.power svg{stroke-width:2.2}
+.power.stop{background:var(--glass);color:var(--hero-ink)}
+.power.stop svg{color:#ed524b}
+.primary{color:#fff;background:#0874ee;box-shadow:inset 0 1px 2px #ffffff6e,0 4px 13px #245dd721}
+.wave{position:absolute;inset:0;height:100%;width:100%;z-index:-2;stroke:none;pointer-events:none}
+.speaker{position:absolute;right:8%;height:98%;width:auto;top:2%;z-index:-1;pointer-events:none;stroke:none}
+.playing .pulse{animation:breathe 2.3s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.55}to{opacity:1}}
+[data-mode="off"] .light{opacity:.12}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
+fieldset{min-inline-size:0;width:100%}.panels section{min-width:0}
+h2{font-size:16px;font-weight:620;line-height:1.3;letter-spacing:-.3px;margin:0 6px 11px}
+.group{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:0 19px}
+.row{gap:13px;position:relative;min-height:78px;padding:12px 0;font-size:15px}
+.row+.row:before{content:"";position:absolute;top:0;left:51px;right:0;height:1px;background:var(--line);transform:scaleY(.72)}
+.label{flex:1;min-width:0;display:block}
+.label b{font-size:16px;font-weight:575;line-height:1.3;display:block;letter-spacing:-.25px}
+.label small,select,.value{display:block;font-size:13px;line-height:1.45;font-weight:400;margin-top:4px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tile{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;color:white;box-shadow:inset 0 1px 1px #ffffff44,inset 0 -1px 1px #0001}
+.tile svg{width:24px;height:24px;stroke-width:1.85}
+.mi{background:linear-gradient(145deg,#ff9c44,#fd5908)}
+.air{background:linear-gradient(150deg,#47acff,#0066ee)}
+.dl{background:linear-gradient(150deg,#36c9c5,#029e97)}
+.sound{background:linear-gradient(150deg,#a584ff,#7352f3)}
+.lan{background:linear-gradient(150deg,#54b8ff,#1975ea)}
+.resume{background:linear-gradient(150deg,#9ca8b6,#687687)}
+.picker{border-radius:12px;min-width:0}
+.picker>.chevron{color:var(--muted);margin:0 4px}
+.picker select{font-size:16px;position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;border:0;border-radius:14px}
+.picker .label{pointer-events:none}
+.picker .value{font-variant-numeric:tabular-nums}
+.picker .value.placeholder{color:var(--accent)}
+input[type=checkbox]{position:relative;flex-shrink:0;width:51px;height:31px;border:0;padding:0;margin:0;border-radius:999px;background-color:var(--switch);appearance:none;-webkit-appearance:none;box-shadow:inset 0 1px 2px #001c4410;transition:background-color .22s ease}
+input[type=checkbox]::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #0002,0 1px 1px #0002,inset 0 -1px 2px #001d370c;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
+input[type=checkbox]:checked{background-color:var(--green)}
+input[type=checkbox]:checked::before{transform:translateX(20px)}
+input[type=checkbox]:active::before{transform:scale(1.07);background:#ffffffe8}
+input[type=checkbox]:checked:active::before{transform:translateX(20px) scale(1.07)}
+fieldset:disabled .row{opacity:.63;cursor:default}
+.foot{gap:10px;color:var(--muted);font-size:12px;margin:19px 6px 0;font-variant-numeric:tabular-nums}
+.hint{gap:6px}
+.notice{background:var(--alert-bg);color:var(--alert);padding:12px 16px;line-height:1.55;border-radius:16px;gap:12px;font-size:14px;margin:15px 0 0;overflow-wrap:anywhere}
+.actions{position:sticky;z-index:2;bottom:max(12px,env(safe-area-inset-bottom));padding:9px 10px 9px 20px;gap:8px;border-radius:30px;margin:16px auto 0;box-shadow:var(--rim),0 8px 28px #12265526}
+.actions p{font-size:13px;line-height:1.4;flex:1}
+.actions .discard{padding:0 10px}
+dialog{width:min(92%,430px);padding:24px;border:0;border-radius:28px;background:var(--panel);color:var(--ink);box-shadow:0 16px 62px #09142b40;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0d193954;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.dialog-top{position:sticky;top:-24px;margin:-24px -24px 14px;padding:20px 24px 4px;background:var(--panel)}
+.dialog-top h2{font-size:22px;margin:0}
+.dialog-top button{background:var(--paper)}
+.tip{gap:14px;margin:18px 0;align-items:flex-start}
+.tip h3{font-size:16px;font-weight:600;line-height:1.35}
+.tip p,dialog>p{font-size:14px;line-height:1.55;margin-top:4px;color:var(--sub)}
+dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
+@media(min-width:721px) and (max-height:660px){
+ main{padding-top:15px;padding-bottom:12px}
+ header{margin-bottom:14px}
+ .hero-inner{min-height:170px;padding:18px 28px}
+ .hero .power{margin-top:17px}
+ h1{font-size:31px;margin:5px 0}
+ .panels{margin-top:19px}
+ .row{min-height:68px;padding:9px 0}
+ .foot{margin-top:12px}
 }
-@media(max-width:450px){
- .version{display:none}
- .hero{padding:20px}
- .copy{width:100%}
- h1{max-width:74%;font-size:24px}
- .art{width:44%;top:40px;right:-7%}
- .copy p{font-size:13px;max-width:95%;margin-top:10px}
- .refresh{font-size:13px}
+@media(max-width:820px){.row{gap:11px}.group{padding:0 15px}.panels{gap:15px}.speaker{right:5%}}
+@media(max-width:720px){
+ :root{--radius:21px}
+ main{padding-top:max(13px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+ .brand{font-size:22px;gap:9px;letter-spacing:-.9px}
+ .mark{width:34px;height:34px}
+ header{margin-bottom:13px}
+ .tools{gap:8px}
+ .tools button{font-size:13px;padding:0 12px;gap:5px}
+ .panels{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:19px}
+ .row{min-height:63px;padding:9px 0;gap:12px}
+ .row+.row:before{left:46px}
+ .tile{width:34px;height:34px;border-radius:10px}
+ .tile svg{width:22px;height:22px}
+ .label b{font-size:15px}
+ .label small,.value{font-size:12px;margin-top:2px}
+ h2{font-size:15px;margin:0 5px 8px}
+ .hero-inner{min-height:179px;padding:20px}
+ h1{font-size:clamp(26px,6.8vw,32px);margin:7px 0}
+ .hero p{font-size:13px;max-width:57%;line-height:1.5}
+ .hero .power{min-height:44px;margin-top:16px;font-size:13px;padding:0 15px}
+ .speaker{width:47%;max-width:215px;height:auto;top:50%;transform:translateY(-49%);right:0}
+ .wave{width:135%;left:-20%}
+ .foot{margin:15px 3px 0}
+ .status{font-size:12px}
+ .actions{border-radius:21px;padding:8px 8px 8px 12px;gap:2px}
+ .actions p{font-size:12px}
+ .actions button{padding:0 13px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(forced-colors:active){input[type=checkbox]{appearance:auto}input[type=checkbox]::before{display:none}button{border:1px solid}}
+@media(max-width:375px){
+ .tools button span{display:none}.tools button{padding:0;width:44px}
+ .hero-inner{padding:16px}.label small{font-size:11.5px}
+ .hero p{font-size:12px}.foot{font-size:11px}
+ .actions .discard{padding:0 6px;min-width:44px}
+ .actions button{padding:0 10px}
+ .actions p{font-size:11.5px}
+ h1{font-size:24px;max-width:65%}
+ .row{gap:9px}
+}
+@media(min-width:721px) and (max-height:500px){main{padding-inline:max(28px,env(safe-area-inset-right),env(safe-area-inset-left))}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass,.power.stop{background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}dialog::backdrop{background:#1d263bcd}.label small,.value{color:var(--ink)}.wave{opacity:.25}}
+@media(forced-colors:active){input[type=checkbox]{appearance:auto}input[type=checkbox]::before,.wave,.speaker{display:none}button,a,.group,.hero{border:1px solid}.tile{color:CanvasText}}
 </style>
 </head>
 <body>
-{{$locked := or .Running .Pending}}
+{{define "speaker"}}
+    <svg class="wave" viewBox="0 0 888 223" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ribbon"><stop stop-color="#6799ff" stop-opacity="0"/><stop offset=".39" stop-color="#6097ff" stop-opacity=".5"/><stop offset=".71" stop-color="#9172fa" stop-opacity=".65"/><stop offset="1" stop-color="#fcfcff" stop-opacity=".45"/></linearGradient>
+        <linearGradient id="surf" x1="0" y1=".3" x2="1" y2=".6"><stop stop-color="#c6e8ff" stop-opacity="0"/><stop offset=".62" stop-color="#76bdff"/><stop offset="1" stop-color="#8170fb"/></linearGradient>
+      </defs>
+      <path d="M246 162 Q448 22 575 106 T920 49 V117 Q775 80 595 172 T246 162" fill="url(#surf)" opacity=".19"/>
+      <path d="M242 180 Q461 210 636 123 T915 125 V226 H248Z" fill="url(#surf)" opacity=".18"/>
+      <g stroke="url(#ribbon)" stroke-width="1.05" opacity=".75">
+      <path d="M228 154 C360 169 438 16 569 98 S736 214 922 50"/>
+      <path d="M228 156 C360 165 438 24 569 102 S736 204 922 54"/>
+      <path d="M228 158 C360 161 438 32 569 106 S736 194 922 58"/>
+      <path d="M228 160 C360 157 438 40 569 110 S736 184 922 62"/>
+      <path d="M228 162 C360 153 438 48 569 114 S736 174 922 66"/>
+      <path d="M228 164 C360 149 438 56 569 118 S736 164 922 70"/>
+      <path d="M228 166 C360 145 438 64 569 122 S736 154 922 74"/>
+      <path d="M228 168 C360 141 438 72 569 126 S736 144 922 78"/>
+      <path d="M228 170 C360 137 438 80 569 130 S736 134 922 82"/>
+      <path d="M228 172 C360 133 438 88 569 134 S736 124 922 86"/>
+      <path d="M228 174 C360 129 438 96 569 138 S736 114 922 90"/>
+      <path d="M228 176 C360 125 438 104 569 142 S736 104 922 94"/>
+      <path d="M228 178 C360 121 438 112 569 146 S736 94 922 98"/>
+      <path d="M228 180 C360 117 438 120 569 150 S736 84 922 102"/>
+      <path d="M228 182 C360 113 438 128 569 154 S736 74 922 106"/>
+      <path d="M228 184 C360 109 438 136 569 158 S736 64 922 110"/>
+      <path d="M228 186 C360 105 438 144 569 162 S736 54 922 114"/>
+      <path d="M228 188 C360 101 438 152 569 166 S736 44 922 118"/>
+      </g>
+    </svg>
+    <svg class="speaker" viewBox="0 0 266 218" aria-hidden="true">
+      <defs>
+        <radialGradient id="ground"><stop stop-color="#152654" stop-opacity=".56"/><stop offset=".57" stop-color="#273f8d" stop-opacity=".3"/><stop offset="1" stop-color="#405cd9" stop-opacity="0"/></radialGradient>
+        <linearGradient id="cone"><stop stop-color="#20263d"/><stop offset=".07" stop-color="#353e58"/><stop offset=".25" stop-color="#485370"/><stop offset=".38" stop-color="#38445f"/><stop offset=".73" stop-color="#15203a"/><stop offset=".92" stop-color="#0b132d"/><stop offset="1" stop-color="#425381"/></linearGradient>
+        <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9ebff" stop-opacity=".5"/><stop offset=".28" stop-color="#516387" stop-opacity="0"/><stop offset=".7" stop-color="#0b1025" stop-opacity="0"/><stop offset="1" stop-color="#060e1c" stop-opacity=".94"/></linearGradient>
+        <linearGradient id="rim"><stop stop-color="#8eaffa"/><stop offset=".17" stop-color="#d7eaff"/><stop offset=".5" stop-color="#7684aa"/><stop offset=".85" stop-color="#354273"/><stop offset="1" stop-color="#93a1c9"/></linearGradient>
+        <linearGradient id="disk" x2=".2" y2="1"><stop stop-color="#0a0e23"/><stop offset=".6" stop-color="#263250"/><stop offset="1" stop-color="#42516b"/></linearGradient>
+        <linearGradient id="glow" x1="0" x2="1" y1=".7" y2=".3"><stop stop-color="#46c5ff"/><stop offset=".23" stop-color="#47ebff"/><stop offset=".5" stop-color="#4d81ff"/><stop offset=".74" stop-color="#bc7cff"/><stop offset="1" stop-color="#ffc3e3"/></linearGradient>
+        <radialGradient id="aura"><stop stop-color="#ecf9ff"/><stop offset=".17" stop-color="#43e5ff"/><stop offset=".4" stop-color="#267aff"/><stop offset=".75" stop-color="#783cff" stop-opacity=".54"/><stop offset="1" stop-color="#3d44fb" stop-opacity="0"/></radialGradient>
+        <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path d="M0 0L4 4M4 0L0 4" stroke="#b8c7db" stroke-width=".68" opacity=".5"/>
+          <path d="M.5 2L2 .6L3.5 2L2 3.4Z" fill="#01091e" opacity=".93"/>
+          <path d="M1.2 3.15L2 3.7L2.8 3.15" stroke="#f2f6ff" stroke-width=".44" opacity=".67"/>
+        </pattern>
+        <path id="shell" d="M55 59C56 37 82 23 132 23C182 23 210 38 211 59Q216 107 210 156C207 181 181 194 133 194C84 194 58 181 56 156Q50 109 55 59Z"/>
+      </defs>
+      <ellipse cx="138" cy="187" rx="126" ry="27" fill="url(#ground)"/>
+      <ellipse cx="132" cy="189" rx="81" ry="13" fill="url(#ground)"/>
+      <ellipse cx="133" cy="180" rx="59" ry="15" fill="#182345"/>
+      <use href="#shell" fill="url(#cone)"/>
+      <use href="#shell" fill="url(#weave)" opacity=".91"/>
+      <use href="#shell" fill="url(#shade)"/>
+      <ellipse cx="133" cy="49" rx="68" ry="25.5" fill="#10162c"/>
+      <ellipse cx="133" cy="47.5" rx="68" ry="25.3" fill="url(#rim)"/>
+      <ellipse cx="133" cy="47" rx="66.8" ry="24.3" fill="url(#disk)"/>
+      <g class="light">
+        <ellipse class="pulse" cx="133" cy="48" rx="48" ry="20" fill="url(#aura)" opacity=".9"/>
+        <ellipse cx="133" cy="47" rx="64" ry="22.8" stroke="url(#glow)" stroke-width="1.35"/>
+        <path d="M101 48Q112 40 132 48T165 46Q153 55 131 49T101 48" fill="#b9fcff" opacity=".7"/>
+      </g>
+      <path d="M82 48h8m85 0h8m-4-2.4v4.8" stroke="#f7fbff" stroke-width="1.45"/>
+      <path d="M126 155v4m4-7v10m4-12v14m4-11v8m4-6v4" stroke="#d4e4ff" stroke-width="1.8" opacity=".92"/>
+    </svg>
+{{end}}
+{{define "mi"}}<span class="tile mi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.1" width="10.9" height="17.8" rx="2.4"/><path d="M8 18h2m7.2-9.6q3.3 3.6 0 7.2M19.6 6q5.1 6 0 12"/></svg></span>{{end}}
+{{define "air"}}<span class="tile air"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.3 17.8a8.8 8.8 0 1 1 11.4 0m-9-3a5.2 5.2 0 1 1 6.6 0"/><path d="m12 14-4.6 6.8h9.2Z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/></svg></span>{{end}}
+{{define "dl"}}<span class="tile dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M3 11a9 9 0 0 1 9 9m-9-5a5 5 0 0 1 5 5"/><circle cx="3.5" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></svg></span>{{end}}
+{{define "chevron"}}<svg class="chevron" width="15" height="21" viewBox="0 0 16 22" aria-hidden="true"><path d="m4 8 4-4 4 4m-8 6 4 4 4-4"/></svg>{{end}}
+{{define "power"}}<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6.3 5.8a9 9 0 1 0 11.4 0"/></svg>{{end}}
+{{$running := or .Running .Pending}}
 {{$hasHost := false}}{{range .Inputs}}{{if .Selected}}{{$hasHost = true}}{{end}}{{end}}
 {{$hasOutput := false}}{{range .Outputs}}{{if .Selected}}{{$hasOutput = true}}{{end}}{{end}}
-<main>
+<main data-mode="{{if .Pending}}pending{{else if .Running}}on{{else}}off{{end}}">
 <header>
   <div class="brand">
-    <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="10" fill="#132b50" stroke="none"/>
-      <path d="M7.5 15v4m4-8v12" stroke="#85b3ff" stroke-width="2.6"/>
-      <path d="M16 8v16l11-8z" fill="#ff9957" stroke="none"/>
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="blue" x1="0" x2=".6" y2="1"><stop stop-color="#275797"/><stop offset="1" stop-color="#0e2145"/></linearGradient></defs>
+      <rect width="64" height="64" rx="17" fill="url(#blue)"/><path d="M13 28v8m9-16v24" stroke="#97ceff" stroke-width="5.4"/>
+      <path d="M31 19Q31 14 35 16L53 29Q57 32 53 35L35 48Q31 50 31 45Z" fill="#ff9c57" stroke="none"/>
     </svg>
-    HeyPlay<span class="version">开发版 0.3.1</span>
+    HeyPlay
   </div>
-  <a class="refresh" href="/app/heyplay">
-    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M20 10A8.3 8.3 0 0 0 5 7M4 14a8.3 8.3 0 0 0 15 3"/></svg>
-    刷新状态
-  </a>
+  <div class="tools">
+    <button id="help" class="glass" type="button" aria-label="投送指南" aria-haspopup="dialog" hidden>
+      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><path d="M9.5 9a2.63 2.63 0 1 1 4.3 2c-1.2.9-1.8 1.2-1.8 2.4M12 17h.01" stroke-width="2"/></svg><span>投送指南</span>
+    </button>
+    <a class="glass round" href="/app/heyplay" title="刷新状态" aria-label="刷新状态">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 1 1-2.3-5.2L20 8m0-6v6h-6"/></svg>
+    </a>
+  </div>
 </header>
-<section class="hero" aria-label="接收服务状态">
-  <div class="copy">
-    <div class="status">
-      <span class="dot {{if .Pending}}pending{{else if .Running}}on{{end}}"></span>
-      {{if .Pending}}正在准备{{else if .Running}}服务已开启{{else}}服务已关闭{{end}}
-    </div>
-    {{if .Pending}}
-      <h1>正在准备接收</h1>
-      <p>请稍后刷新状态，查看启动结果。</p>
-    {{else if .Running}}
-      {{if .Active}}
-      <h1>{{.Active}}</h1>
-      <p>当前音源 · 停止服务后可更改接收设置。</p>
-      {{else}}
-      <h1>等待投送</h1>
-      <p>在同一局域网打开投送菜单，选择 HeyPlay。</p>
-      {{end}}
+<section class="hero {{if .Active}}playing{{end}}" aria-label="接收状态">
+  {{template "speaker"}}
+  <div class="hero-inner">
+    <div class="status"><i></i>{{if .Pending}}正在准备{{else if .Running}}服务已开启{{else}}服务已关闭{{end}}</div>
+    <h1 id="active" aria-live="polite">{{if .Pending}}正在连接{{else if .Running}}{{if .Active}}{{.Active}}{{else}}等待投送{{end}}{{else}}开启无线播放{{end}}</h1>
+    <p id="helptext">{{if .Pending}}正在恢复上次的设置{{else if .Running}}{{if .Active}}正在接收音频{{else}}在投送列表中选择 HeyPlay{{end}}{{else}}选择音箱和网络，开始接收{{end}}</p>
+    {{if $running}}
+      <form method="post" action="/app/heyplay/control">
+        <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="rev" value="{{.Revision}}">
+        <button class="power glass stop" name="action" value="stop" type="submit">{{template "power"}}停止服务</button>
+      </form>
     {{else}}
-      <h1>无线音频接收器</h1>
-      <p>选择音箱和接收协议。开启前不会向局域网广播。</p>
+      <button class="power primary" name="action" value="start" type="submit" form="settings" {{if or (not .Inputs) (not .Outputs)}}disabled{{end}}>{{template "power"}}开启服务</button>
     {{end}}
   </div>
-  <svg class="art" viewBox="0 0 380 184" aria-hidden="true">
-    <defs>
-      <linearGradient id="cab" x1="0" x2=".85" y1="0" y2="1">
-        <stop stop-color="#496b97"/><stop offset="1" stop-color="#162b4d"/>
-      </linearGradient>
-      <radialGradient id="cone">
-        <stop stop-color="#162e51"/><stop offset=".62" stop-color="#28446c"/>
-        <stop offset=".88" stop-color="#132747"/><stop offset="1" stop-color="#3a5983"/>
-      </radialGradient>
-      <linearGradient id="trail">
-        <stop stop-color="#608fed" stop-opacity="0"/><stop offset=".45" stop-color="#88b5ff"/><stop offset="1" stop-color="#417def"/>
-      </linearGradient>
-    </defs>
-    <g transform="translate(0,95)" stroke="url(#trail)" stroke-width="2.8">
-      <path d="M2 -2v4M10 -5V5M18 -9V9M26 -14v28M34 -7V7M42 -3v6M50 -8V8M58 -13v26M66 -22v44M74 -17v34M82 -11v22M90 -6V6M98 -13v26M106 -22v44M114 -36v72M122 -26v52M130 -16v32M138 -9V9M146 -4V4M154 -9V9M162 -17v34M170 -23v46M178 -12v24M186 -5V5M194 -3v6M202 -8V8M210 -5V5M218 -2v4"/>
-    </g>
-    <ellipse cx="269" cy="162" rx="72" ry="7" fill="#0b1934" opacity=".38"/>
-    <g transform="translate(215 20)">
-      <rect x="13" width="98" height="137" rx="17" fill="#0f203e" stroke="#526d95"/>
-      <path d="M83 0h12q16 0 16 17v104q0 16-16 16H79" fill="#142a49"/>
-      <rect width="95" height="137" rx="16" fill="url(#cab)" stroke="#7690b5"/>
-      <rect x="6" y="6" width="83" height="125" rx="12" fill="#182e4f" stroke="#233e62"/>
-      <circle cx="47.5" cy="33" r="17" fill="#0b1c37" stroke="#5f789d"/>
-      <circle cx="47.5" cy="33" r="11" fill="url(#cone)" stroke="#304a78"/>
-      <circle cx="47.5" cy="33" r="5" fill="#7891b8"/>
-      <circle cx="47.5" cy="88" r="33" fill="#0b1c37" stroke="#6482b1"/>
-      <circle cx="47.5" cy="88" r="28" fill="url(#cone)"/>
-      <circle cx="47.5" cy="88" r="16" stroke="#ff9957" stroke-width="2.3"/>
-      <circle cx="47.5" cy="88" r="11" fill="#203656" stroke="#526b92"/>
-      <path d="M43 126h9" stroke="#a6c8ff" stroke-width="2"/>
-    </g>
-  </svg>
 </section>
-{{if .Message}}
-<div class="note" role="status">
-  <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>
-  <span>{{.Message}}</span>
+<div id="notice" class="notice" role="status" {{if and (not .Problem) (not .Failed) .Outputs .Inputs}}hidden{{end}}>
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><path d="M12 7v6m0 3h.01" stroke-width="2.4"/></svg>
+  <span>{{if .Problem}}{{.Problem}}{{else if .Failed}}{{.Message}}{{else if not .Outputs}}没有可用的音频输出，请检查音箱连接与声卡权限{{else if not .Inputs}}没有可用的局域网接口，请检查网络{{end}}</span>
 </div>
-{{end}}
-<form method="post" action="/app/heyplay/control">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <fieldset class="settings" aria-label="接收设置" {{if $locked}}disabled{{end}}>
-    <section class="card route">
-      <div class="heading">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="8" cy="12" r="2.5"/><path d="M14 10h4m-4 4h4M6 19v2m12-2v2"/></svg>
-        <h2>连接设置</h2>
+<form id="settings" method="post" action="/app/heyplay/control">
+  <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="rev" value="{{.Revision}}">
+  <fieldset class="panels" aria-label="接收设置" {{if .Pending}}disabled{{end}}>
+    <section>
+      <h2>接收协议</h2>
+      <div class="group">
+        <label class="row">
+          {{template "mi"}}
+          <span class="label"><b>小米妙播</b><small>小米手机与平板 · 实验性</small></span>
+          <input type="checkbox" name="miplay" value="1" {{if .MiPlay}}checked{{end}}>
+        </label>
+        <label class="row">
+          {{template "air"}}
+          <span class="label"><b>AirPlay</b><small>经典隔空播放 · iPhone 与 Mac</small></span>
+          <input type="checkbox" name="airplay" value="1" {{if .AirPlay}}checked{{end}}>
+        </label>
+        <label class="row">
+          {{template "dl"}}
+          <span class="label"><b>DLNA</b><small>网易云音乐、QQ 音乐等</small></span>
+          <input type="checkbox" name="dlna" value="1" {{if .DLNA}}checked{{end}}>
+        </label>
       </div>
-      <label for="host">网络接口</label>
-      <div class="picker">
-        <select id="host" name="host" required>
-          {{if and .Inputs (not $hasHost)}}<option value="" selected disabled>{{if $locked}}当前网络接口未列出{{else}}请选择网络接口{{end}}</option>{{end}}
-          {{range .Inputs}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>
-          {{else}}<option value="">未找到可用网络接口</option>{{end}}
-        </select>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </div>
-      <label for="device">音频输出</label>
-      <div class="picker">
-        <select id="device" name="device" required>
-          {{if and .Outputs (not $hasOutput)}}<option value="" selected disabled>{{if $locked}}当前输出设备未列出{{else}}请选择输出设备{{end}}</option>{{end}}
-          {{range .Outputs}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>
-          {{else}}<option value="">未找到可用的播放设备</option>{{end}}
-        </select>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </div>
-      <label class="resume">
-        <input type="checkbox" name="auto" value="1" {{if .Auto}}checked{{end}}>
-        <span>随应用启动自动恢复<small>仅恢复已选网卡和输出。手动停止后保持关闭。</small></span>
-      </label>
     </section>
-    <section class="card">
-      <div class="heading">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>
-        <h2>接收协议</h2>
+    <section>
+      <h2>设备与连接</h2>
+      <div class="group">
+        <label class="row picker">
+          <span class="tile sound"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2.5" width="13" height="19" rx="3"/><circle cx="12" cy="14.3" r="3.6"/><path d="M11.9 6.5h.2" stroke-width="2.8"/></svg></span>
+          <span class="label"><b>音频输出</b><span class="value {{if not $hasOutput}}placeholder{{end}}">{{if $hasOutput}}{{.DeviceName}}{{else if not .Outputs}}无可用音箱{{else}}选择音箱{{end}}</span></span>
+          {{template "chevron"}}
+          <select id="device" name="device" required aria-label="音频输出" {{if not .Outputs}}disabled{{end}}>
+            {{if not $hasOutput}}<option value="" selected disabled>{{if .Outputs}}选择音箱{{else}}无可用音箱{{end}}</option>{{end}}
+            {{range .Outputs}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+        </label>
+        <label class="row picker">
+          <span class="tile lan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="6" rx="1.6"/><path d="M12 9v4m-7 3v-3h14v3"/><rect x="2" y="16" width="6" height="5" rx="1.3"/><rect x="16" y="16" width="6" height="5" rx="1.3"/></svg></span>
+          <span class="label"><b>网络接口</b><span class="value {{if not $hasHost}}placeholder{{end}}">{{if $hasHost}}{{.HostName}}{{else if not .Inputs}}无可用网卡{{else}}选择局域网{{end}}</span></span>
+          {{template "chevron"}}
+          <select id="host" name="host" required aria-label="网络接口" {{if not .Inputs}}disabled{{end}}>
+            {{if not $hasHost}}<option value="" selected disabled>{{if .Inputs}}选择局域网{{else}}无可用网卡{{end}}</option>{{end}}
+            {{range .Inputs}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+        </label>
+        <label class="row">
+          <span class="tile resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5V12M6.4 5.5a8.8 8.8 0 1 0 11.2 0" stroke-width="2.4"/></svg></span>
+          <span class="label"><b>自动恢复</b><small>随应用启动恢复接收</small></span>
+          <input type="checkbox" name="auto" value="1" {{if .Auto}}checked{{end}}>
+        </label>
       </div>
-      <label class="choice">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="18" rx="2.5"/><path d="M7 17.5h3M17 9q3 3 0 6m3-9q5 6 0 12"/></svg>
-        <span class="desc"><span class="badge"><strong>小米妙播</strong><em>实验性</em></span><small>MiPlay</small></span>
-        <input type="checkbox" name="miplay" value="1" {{if .MiPlay}}checked{{end}}>
-      </label>
-      <label class="choice">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 13-5 7h10zM7 14a6 6 0 1 1 10 0M4 16a10 10 0 1 1 16 0"/></svg>
-        <span class="desc"><strong>AirPlay</strong><small>经典版 · 隔空播放</small></span>
-        <input type="checkbox" name="airplay" value="1" {{if .AirPlay}}checked{{end}}>
-      </label>
-      <label class="choice">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-5M3 11a9 9 0 0 1 9 9m-9-5a5 5 0 0 1 5 5m-5-1v1h1"/></svg>
-        <span class="desc"><strong>DLNA</strong><small>网易云音乐、QQ 音乐等应用内投放</small></span>
-        <input type="checkbox" name="dlna" value="1" {{if .DLNA}}checked{{end}}>
-      </label>
     </section>
   </fieldset>
-  <div class="actions">
-    <div class="safe">
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zm13 0q3 3 0 6m3-9q5 6 0 12"/></svg>
-      <div><b>软件音量上限 30%</b>仅在受信任的局域网中使用，请将手机与 NAS 接入同一网络。</div>
-    </div>
-    {{if $locked}}
-    <button class="stop" name="action" value="stop" type="submit">
-      <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="3" fill="currentColor" stroke="none"/></svg>
-      停止服务
-    </button>
-    {{else}}
-    <button name="action" value="start" type="submit" {{if or (not .Inputs) (not .Outputs)}}disabled{{end}}>
-      <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3 17 10 4 17Z" fill="currentColor" stroke="currentColor"/></svg>
-      开启服务
-    </button>
-    {{end}}
+  {{if .Running}}
+  <div class="glass actions" id="applybar">
+    <p id="changes" aria-live="polite">应用设置会重新连接</p>
+    <button type="reset" class="discard">取消</button>
+    <button type="submit" class="primary" name="action" value="apply" {{if or (not .Inputs) (not .Outputs)}}disabled{{end}}>应用更改</button>
   </div>
+  {{end}}
 </form>
+<div class="foot">
+  <span class="hint"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zm13 0q3 3 0 6m3-9q5 6 0 12"/></svg>软件音量上限 30%</span>
+  <span>HeyPlay 0.4.0</span>
+</div>
 </main>
+<dialog id="guide" aria-labelledby="title">
+  <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4"/></svg></button></div>
+  <p style="border:0;padding:0">将手机或电脑接入 NAS 所在的可信局域网。在下列入口中选择 <strong>HeyPlay</strong>。</p>
+  <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>下拉小米手机控制中心，打开「小米妙播」选择音频设备。</p></div></div>
+  <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。本版使用经典 AirPlay。</p></div></div>
+  <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在网易云音乐或 QQ 音乐播放页选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
+  <p>没有声音时，请检查音箱是否切到 USB 声卡输入，以及其他应用是否正在使用声卡。手动停止服务后，应用重启也会保持关闭。</p>
+</dialog>
+<script nonce="{{.Nonce}}">
+(function(){
+  "use strict";
+  const $=q=>document.querySelector(q);
+  const settings=$('#settings'), guide=$('#guide'), mode=$('main').dataset.mode;
+  const bar=$('#applybar'), fields=Array.from(settings.querySelectorAll('select, input[type=checkbox]'));
+  const protocols=fields.filter(el=>el.type==='checkbox' && el.name!=='auto');
+  const initial=new Map(fields.map(el=>[el,el.type==='checkbox'?el.defaultChecked:el.value]));
+  const alert=$('#notice');
+  let problem=alert.hidden?'':alert.querySelector('span').textContent;
+  let dirty=false,stale=false,posting=false,failures=0;
+  if (typeof guide.showModal==='function'){
+    $('#help').hidden=false;
+    $('#help').onclick=()=>{guide.showModal();guide.scrollTop=0};
+    $('#dismiss').onclick=()=>guide.close();
+    guide.addEventListener('click',e=>{
+      if(e.target!==guide)return;
+      const r=guide.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)guide.close();
+    });
+  }
+  function setWarning(s){
+    if(alert.querySelector('span').textContent!==s)alert.querySelector('span').textContent=s;
+    alert.hidden=!s;
+  }
+  function sync(){
+    let reconnect=false;
+    dirty=false;
+    for(const el of fields){
+      const value=el.type==='checkbox'?el.checked:el.value;
+      if(value!==initial.get(el)){
+        dirty=true;
+        if(el.name!=='auto')reconnect=true;
+      }
+      if(el.tagName==='SELECT'){
+        const label=el.closest('label').querySelector('.value');
+        const selected=el.options[el.selectedIndex];
+        if(selected)label.textContent=selected.textContent.split(' (hw:')[0];
+        label.classList.toggle('placeholder',!el.value);
+      }
+    }
+    const valid=protocols.some(c=>c.checked);
+    const missing=!$('#host').value||!$('#device').value;
+    if(bar){
+      bar.hidden=!dirty;
+      $('#changes').textContent=!valid?'请保留一种协议':missing?'请选择音箱和网络':reconnect?'将短暂中断接收':'不影响当前播放';
+      const apply=bar.querySelector('[type=submit]');
+      apply.value=reconnect?'apply':'automatic';
+      apply.disabled=stale||!valid||missing;
+    }
+    if(mode==='off'){
+      $('.power').disabled=stale||!valid||missing;
+    }
+    const absent=!$('#device').options.length||$('#device').disabled?'请检查音箱连接和声卡权限':$('#host').disabled?'没有可用网卡，请检查网络':'';
+    setWarning(stale?'其他窗口已更新设置，请刷新后重新操作':problem||absent||(!valid?'请至少选择一种接收协议':''));
+  }
+  settings.addEventListener('change',sync);
+  settings.addEventListener('reset',()=>setTimeout(()=>{if(stale)location.reload();else sync()},0));
+  sync();
+  for(const form of document.querySelectorAll('form[method=post]')){
+    form.addEventListener('submit',e=>{
+      if(posting||stale){e.preventDefault();return}
+      posting=true;
+      const btn=e.submitter;
+      if(btn){btn.setAttribute('aria-busy','true');btn.style.opacity='.58'}
+    });
+  }
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  // Polling does not reload the form while a user is editing.
+  let checking=false;
+  async function status(){
+    if(document.hidden||posting||stale||checking||location.protocol==='file:')return;
+    checking=true;
+    try{
+      const r=await fetch('/app/heyplay/state',{cache:'no-store',credentials:'same-origin'});
+      if(!r.ok)throw Error('offline');
+      const s=await r.json();
+      if(posting)return;
+      if(s.revision!==settings.elements.rev.value){
+        if(!dirty){ location.reload();return }
+        stale=true;
+        sync();
+        return;
+      }
+      if(mode==='on'){
+        const title=s.active||'等待投送';
+        if($('#active').textContent!==title){
+          $('#active').textContent=title;
+          $('#helptext').textContent=s.active?'正在接收音频':'在投送列表中选择 HeyPlay';
+          $('.hero').classList.toggle('playing',!!s.active);
+        }
+      }
+      if(failures||problem!==s.problem){
+        problem=s.problem||'';
+        sync();
+      }
+      failures=0;
+    }catch(e){
+      if(++failures>=2)setWarning('状态暂时无法更新，请检查网络或重新打开 HeyPlay');
+    }finally{checking=false}
+  }
+  document.addEventListener('visibilitychange',status);
+  setInterval(status,mode==='pending'?2500:6000);
+})();
+</script>
 </body>
 </html>
