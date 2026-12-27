@@ -4,7 +4,7 @@
 
 把 USB 音箱、USB DAC 或 3.5 mm 有源音箱接到飞牛 NAS，手机就能通过局域网投送音乐。HeyPlay 是一款独立的 fnOS 原生应用，支持经典 AirPlay、DLNA 和实验性小米妙播。
 
-**[下载 1.0.0 社区版](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)** · [本地打包](docs/local-build.md) · [从源码编译](BUILD.md) · [反馈问题](https://github.com/HeySound/HeyPlay-Releases/issues)
+**[下载 1.0.0 社区版](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)** · [42 秒操作演示](https://www.bilibili.com/video/BV1CW2jz9EDE/) · [本地打包](docs/local-build.md) · [从源码编译](BUILD.md) · [反馈问题](https://github.com/HeySound/HeyPlay-Releases/issues)
 
 本次面向 x86-64 飞牛，提供源码和预编译的 fnpack 工程。尚无商店签名安装包。开发者可在 macOS 或 Linux 上用官方 fnpack 打包。ARM 设备请暂缓。
 
