@@ -6,13 +6,13 @@
 
 ## 下载
 
-**HeyPlay 1.0.0 社区版**适用于飞牛 fnOS x86_64（Intel / AMD）。在 macOS 或 Linux 上使用 fnpack 本地打包，暂未提供可直接安装的 FPK 或 ARM 版本。
+**HeyPlay 1.0.1 社区版**适用于飞牛 fnOS x86_64（Intel / AMD）。在 macOS 或 Linux 上使用 fnpack 本地打包，暂未提供可直接安装的 FPK 或 ARM 版本。
 
 <table width="100%">
   <tr><th width="365">下载</th><th width="715">内容与指南</th></tr>
-  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz">打包工程</a></strong></td><td>预编译接收器和音频库 · <a href="docs/local-build.md">本地打包</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">应用源码</a></td><td>接收器、控制面板和 Go 依赖 · <a href="https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/BUILD.md">从源码编译</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">依赖源码</a></td><td>FFmpeg、ALSA、<a href="https://lame.sourceforge.io/">LAME</a> 和 OpenSSL · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">全部校验值</a></td></tr>
+  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz">打包工程</a></strong></td><td>预编译接收器和音频库 · <a href="docs/local-build.md">本地打包</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-source.tar.gz">应用源码</a></td><td>接收器、控制面板和 Go 依赖 · <a href="https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.1/BUILD.md">从源码编译</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-runtime-sources.tar.gz">依赖源码</a></td><td>FFmpeg、ALSA、<a href="https://lame.sourceforge.io/">LAME</a> 和 OpenSSL · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/SHA256SUMS">全部校验值</a></td></tr>
 </table>
 
 <picture>
@@ -23,13 +23,13 @@
 </picture>
 
 <details>
-<summary>查看飞牛手机 App 界面与音箱选择（示例设备）</summary>
+<summary>查看手机端开关、播放诊断与音箱选择（示例设备）</summary>
 
 <table width="100%">
-  <tr><th width="360">浅色模式</th><th width="360">深色模式</th><th width="360">音频输出</th></tr>
+  <tr><th width="360">浅色模式</th><th width="360">播放诊断</th><th width="360">音频输出</th></tr>
   <tr>
     <td><img src="docs/images/mobile-light.png" alt="手机端开启 AirPlay、DLNA 和小米妙播" width="100%"></td>
-    <td><img src="docs/images/mobile-dark.png" alt="深色模式下的服务和协议开关" width="100%"></td>
+    <td><img src="docs/images/diagnostic-dark.png" alt="播放诊断显示音频信号、播放组件和当前设备" width="100%"></td>
     <td><img src="docs/images/choice-light.png" alt="选择 USB 音箱、USB DAC 或 3.5 mm 模拟输出" width="100%"></td>
   </tr>
 </table>
@@ -46,15 +46,24 @@ HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以�
   <tr><td>小米妙播</td><td>小米手机或平板 → 控制中心 → 小米妙播。Xiaomi MiPlay 为实验性功能，需机型和系统版本支持。</td></tr>
 </table>
 
+## 开发计划 · TODO
+
+- [ ] **多路输出**　同时使用多只 USB 音箱、USB 与 3.5 mm，或多个独立的 3.5 mm 输出。
+- [ ] **分区播放**　不同设备通过不同协议或同一协议分别投送，每个房间独立控制音乐和音量。
+- [ ] **同曲同步**　一次投送，多只音箱一起播放，自动补偿延迟并持续校正时钟偏差。
+- [ ] **ARM64 适配**　在 ARM 飞牛上验证安装、投送和真实音频输出。
+
+以上为开发计划。多个 3.5 mm 接口需要声卡提供独立输出，一分二线只能复制同一路声音。
+
 ## 使用与验证
 
 用管理员账号从飞牛桌面或手机 App 打开 **HeyPlay**，选好音箱和与手机同网的网卡。点「开启服务」启动三种局域网协议，或直接打开其中一项。点整行即生效。切换协议或设备可能短暂中断接收，单独修改自动恢复保持会话。手动停止后保持关闭。只在可信局域网使用。
 
-**[桌面与手机操作指南](docs/interface.md)** · [网易云音乐和 QQ 音乐测试](docs/music-apps.md) · [OPPO、vivo 与荣耀](docs/protocols.md#oppo-vivo-与荣耀) · [协议兼容性](docs/protocols.md) · [面板图标](docs/icons.md) · [实机验证记录](docs/development.md#intel-接收器-044)
+**[桌面与手机操作指南](docs/interface.md)** · [网易云音乐和 QQ 音乐测试](docs/music-apps.md) · [OPPO、vivo 与荣耀](docs/protocols.md#oppo-vivo-与荣耀) · [协议兼容性](docs/protocols.md) · [面板图标](docs/icons.md) · [实机验证记录](docs/development.md#heyplay-101)
 
 **接收实验** · [蓝牙音箱与配对流程](docs/bluetooth.md) · [华为 HiPlay 源码调查](docs/hiplay.md) · [本地验证方法](lab/README.md#外部接收端与蓝牙实验)。当前安装包可检查蓝牙硬件和服务，尚不支持蓝牙配对、A2DP 播放或 HiPlay。
 
-0.4.4 已在 Intel 飞牛完成原位升级和三协议设置恢复。1.0.0 本地验证见[发布记录](docs/development.md#heyplay-100)。
+1.0.1 已在 Intel 飞牛完成原位升级和三协议设置恢复。打开「播放诊断」查看收到的信号，停止投送后可静音检查当前输出。
 
 ## 为什么这样做
 
@@ -66,9 +75,7 @@ HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以�
 - [音频设计与验收计划](docs/design.md) · 多协议交接、声卡权限、异常恢复和对照实验
 - [飞牛开发与本地验证](docs/development.md) · 构建、测试、签名准备和实机检查
 
-## 多设备播放
-
-[GitHub 待办](https://github.com/HeySound/HeyPlay-Releases/issues/1) · [开源实现与同步方案调研](docs/multiroom-research.md)
+[开源实现与同步方案调研](docs/multiroom-research.md)
 
 ## 产品取舍
 
