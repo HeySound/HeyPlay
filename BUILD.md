@@ -2,18 +2,16 @@
 
 ## 安装 1.0.1 社区版
 
-在[发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1)下载 x86_64 打包工程及同名校验文件，按[本地打包指南](docs/local-build.md)生成 FPK。工程含预编译的接收器和运行库。另有 [English instructions](docs/listening.md#local-packaging)。
+在[发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1)按 NAS 处理器选择 x86 或 ARM64 工程，按[本地打包指南](docs/local-build.md)生成 FPK。工程已含接收器和音频库。ARM64 为实验版，未在飞牛真机上验证。[English instructions](docs/listening.md#local-packaging)
 
 ## 从源码编译 1.0.1
 
-需要复现正式版时，在新目录检出固定标签，按[该版本的构建说明](https://github.com/HeySound/HeyPlay/blob/v1.0.1/BUILD.md)操作。
+下载[合并源码包](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-sources.tar.gz)，在发布说明展开 SHA-256 核对文件。解压后按包内 README 操作。
 
-```sh
-git clone --branch v1.0.1 --single-branch https://github.com/HeySound/HeyPlay.git HeyPlay-1.0.1
-cd HeyPlay-1.0.1
-```
+- `receiver/` 包含 Go 接收器、面板、vendor 依赖和两种架构的打包脚本。首次构建会按固定提交获取并校验一个上游协议文件。
+- `runtime/` 包含音频库源码、补丁、许可证、两种架构各自的重建脚本和校验清单。
 
-也可下载[含 Go 依赖的接收器源码](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-source.tar.gz)及[音频运行库源码](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-runtime-sources.tar.gz)。发布页的 SHA256SUMS 可用于核对附件。
+GitHub 自动生成的 ZIP 和 tar.gz 是[原始标签快照](https://github.com/HeySound/HeyPlay/tree/v1.0.1)。复现两个架构请使用上面的合并源码包。
 
 ## 从 main 构建 1.1.0 测试版
 

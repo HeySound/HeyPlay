@@ -6,9 +6,9 @@
 
 ## Download 1.0.1 Community Edition
 
-**[Download the x86_64 project](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz)** · [SHA-256](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256) · [Release notes and all files](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1)
+**[x86 download](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz)** · **[ARM64 download (experimental)](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-arm64-fnpack-project.tar.gz)** · **[Source bundle](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-sources.tar.gz)**
 
-For Intel or AMD systems running fnOS. The project includes the receiver and audio libraries. [Build the FPK](docs/listening.md#local-packaging) on macOS or Linux before installing. Ready-to-install FPKs and ARM builds are unavailable.
+Choose x86 for Intel or AMD NAS devices and ARM64 for 64-bit ARM devices. Both projects require [local packaging with fnpack](docs/listening.md#local-packaging) before installation. The ARM64 build has yet to be tested on an fnOS NAS.
 
 The **1.1.0 development version** on this branch can [route protocols to separate speakers](docs/interface.md#按协议分配音箱). USB and analog outputs passed concurrent silent writes. Audible playback still needs verification.
 
@@ -47,4 +47,4 @@ Version 1.0.1 plays one stream at a time through a shared output. Bluetooth supp
 
 The receiver is based on [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/78b830eb9e62003dfe1fe615a04c93cef807c2ae) and licensed under [GNU GPL v3](COPYING). Thanks to the upstream contributors. HeySound maintains HeyPlay as a standalone app. Install it separately from any other AirPlay receiver on fnOS.
 
-[Source](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-source.tar.gz) · [Compile](BUILD.md) · [Upstream changes](UPSTREAM-MIAIR.md) · [Go licenses](THIRD-PARTY-GO.txt) · [UI license](packaging/receiver/LICENSE.ios27) · [Icon license](packaging/receiver/LICENSE.material) · [Audio library sources and licenses](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-runtime-sources.tar.gz)
+[Build instructions](BUILD.md) · [Upstream changes](UPSTREAM-MIAIR.md) · [Go licenses](THIRD-PARTY-GO.txt) · [UI license](packaging/receiver/LICENSE.ios27) · [Icon license](packaging/receiver/LICENSE.material)

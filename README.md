@@ -2,13 +2,13 @@
 <h1 align="center">HeyPlay</h1>
 <p align="center"><strong>音箱接飞牛，手机点歌。</strong></p>
 <p align="center">把 USB 音箱、USB DAC 或 3.5 mm 有源音箱接到飞牛 NAS，手机就能无线投送。原生运行，无需 Docker。</p>
-<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1">下载社区版</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
+<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1">发布说明</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
 
 ## 下载 1.0.1 社区版
 
-**[下载 x86_64 打包工程](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz)** · [SHA-256](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256) · [发布说明与全部附件](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1)
+**[x86 下载包](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz)**　·　**[ARM64 下载包（实验版）](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-arm64-fnpack-project.tar.gz)**　·　**[源码包](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-sources.tar.gz)**
 
-适用于 Intel / AMD 飞牛。三种协议共用一个输出，每次播放一路。工程含接收器和音频库，需在 macOS 或 Linux 上用 [fnpack 打包](docs/local-build.md) 后安装。暂不提供现成 FPK 或 ARM 包。
+Intel / AMD 选 x86，64 位 ARM 选 ARM64。两个包都需要[用 fnpack 生成 FPK](docs/local-build.md) 后安装。ARM64 尚未在飞牛真机上验证。1.0.1 的三种协议共用一个输出，每次播放一路。
 
 **1.1.0 测试版** 是当前源码，可[按协议分配音箱](docs/interface.md#按协议分配音箱)。例如 AirPlay 在 USB 音箱播放，DLNA 同时走 3.5 mm 模拟口。已通过[双路静音写入检查](docs/development.md#intel-飞牛双路实测)，实际出声仍待验证。
 

@@ -41,12 +41,19 @@
 
 ### Local packaging
 
-Download the **fnpack project** and its **SHA-256** file into the same directory. Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Verify the archive before extracting it. On Linux, replace `shasum -a 256` with `sha256sum`.
+Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
-shasum -a 256 -c HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256 &&
-tar -xzf HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz &&
-cd HeyPlay-1.0.1-x86_64-fnpack-project &&
+arch=x86_64
+project="HeyPlay-1.0.1-${arch}-fnpack-project"
+shasum -a 256 "$project.tar.gz"
+```
+
+Compare the digest with **SHA-256** in the release notes. The original x86 guide refers to a separate checksum file. Use the release notes for that value. Only proceed if the digest matches. In the same terminal, run
+
+```sh
+tar -xzf "$project.tar.gz" &&
+cd "$project" &&
 ./build.py --check
 ```
 
