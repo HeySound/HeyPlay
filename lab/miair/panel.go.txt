@@ -1,0 +1,249 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	_ "embed"
+	"errors"
+	"fmt"
+	"html/template"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/BearHero520/miair-plus/internal/localaudio"
+)
+
+const prefix = "/app/heyplay"
+
+//go:embed panel.html
+var htmlText string
+var htmlPage = template.Must(template.New("panel").Parse(htmlText))
+
+type choice struct {
+	ID, Name string
+	Selected bool
+}
+type model struct {
+	Running, Pending, MiPlay, AirPlay, DLNA bool
+	Message, Active, CSRF                   string
+	Inputs, Outputs                         []choice
+}
+type panel struct {
+	mu            sync.Mutex
+	parent        context.Context
+	cfg           setup
+	csrf, message string
+	stack         *stack
+	inputs        func(setup) ([]choice, []choice)
+	start         func(context.Context, setup) (*stack, error)
+}
+
+func enumerate(cfg setup) ([]choice, []choice) {
+	var inputs, outputs []choice
+	ifs, _ := net.Interfaces()
+	for _, iface := range ifs {
+		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagMulticast == 0 || iface.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		addrs, _ := iface.Addrs()
+		for _, addr := range addrs {
+			ip, _, _ := net.ParseCIDR(addr.String())
+			if ip.To4() == nil || !ip.IsPrivate() {
+				continue
+			}
+			inputs = append(inputs, choice{ip.String(), iface.Name + " · " + ip.String(), cfg.host == ip.String()})
+		}
+	}
+	// A page view must not open an ALSA device. Recheck the chosen endpoint
+	// at playback time. Stable ALSA card IDs take precedence over indices.
+	report := localaudio.Discover(localaudio.DiscoverOptions{
+		FFmpegPath: cfg.ffmpeg, RuntimeDir: cfg.runtime,
+		ProbeOpen: func(p string) error { return syscall.Access(p, 6) },
+	})
+	for _, d := range report.Devices {
+		if d.PlaybackAccess != "ready" || strings.Contains(strings.ToLower(d.CardID), "pcsp") {
+			continue
+		}
+		label := d.Name
+		if d.IsUSB {
+			label = "USB · " + label
+		}
+		outputs = append(outputs, choice{d.ALSAName, fmt.Sprintf("%s (hw:%d,%d)", label, d.CardIndex, d.DeviceIndex), d.ALSAName == cfg.device})
+	}
+	return inputs, outputs
+}
+func selected(options []choice, id string) bool {
+	n := 0
+	for _, o := range options {
+		if id != "" && id == o.ID {
+			n++
+		}
+	}
+	return n == 1
+}
+func (p *panel) stop() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.stack != nil {
+		p.stack.close()
+		p.stack = nil
+	}
+}
+func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; form-action 'self'; base-uri 'none'")
+	h.Set("X-Content-Type-Options", "nosniff")
+	if r.Method == "GET" && r.URL.Path == prefix+"/health" {
+		w.WriteHeader(204)
+		return
+	}
+	if r.Header.Get("X-Trim-Isadmin") != "true" || r.Header.Get("X-Trim-Userid") == "" {
+		http.Error(w, "请从飞牛桌面使用管理员账号打开。", 403)
+		return
+	}
+	if r.Method == "POST" && r.URL.Path == prefix+"/control" {
+		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		if r.ParseForm() != nil || r.PostForm.Get("csrf") != p.csrf || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+			http.Error(w, "刷新页面后重试", 403)
+			return
+		}
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		f := r.PostForm.Get
+		switch f("action") {
+		case "stop":
+			if p.stack != nil {
+				p.stack.close()
+				p.stack = nil
+			}
+			p.message = "接收服务已关闭"
+		case "start":
+			if p.stack != nil {
+				http.Error(w, "请先停止当前接收器", 409)
+				return
+			}
+			cfg := p.cfg
+			cfg.host, cfg.device = f("host"), f("device")
+			cfg.mi, cfg.air, cfg.dl = f("miplay") == "1", f("airplay") == "1", f("dlna") == "1"
+			h, d := p.inputs(cfg)
+			if !selected(h, cfg.host) || !selected(d, cfg.device) {
+				p.message = "网卡或播放端点已变更，请重新选择"
+				break
+			}
+			if !cfg.mi && !cfg.air && !cfg.dl {
+				p.message = "请至少选择一种接收协议"
+				break
+			}
+			p.cfg = cfg
+			s, err := p.start(p.parent, cfg)
+			if err != nil {
+				p.message = err.Error()
+				break
+			}
+			p.stack = s
+			p.message = s.message
+		default:
+			http.Error(w, "invalid action", 400)
+			return
+		}
+		http.Redirect(w, r, prefix, http.StatusSeeOther)
+		return
+	}
+	if r.URL.Path != prefix && r.URL.Path != prefix+"/" {
+		http.NotFound(w, r)
+		return
+	}
+	if r.Method != "GET" {
+		w.WriteHeader(405)
+		return
+	}
+	p.mu.Lock()
+	cfg, s, message := p.cfg, p.stack, p.message
+	p.mu.Unlock()
+	m := model{MiPlay: cfg.mi, AirPlay: cfg.air, DLNA: cfg.dl, CSRF: p.csrf, Message: message, Running: s != nil}
+	if s != nil {
+		m.Active = s.bus.active()
+		m.MiPlay = s.mi != nil && s.mi.Alive()
+		m.AirPlay = s.ap != nil
+		m.DLNA = s.web != ""
+		if s.mi != nil && !m.MiPlay {
+			m.Message = "小米妙播已中断，请停止后重新启动"
+		}
+	}
+	m.Inputs, m.Outputs = p.inputs(cfg)
+	if s != nil && !selected(m.Outputs, cfg.device) {
+		m.Message = "已选声卡离线，请停止并重新选择设备"
+	}
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	_ = htmlPage.Execute(w, m)
+}
+
+func servePanel(ctx context.Context, status bool) error {
+	dest, data := os.Getenv("TRIM_APPDEST"), os.Getenv("TRIM_PKGVAR")
+	if !filepath.IsAbs(dest) || filepath.Clean(dest) == "/" {
+		return errors.New("invalid application directory")
+	}
+	socket := filepath.Join(dest, "heyplay.sock")
+	if status {
+		client := http.Client{Timeout: time.Second, Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", socket)
+		}}}
+		resp, err := client.Get("http://localhost" + prefix + "/health")
+		if err != nil {
+			return err
+		}
+		resp.Body.Close()
+		if resp.StatusCode != 204 {
+			return errors.New("not ready")
+		}
+		return nil
+	}
+	if os.Geteuid() == 0 || !filepath.IsAbs(data) || filepath.Clean(data) == "/" {
+		return errors.New("expected fnOS package account")
+	}
+	if fi, err := os.Lstat(socket); err == nil {
+		if fi.Mode()&os.ModeSocket == 0 {
+			return errors.New("occupied socket path")
+		}
+		c, err := net.DialTimeout("unix", socket, time.Second)
+		if err == nil {
+			c.Close()
+			return errors.New("already running")
+		}
+		if !errors.Is(err, syscall.ECONNREFUSED) || os.Remove(socket) != nil {
+			return errors.New("socket unavailable")
+		}
+	}
+	syscall.Umask(0077)
+	ln, err := net.Listen("unix", socket)
+	if err != nil {
+		return err
+	}
+	defer ln.Close()
+	root := filepath.Join(dest, "runtime")
+	p := &panel{parent: ctx, csrf: rand.Text(), inputs: enumerate, start: startStack, cfg: setup{
+		data: data, runtime: root, ffmpeg: filepath.Join(root, "bin", "ffmpeg"), mi: true, air: true, dl: true,
+	}}
+	defer p.stop()
+	srv := &http.Server{Handler: p, ReadTimeout: 6 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 32768}
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-ctx.Done():
+			srv.Close()
+		case <-done:
+		}
+	}()
+	defer close(done)
+	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}

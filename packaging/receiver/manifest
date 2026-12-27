@@ -1,0 +1,13 @@
+appname=heyplay
+version=0.3.0
+display_name=HeyPlay
+desc=局域网音频接收器测试版，支持选择 NAS 本机音频输出。协议兼容性和实际播放效果需在目标设备上验证。
+platform=x86
+source=thirdparty
+maintainer=HeySound
+maintainer_url=https://github.com/HeySound
+desktop_uidir=ui
+desktop_applaunchname=heyplay.main
+ctl_stop=true
+checkport=false
+disable_authorization_path=true

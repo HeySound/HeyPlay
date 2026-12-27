@@ -4,6 +4,11 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
 src=${1:?Pass a local miair-plus git checkout containing v2.2.0}
 mode=${2:-patched}
+out=heyplay-lab-linux-amd64
+if [[ "$mode" == app-x86 ]]; then
+  out=heyplay-receiver-linux-amd64
+  mode=receiver-x86
+fi
 sha=78b830eb9e62003dfe1fe615a04c93cef807c2ae
 [[ "$(git -C "$src" rev-parse 'v2.2.0^{commit}')" == "$sha" ]]
 work=$(mktemp -d)
@@ -31,14 +36,25 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
   cp -R "${core[@]}" slim/internal/
   cd slim
   if [[ "$mode" == receiver-x86 ]]; then
-    mkdir receiver
+    mkdir receiver internal/output
+    cp -R "$work/internal/miplay" internal/
+    cp "$root/../../internal/output/port.go" internal/output/
+    cp "$root/audio_hook.go.txt" internal/localaudio/heyplay_output.go
+    for f in panel audio stack; do cp "$root/$f.go.txt" "receiver/$f.go"; done
+    cp "$root/panel.html" receiver/
+    git apply "$root/miplay.patch"
     cp "$root/receiver.go.txt" receiver/main.go
+    cp "$root/receiver_test.go.txt" receiver/main_test.go
     go vet ./receiver
+    go test -race -count=3 -timeout 60s ./receiver
+    cp "$root/mi_bridge_test.go.txt" internal/miplay/heyplay_test.go
+    go test -race -count=1 -timeout 30s -run '^Test(DiscoveryPacketsAndDebugIP|HeyPlayMiDecoderHandoff)$' ./internal/miplay
     go run -race ./receiver -mode check
+    go run -race ./receiver -mode check-all
     dest="$root/../../dist"
     mkdir -p "$dest"
-    GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$dest/heyplay-lab-linux-amd64" ./receiver
-    file "$dest/heyplay-lab-linux-amd64"
+    GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$dest/$out" ./receiver
+    file "$dest/$out"
     exit 0
   fi
   if [[ "$mode" == prototype ]]; then

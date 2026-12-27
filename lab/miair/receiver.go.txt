@@ -1,5 +1,5 @@
 // HeyPlay development receiver. Compiled only inside the pinned GPL lab tree.
-// No persistent settings, package installation, or privilege changes.
+// The fnOS panel starts idle and stores only the MiPlay receiver identity.
 package main
 
 import (
@@ -31,7 +31,7 @@ import (
 	"github.com/BearHero520/miair-plus/internal/media"
 )
 
-const name = "HeyPlay Lab"
+const name = "HeyPlay"
 const initialVolume = 15
 const limit = 30
 
@@ -49,7 +49,7 @@ type options struct {
 
 func main() {
 	var o options
-	flag.StringVar(&o.mode, "mode", "check", "check (loopback), list, classic (AirPlay + DLNA), or ap2 (AirPlay 2 + DLNA)")
+	flag.StringVar(&o.mode, "mode", "check", "check (loopback), check-all (includes MiPlay listener), list, classic (AirPlay + DLNA), or ap2 (AirPlay 2 + DLNA)")
 	flag.StringVar(&o.host, "bind", "", "explicit LAN IPv4 address for reception")
 	flag.StringVar(&o.device, "device", "", "exact playback endpoint from list")
 	flag.StringVar(&o.runtime, "runtime", "", "trusted native component directory for AP2")
@@ -58,6 +58,20 @@ func main() {
 	log.SetOutput(io.Discard)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if os.Getenv("TRIM_APPDEST") != "" && (len(os.Args) == 1 || len(os.Args) == 2 && os.Args[1] == "status") {
+		if err := servePanel(ctx, len(os.Args) == 2); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if o.mode == "check-all" {
+		if err := checkStack(ctx, "/dev/null/disabled"); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(ctx, o); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

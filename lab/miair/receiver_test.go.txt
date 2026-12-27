@@ -1,0 +1,185 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/BearHero520/miair-plus/internal/config"
+	"github.com/BearHero520/miair-plus/internal/localaudio"
+	"github.com/BearHero520/miair-plus/internal/miplay"
+)
+
+type sampleWriter struct{ bytes.Buffer }
+
+func (*sampleWriter) Close() error { return nil }
+
+func TestMiPlayHandoff(t *testing.T) {
+	var launches atomic.Int32
+	ctx := t.Context()
+	samples := new(sampleWriter)
+	b := newBus(ctx, func(ctx context.Context) (*localaudio.PCMSink, error) {
+		launches.Add(1)
+		return localaudio.OpenPCMSink(ctx, localaudio.SinkOptions{SampleRate: 44100, Channels: 2, CustomWriter: samples})
+	})
+	defer b.close()
+	mi := miOptions(setup{quiet: true, data: t.TempDir()}, b, config.Speaker{DID: "local:test"})
+	if !mi.NoDiscovery || mi.DeviceType != miplay.DeviceSpeaker || mi.DirectPCM == nil || mi.Publish != nil {
+		t.Fatal("unexpected receiver settings")
+	}
+	raw := []byte{0, 64, 0, 64}
+	d := b.begin(ctx, "DLNA")
+	if _, err := d.Write(raw); err != nil {
+		t.Fatal(err)
+	}
+	write, release, err := mi.DirectPCM(ctx, 44100, 2, "miplay")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	if b.active() != "DLNA" {
+		t.Fatal("MiPlay took over before data")
+	}
+	mi.Target.SetVolume(ctx, 100)
+	if err := write(raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Write(raw); !errors.Is(err, io.ErrClosedPipe) || b.active() != "小米妙播" {
+		t.Fatal("failed handoff")
+	}
+	if peak := int(samples.Bytes()[5]); peak == 0 || peak > 19 {
+		t.Fatalf("unexpected capped peak %d", peak)
+	}
+	mi.Target.SetVolume(ctx, 0)
+	if err := write(raw); err != nil || !bytes.Equal(samples.Bytes()[8:12], make([]byte, 4)) {
+		t.Fatal("mute")
+	}
+	ap := targetFor(b, "经典 AirPlay")
+	send, finish, err := ap.open(ctx, 44100, 2, "airplay")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer finish()
+	if err := send(raw); err != nil {
+		t.Fatal(err)
+	}
+	release()
+	mi.Target.EndAirPlay(ctx)
+	mi.Target.SetVolume(ctx, 0)
+	if err := send(raw); err != nil || b.active() != "经典 AirPlay" || launches.Load() != 1 || samples.Len() != 20 || samples.Bytes()[17] == 0 {
+		t.Fatal("late MiPlay event affected successor")
+	}
+}
+
+func TestOccupiedMiPlayPort(t *testing.T) {
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	cfg := setup{host: "127.0.0.1", data: t.TempDir(), quiet: true, miPort: ln.Addr().(*net.TCPAddr).Port, mi: true, air: true, dl: true, ffmpeg: "/dev/null/disabled"}
+	s, err := startStack(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.close()
+	if s.mi != nil || s.ap == nil || s.web == "" || !strings.Contains(s.message, "小米妙播启动失败") {
+		t.Fatal(s.message)
+	}
+	if err := check(s.web, s.dlnaID, s.ap.Port()); err != nil {
+		t.Fatal(err)
+	}
+	cfg.dl, cfg.air = false, false
+	if only, err := startStack(t.Context(), cfg); err == nil {
+		only.close()
+		t.Fatal("busy receiver reported success")
+	}
+}
+
+func TestPanelAndMiPlayLifecycle(t *testing.T) {
+	tmp := t.TempDir()
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	port := ln.Addr().(*net.TCPAddr).Port
+	ln.Close()
+	cfg := setup{ffmpeg: "/dev/null/disabled", quiet: true, miPort: port, data: tmp, mi: true}
+	p := &panel{parent: t.Context(), cfg: cfg, csrf: "testing", inputs: func(c setup) ([]choice, []choice) {
+		return []choice{{"127.0.0.1", "Lab", c.host != ""}}, []choice{{"test", "<Audio>", c.device != ""}}
+	}, start: startStack}
+	defer p.stop()
+	req := func(admin bool, f url.Values, want int) string {
+		r := httptest.NewRequest("GET", prefix, nil)
+		if f != nil {
+			r = httptest.NewRequest("POST", prefix+"/control", strings.NewReader(f.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		if admin {
+			r.Header.Set("X-Trim-Userid", "1000")
+			r.Header.Set("X-Trim-Isadmin", "true")
+		}
+		w := httptest.NewRecorder()
+		p.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("got %d want %d", w.Code, want)
+		}
+		return w.Body.String()
+	}
+	req(false, nil, 403)
+	if s := req(true, nil, 200); !strings.Contains(s, "&lt;Audio&gt;") || !strings.Contains(s, "开启服务") || p.stack != nil {
+		t.Fatal("invalid idle page")
+	}
+	f := url.Values{"host": {"127.0.0.1"}, "device": {"test"}, "miplay": {"1"}, "action": {"start"}}
+	req(true, f, 403)
+	f.Set("csrf", "testing")
+	req(false, f, 403)
+	f.Set("device", "unknown")
+	req(true, f, 303)
+	if p.stack != nil {
+		t.Fatal("unlisted device")
+	}
+	f.Set("device", "test")
+	for i := 0; i < 2; i++ {
+		f.Set("action", "start")
+		req(true, f, 303)
+		if p.stack == nil || p.stack.mi == nil || !p.stack.mi.Alive() || p.stack.web != "" || p.stack.ap != nil {
+			t.Fatal(p.message)
+		}
+		req(true, f, 409)
+		if text := req(true, nil, 200); !strings.Contains(text, "停止服务") || !strings.Contains(text, "小米妙播已启动") {
+			t.Fatal("missing status")
+		}
+		f.Set("action", "stop")
+		req(true, f, 303)
+		if p.stack != nil {
+			t.Fatal("failed to stop")
+		}
+		test, err := net.Listen("tcp4", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		test.Close()
+	}
+	if fi, err := os.Stat(tmp + "/miplay"); err != nil || fi.Mode().Perm()&0077 != 0 {
+		t.Fatal("receiver state is not private")
+	}
+}
+
+func TestInvalidNetwork(t *testing.T) {
+	for _, host := range []string{"0.0.0.0", "::", "127.0.0.1", "8.8.8.8", "invalid"} {
+		if s, err := startStack(t.Context(), setup{host: host, mi: true, ffmpeg: "/dev/null/disabled", data: t.TempDir()}); err == nil {
+			s.close()
+			t.Fatal("unexpected listener on " + host)
+		}
+	}
+}

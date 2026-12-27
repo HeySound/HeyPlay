@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "heyplay.main": {
+      "title": "HeyPlay",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/heyplay",
+      "gatewaySocket": "heyplay.sock",
+      "url": "/app/heyplay",
+      "allUsers": false,
+      "control": {"accessPerm": "readonly"}
+    }
+  }
+}

@@ -1,0 +1,11 @@
+--- a/internal/miplay/media.go
++++ b/internal/miplay/media.go
+@@ -631,6 +631,8 @@
+ 				}
+ 				if len(chunk) > 0 && !paused.Load() {
+ 					if werr := writePCM(chunk); werr != nil {
++						// A revoked output must stop the decoder and its input loop.
++						cancel()
+ 						pcmDone <- werr
+ 						return
+ 					}
