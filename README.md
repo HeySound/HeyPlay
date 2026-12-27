@@ -4,6 +4,8 @@
 <p align="center">飞牛 NAS 无线音频接收器，支持经典 AirPlay、DLNA 和小米妙播（实验性）。</p>
 <p align="center"><a href="https://heysound.github.io/">HeySound</a> · <a href="https://github.com/HeySound/HeyPlay-Releases">社区版主页</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/blob/main/README_EN.md">English</a> · <a href="https://www.bilibili.com/video/BV1CW2jz9EDE/">42 秒演示</a> · <a href="docs/development.md">开发记录</a></p>
 
+**本地测试版 1.1.0** 支持[按协议分配音箱](docs/interface.md#按协议分配音箱)。三种协议最多对应三路独立输出。下方下载仍是已发布的 1.0.1 单输出社区版。
+
 ## 下载
 
 **HeyPlay 1.0.1 社区版**适用于飞牛 fnOS x86_64（Intel / AMD）。在 macOS 或 Linux 上使用 fnpack 本地打包，暂未提供可直接安装的 FPK 或 ARM 版本。
@@ -79,9 +81,9 @@ HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以�
 
 ## 产品取舍
 
-同一个音箱在三类设备列表中都使用 HeyPlay 名称。不同协议可同时待机，音箱每次播放一路。新音源的第一块完整音频写入成功后接管，旧会话关闭时不能切断新会话。
+三类设备列表中都使用 HeyPlay 名称。1.1.0 的不同协议可分别播放到不同音箱，每个输出每次播放一路。新音源的第一块完整音频写入成功后接管，旧会话关闭时不能切断新会话。
 
-希望首先解决“测试有声，投送却静音”。测试音和真实音频应共用输出路径，界面要能指出问题出在发现、连接、解码还是声卡写入。多声卡独立播放、同曲双输出和同卡混音分别验证。
+希望首先解决“测试有声，投送却静音”。测试音和真实音频应共用输出路径，界面要能指出问题出在发现、连接、解码还是声卡写入。本阶段只验证独立播放，同曲同步和同卡混音另行评估。
 
 ## 开发检查工具
 

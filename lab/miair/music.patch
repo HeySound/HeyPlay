@@ -11,14 +11,14 @@
  	s := r.Snapshot()
  	id := s.UDN
 -	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>MiAir Plus</manufacturer><manufacturerURL>https://github.com/BearHero520/miair-plus</manufacturerURL><modelDescription>Xiaomi Audio Bridge</modelDescription><modelName>MiAir Plus</modelName><modelNumber>2.0</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><qq:X_QPlay_SoftwareCapability xmlns:qq="http://www.tencent.com">QPlay:2</qq:X_QPlay_SoftwareCapability><serviceList>`
-+	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>HeySound</manufacturer><manufacturerURL>https://github.com/HeySound</manufacturerURL><modelDescription>HeyPlay Audio Receiver</modelDescription><modelName>HeyPlay</modelName><modelNumber>1.0.1</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><serviceList>`
++	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>HeySound</manufacturer><manufacturerURL>https://github.com/HeySound</manufacturerURL><modelDescription>HeyPlay Audio Receiver</modelDescription><modelName>HeyPlay</modelName><modelNumber>1.1.0</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><serviceList>`
  	for _, service := range []string{"AVTransport", "RenderingControl", "ConnectionManager"} {
  		prefix := "/dlna/" + id + "/" + service
 @@ -87,5 +87,5 @@
  		return
  	}
 -	w.Header().Set("Server", "Linux/3 UPnP/1.0 MiAirPlus/2.0")
-+	w.Header().Set("Server", "Linux/3 UPnP/1.0 HeyPlay/1.0.1")
++	w.Header().Set("Server", "Linux/3 UPnP/1.0 HeyPlay/1.1.0")
  	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
  	if req.Method == "GET" && parts[2] == "description.xml" {
 --- a/internal/dlna/ssdp.go
@@ -27,7 +27,7 @@
  	for id, location := range d.targets {
  		for _, t := range types(id) {
 -			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 MiAirPlus/2.0\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
-+			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.1\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
++			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.1.0\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
  		}
  	}
 @@ -170,8 +170,8 @@
@@ -38,7 +38,7 @@
  						continue
  					}
 -					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 MiAirPlus/2.0\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
-+					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.1\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
++					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.1.0\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
  					_, _ = d.conn.WriteToUDP([]byte(p), addr)
  				}
 --- a/internal/dlna/renderer.go
@@ -130,7 +130,7 @@
  	for attempt := 0; attempt < 2; attempt++ {
  		req, _ := http.NewRequestWithContext(ctx, method, e.URL, nil)
 -		req.Header.Set("User-Agent", "MiAirPlus/2.0")
-+		req.Header.Set("User-Agent", "HeyPlay/1.0.1")
++		req.Header.Set("User-Agent", "HeyPlay/1.1.0")
  		for _, k := range []string{"Range", "If-Range"} {
  			if v := r.Header.Get(k); v != "" {
 @@ -213,4 +213,7 @@

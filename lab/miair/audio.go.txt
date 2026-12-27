@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -12,12 +14,13 @@ import (
 	"github.com/BearHero520/miair-plus/internal/output"
 )
 
-// All inputs share one stream to the selected endpoint. The hardware handle
+// Inputs routed to the same endpoint share a stream. The hardware handle
 // is lazy and drains after idle, so merely advertising never occupies ALSA.
 type audioBus struct {
 	// The first real frame cancels an in-progress silent probe before waiting
 	// for the device lock. A probe never participates in stream ownership.
 	probe                           atomic.Pointer[context.CancelFunc]
+	waiting                         atomic.Int32
 	ctx                             context.Context
 	port                            *output.Port
 	mu                              sync.Mutex
@@ -81,10 +84,14 @@ func (b *audioBus) active() string {
 	}
 }
 func (b *audioBus) write(ctx context.Context, buf []byte) (int, error) {
+	// Cover the gap between checking for a probe and obtaining the lock.
+	// A check cannot start in front of a writer already waiting for b.mu.
+	b.waiting.Add(1)
 	if cancel := b.probe.Load(); cancel != nil {
 		(*cancel)()
 	}
 	b.mu.Lock()
+	b.waiting.Add(-1)
 	defer b.mu.Unlock()
 	if ctx.Err() != nil || b.ctx.Err() != nil {
 		return 0, io.ErrClosedPipe
@@ -253,53 +260,118 @@ const (
 	checkOK     = "静音写入通过。播放组件已正常退出，实际声音仍需投歌确认。"
 )
 
-// Use exactly the same sink opener, format and endpoint as live playback.
-// Never reserve an input, displace a session or count silence as a casting
-// event. Serialize against the first arriving PCM block and the idle timer.
 func (b *audioBus) checkOutput(parent context.Context) string {
-	ctx, cancel := context.WithTimeout(parent, 3*time.Second)
-	defer cancel()
-	if !b.probe.CompareAndSwap(nil, &cancel) {
-		return checkBusy
-	}
-	defer b.probe.Store(nil)
-	if !b.mu.TryLock() {
-		return checkBusy
-	}
-	defer b.mu.Unlock()
-	if b.sink != nil {
-		return checkBusy
-	}
-	if b.ctx.Err() != nil || parent.Err() != nil || b.open == nil {
+	return checkOutputs(parent, []*audioBus{b})
+}
+
+// The panel supplies distinct endpoints in protocol order. Reserve all of
+// them before opening any device. A live frame on any bus cancels the whole
+// check before waiting for the lock. Probes never become playback sessions.
+func checkOutputs(parent context.Context, buses []*audioBus) string {
+	if len(buses) == 0 || parent.Err() != nil {
 		return checkFailed
 	}
-	if time.Since(b.checkedAt) < 3*time.Second {
-		return "刚刚检查过，请稍后再试。"
-	}
-	b.checkedAt = time.Now()
-	stop := context.AfterFunc(b.ctx, cancel)
-	defer stop()
-	failed := func() string {
-		if ctx.Err() == context.Canceled && b.ctx.Err() == nil && parent.Err() == nil {
+	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
+	defer cancel()
+	for _, b := range buses {
+		if b == nil {
+			return checkFailed
+		}
+		if !b.probe.CompareAndSwap(nil, &cancel) {
 			return checkBusy
 		}
-		return checkFailed
+		defer b.probe.Store(nil)
+		if !b.mu.TryLock() {
+			return checkBusy
+		}
+		defer b.mu.Unlock()
+		if b.sink != nil || b.waiting.Load() != 0 {
+			return checkBusy
+		}
+		if b.ctx.Err() != nil || b.open == nil {
+			return checkFailed
+		}
+		if time.Since(b.checkedAt) < 3*time.Second {
+			return "刚刚检查过，请稍后再试。"
+		}
+		defer context.AfterFunc(b.ctx, cancel)()
 	}
-	s, err := b.open(ctx)
-	if err != nil {
-		return failed()
+	now := time.Now()
+	for _, b := range buses {
+		b.checkedAt = now
 	}
-	defer s.Close()
-	// 150 ms of digital silence. Flush waits for the subprocess exit status,
-	// catching delayed ALSA open failures after a successful stdin write.
-	if s.WritePCM16LE(make([]byte, 6615*output.FrameBytes)) != nil || s.Flush() != nil || ctx.Err() != nil || b.ctx.Err() != nil {
-		return failed()
+
+	// Barrier between stages: all players start before any stdin is fed,
+	// and all pipes receive their 150 ms of zeros before flushing together.
+	// Flush waits for the exit status, including delayed ALSA open errors.
+	// Never forward raw driver errors, device paths or subprocess output.
+	sinks := make([]*localaudio.PCMSink, len(buses))
+	issues := make([]string, len(buses))
+	run := func(stage string, op func(int) error) {
+		var wg sync.WaitGroup
+		for i := range buses {
+			if issues[i] != "" {
+				continue
+			}
+			wg.Go(func() {
+				if ctx.Err() != nil {
+					issues[i] = "检查未完成"
+					return
+				}
+				err := op(i)
+				if ctx.Err() == context.DeadlineExceeded {
+					issues[i] = stage + "超时"
+				} else if err != nil {
+					issues[i] = stage + "失败"
+				}
+			})
+		}
+		wg.Wait()
 	}
-	// A successful probe clears a stale warning, but never simulates a
-	// successful cast or changes DLNA end-of-track state.
-	if b.lastError {
-		b.lastError = false
-		b.naturalEnd = false
+	run("启动播放组件", func(i int) error {
+		var err error
+		sinks[i], err = buses[i].open(ctx)
+		return err
+	})
+	run("写入静音数据", func(i int) error {
+		return sinks[i].WritePCM16LE(make([]byte, 6615*output.FrameBytes))
+	})
+	run("等待播放组件退出", func(i int) error { return sinks[i].Flush() })
+	for _, s := range sinks {
+		if s != nil {
+			s.Close()
+		}
 	}
-	return checkOK
+	for _, b := range buses {
+		if b.ctx.Err() != nil {
+			return checkFailed
+		}
+	}
+	if ctx.Err() == context.Canceled {
+		if parent.Err() != nil {
+			return checkFailed
+		}
+		return checkBusy
+	}
+	var failures []string
+	for i, b := range buses {
+		if issues[i] != "" {
+			if len(buses) == 1 {
+				return issues[i] + "。" + checkFailed
+			}
+			failures = append(failures, fmt.Sprintf("第 %d 路%s", i+1, issues[i]))
+		} else if b.lastError {
+			// Clear only this output's stale error. Do not manufacture an
+			// active source, a signal reading, or a normal DLNA track end.
+			b.lastError = false
+			b.naturalEnd = false
+		}
+	}
+	if len(failures) > 0 {
+		return fmt.Sprintf("静音写入失败，%d/%d 路通过。%s。", len(buses)-len(failures), len(buses), strings.Join(failures, "，"))
+	}
+	if len(buses) == 1 {
+		return checkOK
+	}
+	return fmt.Sprintf("%d 路并发静音写入通过。各播放组件均已正常退出，实际声音仍需投歌确认。", len(buses))
 }

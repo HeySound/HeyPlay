@@ -12,8 +12,13 @@ async page=>{
   const all='airplay dlna miplay auto';
   const pickers=page.locator('.choose');
   const press=async selector=>{await click(page.locator(selector));await ready()};
-  const posts=[];
-  const record=req=>{if(req.method()==='POST')posts.push(req.url())};
+  const posts=[],forms=[];
+  const record=req=>{
+    if(req.method()==='POST'){
+      posts.push(req.url());
+      forms.push(new URLSearchParams(req.postData()));
+    }
+  };
   page.on('request',record);
   try{
     await page.goto(base+'?state=running');
@@ -115,7 +120,105 @@ async page=>{
       }
       await press('#diagnostics .round');
     }
-    return {touch,layouts:sizes.length,operations,reloadsDuringControls:0,diagnosticStates:3};
+    const routed=key=>page.locator('#assign [data-protocol="'+key+'"]');
+    const tab=key=>page.locator('#diag-tabs [data-protocol="'+key+'"]');
+    const choice=async(key,label)=>{
+      await click(routed(key));
+      await click(page.locator('#chooser .option').filter({hasText:label}));
+    };
+    const matches=async(selector,pattern)=>{
+      await page.locator(selector).filter({hasText:pattern}).waitFor({timeout:3000});
+    };
+    const enabled=async(id)=>page.locator(id+':enabled').waitFor({timeout:3000});
+    const assignmentStart=posts.length;
+    await press('#assign-open');
+    assert(await page.locator('#assign').isHidden(),'empty settings allowed assignment');
+    await page.goto(base+'?state=running');
+    const origin=await page.evaluate(()=>performance.timeOrigin);
+    await press('#assign-open');
+    await choice('dlna','3.5 mm');
+    await click(routed('miplay'));
+    await click(page.getByRole('button',{name:'取消选择'}));
+    assert((await routed('dlna').innerText()).includes('3.5 mm'),'closing nested chooser lost draft');
+    await click(page.getByRole('button',{name:'取消分配'}));
+    await press('#assign-open');
+    assert(!await page.locator('#assign-save').isEnabled()&&posts.length===assignmentStart,'cancelled assignment persisted');
+    await choice('dlna','3.5 mm');
+    await choice('miplay','FiiO');
+    await press('#assign-save');
+    const assigned=forms[assignmentStart];
+    assert(posts.length===assignmentStart+1&&assigned.get('action')==='assign'&&
+      assigned.get('airplay_output')===''&&assigned.get('dlna_output').includes('PCH')&&assigned.get('miplay_output').includes('DAC'),'assignment not atomic');
+    await matches('#assign-count',/3 路/);
+    assert(await active()===all&&origin===await page.evaluate(()=>performance.timeOrigin),'assignment restarted panel or changed switches');
+    await press('#diagnose');
+    await matches('#diag-device',/Audioengine/);
+    await click(tab('dlna'));
+    await matches('#diag-device',/3.5 mm/);
+    await press('#output-check');
+    await matches('#diag-result',/模拟检查通过/);
+    assert(forms.at(-1).get('protocol')==='dlna','wrong probe route');
+    await enabled('#output-check-all');
+    await click(tab('miplay'));
+    await matches('#diag-device',/FiiO/);
+    assert(!(await page.locator('#diag-result').innerText()).includes('通过'),'stale probe result on different output');
+    await press('#output-check-all');
+    await matches('#diag-result',/共 3 路/);
+    assert(forms.at(-1).get('action')==='check-all'&&posts.length===assignmentStart+3,'wrong simultaneous probe');
+    await press('#diagnostics .round');
+    await press('[name=airplay]');
+    await press('#diagnose');
+    await matches('#diag-device',/3.5 mm/);
+    assert(await tab('airplay').count()===0&&await tab('dlna').getAttribute('aria-pressed')==='true','inactive diagnostic tab');
+    await press('#diagnostics .round');
+    await press('.power');
+    await page.goto(base);
+    await press('#assign-open');
+    assert((await routed('dlna').innerText()).includes('3.5 mm')&&(await routed('miplay').innerText()).includes('FiiO'),'missing saved assignment');
+    await press('#assign-reset');
+    await press('#assign-save');
+    assert(await active()==='auto'&&await page.locator('#assign-count').isHidden(),'reset started receiver');
+    await press('.power');
+    await press('#diagnose');
+    await matches('#diag-device',/Audioengine/);
+    assert(await page.locator('#diag-tabs').isHidden()&&await page.locator('#output-check-all').isHidden(),'shared route showed multiple tests');
+    await page.goto(base+'?state=multi-playing');
+    await press('#diagnose');
+    await matches('#diag-source',/AirPlay/);
+    await click(tab('dlna'));
+    await matches('#diag-source',/^DLNA$/);
+    assert(!await page.locator('#output-check').isEnabled(),'active output allowed probe');
+    await click(tab('miplay'));
+    await matches('#diag-source',/等待投送/);
+    assert(await page.locator('#output-check').isEnabled()&&!await page.locator('#output-check-all').isEnabled(),'independent output busy guard');
+    await page.goto(base+'?state=disconnected');
+    await press('#assign-open');
+    assert((await routed('miplay').innerText()).includes('离线'),'unplugged route hidden');
+    await press('#assign-reset');
+    await press('#assign-save');
+    assert(await page.locator('#notice').isHidden(),'cannot recover missing output');
+    await page.goto(base+'?state=twins');
+    await matches('#settings .picker:first-child .value',/hw:2,0/);
+    await matches('#settings .panels section:first-child .row:nth-child(2) small',/hw:3,0/);
+    await press('#assign-open');
+    await matches('#assign-default',/hw:2,0/);
+    assert((await routed('dlna').innerText()).includes('hw:3,0'),'identical USB labels not distinguished');
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      await page.goto(base+'?state=multi');
+      await matches('#assign-count',/3 路/);
+      const visible=await page.evaluate(()=>{
+        const a=document.querySelector('#assign-open'), box=a.getBoundingClientRect();
+        return box.height>=44&&a.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))&&
+          document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+1;
+      });
+      assert(visible,'assignment button or panel clipped at '+width);
+      await press('#assign-open');
+      await click(routed('dlna'));
+      assert(await page.locator('#chooser .option[aria-pressed=true]').count()===1,'wrong output selection');
+      assert(await page.locator('#chooser').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'chooser overflow at '+width);
+    }
+    return {touch,layouts:sizes.length,operations,reloadsDuringControls:0,diagnosticStates:5,routePosts:posts.length-assignmentStart};
   }finally{
     page.off('request',record);
   }

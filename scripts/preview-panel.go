@@ -24,7 +24,7 @@ import (
 const (
 	panelPath = "/app/heyplay"
 	page      = "lab/miair/panel.html"
-	states    = "idle, pending, running, playing, partial, no-output"
+	states    = "idle, pending, running, playing, partial, no-output, multi, multi-playing, disconnected, twins"
 )
 
 type choice struct {
@@ -32,11 +32,16 @@ type choice struct {
 	Selected bool
 }
 
+type routes struct{ AirPlay, DLNA, MiPlay string }
+
 type model struct {
 	Running, Pending, MiPlay, AirPlay, DLNA, Auto, Failed  bool
 	Nonce, Revision, Notice, DeviceName, HostName, Problem string
 	Message, Active, CSRF                                  string
 	Inputs, Outputs                                        []choice
+	Routes, RouteLabels                                    routes
+	// Preview fixture only. Activity is keyed by output, just like diagnostics.
+	playing map[string]string
 }
 
 func preset(state, token string) (model, bool) {
@@ -66,11 +71,28 @@ func preset(state, token string) (model, bool) {
 		m.Pending = true
 		m.MiPlay, m.AirPlay, m.DLNA = true, true, true
 		m.Message = "等待上次选定的网卡和音箱就绪"
-	case "running", "playing", "partial":
+	case "running", "playing", "partial", "multi", "multi-playing", "disconnected", "twins":
 		m.Running = true
 		m.MiPlay, m.AirPlay, m.DLNA = true, true, true
 		if state == "playing" {
 			m.Active = "小米妙播"
+			m.playing = map[string]string{m.Outputs[0].ID: m.Active}
+		}
+		if state == "twins" {
+			m.Outputs[3].Name = "USB · Audioengine A2+ (hw:3,0)"
+			m.setRoutes(routes{DLNA: m.Outputs[3].ID})
+		}
+		if state == "multi" || state == "multi-playing" || state == "disconnected" {
+			m.setRoutes(routes{DLNA: m.Outputs[1].ID, MiPlay: m.Outputs[3].ID})
+			if state == "multi-playing" {
+				m.playing = map[string]string{m.Outputs[0].ID: "经典 AirPlay", m.Outputs[1].ID: "DLNA"}
+				m.Active = "2 路播放中"
+			}
+			if state == "disconnected" {
+				m.Outputs = m.Outputs[:3]
+				m.Failed = true
+				m.Message = "小米妙播音箱离线，请检查连接或重新分配"
+			}
 		}
 		if state == "partial" {
 			m.MiPlay = false
@@ -122,6 +144,84 @@ func (m *model) stop() {
 	m.Running, m.Pending, m.Active, m.Failed = false, false, "", false
 	m.MiPlay, m.AirPlay, m.DLNA = false, false, false
 	m.Message = ""
+	m.playing = nil
+}
+
+func (m *model) setRoutes(r routes) bool {
+	var labels routes
+	for _, entry := range []struct {
+		id    string
+		label *string
+	}{
+		{r.AirPlay, &labels.AirPlay}, {r.DLNA, &labels.DLNA}, {r.MiPlay, &labels.MiPlay},
+	} {
+		if entry.id == "" {
+			continue
+		}
+		for _, item := range m.Outputs {
+			if item.ID == entry.id {
+				*entry.label, _, _ = strings.Cut(item.Name, " (hw:")
+				break
+			}
+		}
+		if *entry.label == "" {
+			return false
+		}
+	}
+	m.Routes, m.RouteLabels = r, labels
+	return true
+}
+
+func (m model) diagnostic(protocol string) map[string]any {
+	var fallback, current string
+	names := map[string]string{}
+	for _, item := range m.Outputs {
+		names[item.ID] = item.Name
+		if item.Selected {
+			fallback = item.ID
+		}
+	}
+	inUse := map[string]bool{}
+	for _, route := range []struct {
+		key, id string
+		enabled bool
+	}{
+		{"airplay", m.Routes.AirPlay, m.AirPlay}, {"dlna", m.Routes.DLNA, m.DLNA}, {"miplay", m.Routes.MiPlay, m.MiPlay},
+	} {
+		if !m.Running || !route.enabled {
+			continue
+		}
+		if route.id == "" {
+			route.id = fallback
+		}
+		if protocol == route.key || protocol == "" && current == "" {
+			current = route.id
+		}
+		inUse[route.id] = true
+	}
+	canAll := len(inUse) > 1 && len(m.playing) == 0
+	for id := range inUse {
+		canAll = canAll && names[id] != ""
+	}
+	d := map[string]any{
+		"Revision": m.Revision, "Source": "等待投送", "Signal": "未收到音频", "Output": "空闲",
+		"Device": names[current], "Outputs": len(inUse), "CanCheck": m.Running && m.playing[current] == "" && names[current] != "", "CanCheckAll": canAll,
+		"Advice": "确认手机已允许本地网络访问，且与所选网卡同网。",
+	}
+	switch {
+	case !m.Running:
+		d["Source"] = "服务未开启"
+		d["Advice"] = "请先开启服务。"
+	case names[current] == "":
+		d["Device"] = "设备离线"
+		d["Advice"] = "请检查连接或重新分配。"
+	case m.playing[current] != "":
+		d["Source"] = m.playing[current]
+		d["Signal"] = "有音频信号"
+		d["Output"] = "已交给播放组件"
+		d["Advice"] = "如果没声音，请核对音箱的 USB 或线路输入、硬件静音和音量。软件音量上限为 30%。"
+	}
+	return d
 }
 
 func (p *preview) control(w http.ResponseWriter, r *http.Request) {
@@ -140,18 +240,29 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action {
-	case "check-output":
-		if !m.Running || m.Active != "" {
+	case "check-output", "check-all":
+		d := m.diagnostic(f("protocol"))
+		if (action == "check-output" && d["CanCheck"] != true) || (action == "check-all" && d["CanCheckAll"] != true) {
 			http.Error(w, "not idle", 409)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(map[string]string{"result": "模拟检查通过，未访问实际声卡。"})
+		result := "模拟检查通过，未访问实际声卡。"
+		if action == "check-all" {
+			result = fmt.Sprintf("模拟检查通过，共 %d 路，未访问实际声卡。", d["Outputs"])
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"result": result})
 		return
 	case "stop":
 		m.stop()
 	case "automatic":
 		m.Auto = f("auto") == "1"
+	case "assign":
+		if selectedName(m.Inputs) == "" || selectedName(m.Outputs) == "" || !m.setRoutes(routes{f("airplay_output"), f("dlna_output"), f("miplay_output")}) {
+			m.Failed, m.Message = true, "请重新选择音箱和网卡"
+			break
+		}
+		m.Active, m.Message, m.Failed, m.playing = "", "", false, nil
 	case "start", "start-all", "quick", "apply", "route":
 		next := *m
 		next.AirPlay, next.DLNA, next.MiPlay = f("airplay") == "1", f("dlna") == "1", f("miplay") == "1"
@@ -171,12 +282,12 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		}
 		next.Inputs = append([]choice(nil), m.Inputs...)
 		next.Outputs = append([]choice(nil), m.Outputs...)
-		if !selectChoice(next.Inputs, f("host")) || !selectChoice(next.Outputs, f("device")) {
+		if !selectChoice(next.Inputs, f("host")) || !selectChoice(next.Outputs, f("device")) || !next.setRoutes(routes{f("airplay_output"), f("dlna_output"), f("miplay_output")}) {
 			m.Failed, m.Message = true, "网卡或播放端点已变更，请重新选择"
 			break
 		}
 		next.Auto, next.Running = f("auto") == "1", action != "route"
-		next.Active, next.Message, next.Failed = "", "", false
+		next.Active, next.Message, next.Failed, next.playing = "", "", false, nil
 		*m = next
 	default:
 		http.Error(w, "未知操作", http.StatusBadRequest)
@@ -198,18 +309,7 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == "GET" && r.URL.Path == panelPath+"/diagnostics" {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		d := map[string]any{"Revision": p.m.Revision, "Source": "等待投送", "Signal": "未收到音频", "Output": "空闲", "CanCheck": p.m.Running && p.m.Active == "", "Advice": "确认手机已允许本地网络访问，且与所选网卡同网。"}
-		if !p.m.Running {
-			d["Source"] = "服务未开启"
-			d["Advice"] = "请先开启服务。"
-		}
-		if p.m.Active != "" {
-			d["Source"] = p.m.Active
-			d["Signal"] = "有音频信号"
-			d["Output"] = "已交给播放组件"
-			d["Advice"] = "如果没声音，请核对音箱的 USB 或线路输入、硬件静音和音量。软件音量上限为 30%。"
-		}
-		_ = json.NewEncoder(w).Encode(d)
+		_ = json.NewEncoder(w).Encode(p.m.diagnostic(r.URL.Query().Get("protocol")))
 		return
 	}
 	if r.Method == "GET" && r.URL.Path == panelPath+"/state" {

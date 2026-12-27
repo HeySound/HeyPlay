@@ -24,13 +24,18 @@ import (
 type setup struct {
 	host, device, ffmpeg, runtime, data string
 	mi, air, dl, auto                   bool
+	routes                              routes
+	// Captures the saved device identities for this stack. Called without
+	// the panel lock, only when lazily opening an ALSA stream.
+	verifyDevice func(string) bool
 	// Only tests can set quiet. Never fall back to a LAN listener in this mode.
 	quiet  bool
 	miPort int
 }
 type stack struct {
 	cancel   context.CancelFunc
-	bus      *audioBus
+	bus      *audioBus            // default, also used by single-output test stacks
+	buses    map[string]*audioBus // immutable after startup
 	mi       *miplay.Receiver
 	ap       *airplay.Server
 	web      string
@@ -41,9 +46,22 @@ type stack struct {
 	stop     []func()
 }
 
+func (s *stack) busFor(device string) *audioBus {
+	if s.buses == nil {
+		return s.bus
+	}
+	// A missing explicit route must never spill into the default speaker.
+	return s.buses[device]
+}
+
 func (s *stack) close() {
 	s.cancel()
-	s.bus.close()
+	if s.buses == nil && s.bus != nil {
+		s.bus.close()
+	}
+	for _, bus := range s.buses {
+		bus.close()
+	}
 	for i := len(s.stop) - 1; i >= 0; i-- {
 		s.stop[i]()
 	}
@@ -57,6 +75,10 @@ func (s *stack) listen(ln net.Listener, handler http.Handler, writeTimeout time.
 	go srv.Serve(ln)
 }
 func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error {
+	bus := s.busFor(sp.AudioDevice)
+	if bus == nil {
+		return errors.New("无效的声卡设备标识")
+	}
 	proxyLn, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -88,7 +110,7 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 	proxy.Client.Transport = s.music
 	s.listen(proxyLn, proxy, 0) // Long-lived, loopback-only media stream.
 	ctrl := limited{localaudio.NewController(func() string { return c.ffmpeg }, func() string { return c.runtime }, nil, nil, func() int { return initialVolume })}
-	ctrl.SetOutput(func(o localaudio.SinkOptions) (io.WriteCloser, error) { return s.bus.begin(ctx, "DLNA"), nil })
+	ctrl.SetOutput(func(o localaudio.SinkOptions) (io.WriteCloser, error) { return bus.begin(ctx, "DLNA"), nil })
 	s.stop = append(s.stop, ctrl.CloseAll)
 	renderer := dlna.NewRenderer(ctx, sp, ctrl, proxy, initialVolume)
 	s.stop = append(s.stop, renderer.Close)
@@ -103,7 +125,7 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 	mux := http.NewServeMux()
 	mux.Handle("/dlna/", h)
 	s.renderer = renderer
-	go renderer.ObserveLocal(ctx, s.bus.endedNormally)
+	go renderer.ObserveLocal(ctx, bus.endedNormally)
 	s.dlnaID = id
 	s.web = ln.Addr().String()
 	s.listen(ln, mux, 25*time.Second)
@@ -120,7 +142,35 @@ func miOptions(c setup, bus *audioBus, sp config.Speaker) miplay.Options {
 	}
 }
 
+func (s *stack) miReceiverOptions(c setup) miplay.Options {
+	dev := c.outputFor("miplay")
+	return miOptions(c, s.busFor(dev), c.speaker(dev))
+}
+
 const room = "HeyPlay"
+
+func (c setup) speaker(device string) config.Speaker {
+	return config.Speaker{DID: "local:heyplay:" + c.host + ":" + device, Name: room, Type: "local", Enabled: true, AudioDevice: device}
+}
+
+// Allocate exactly one arbiter per selected ALSA endpoint. The panel resolves
+// each override against the same enumeration, so two protocols selecting the
+// same card and PCM share one handle, ownership slot and idle timer.
+func (c setup) newOutput(ctx context.Context, device string) *audioBus {
+	sp := c.speaker(device)
+	return newBus(ctx, func(devCtx context.Context) (*localaudio.PCMSink, error) {
+		if c.verifyDevice != nil && !c.verifyDevice(device) {
+			return nil, errors.New("音频输出已变化，请重新选择音箱")
+		}
+		if c.quiet {
+			return nil, errors.New("device disabled in loopback mode")
+		}
+		return localaudio.OpenPCMSink(devCtx, localaudio.SinkOptions{
+			SampleRate: 44100, Channels: 2, Source: "heyplay", SpeakerDID: sp.DID,
+			ALSADevice: device, FFmpegPath: c.ffmpeg, RuntimeDir: c.runtime,
+		})
+	})
+}
 
 func startStack(parent context.Context, c setup) (*stack, error) {
 	if !c.mi && !c.air && !c.dl {
@@ -133,27 +183,34 @@ func startStack(parent context.Context, c setup) (*stack, error) {
 	if !filepath.IsAbs(c.data) || c.data == "/" || c.ffmpeg == "" {
 		return nil, errors.New("应用目录或播放组件不可用")
 	}
+	devices := []string{c.device}
+	for _, key := range protocolKeys {
+		if c.enabled(key) {
+			devices = append(devices, c.outputFor(key))
+		}
+	}
 	if !c.quiet {
-		if err := localaudio.ValidateALSADevice(c.device); err != nil {
-			return nil, err
+		for _, device := range devices {
+			if err := localaudio.ValidateALSADevice(device); err != nil {
+				return nil, err
+			}
 		}
 		if !localaudio.FFmpegSupportsALSA(c.ffmpeg) {
 			return nil, errors.New("内置 FFmpeg 未能加载 ALSA，请检查运行库和系统版本")
 		}
 	}
 	ctx, cancel := context.WithCancel(parent)
-	s := &stack{cancel: cancel}
-	sp := config.Speaker{DID: "local:heyplay:" + c.host + ":" + c.device, Name: room, Type: "local", Enabled: true, AudioDevice: c.device}
-	s.bus = newBus(ctx, func(devCtx context.Context) (*localaudio.PCMSink, error) {
-		if c.quiet {
-			return nil, errors.New("device disabled in loopback mode")
+	s := &stack{cancel: cancel, buses: make(map[string]*audioBus)}
+	for _, device := range devices {
+		if s.buses[device] == nil {
+			s.buses[device] = c.newOutput(ctx, device)
 		}
-		return localaudio.OpenPCMSink(devCtx, localaudio.SinkOptions{SampleRate: 44100, Channels: 2, Source: "heyplay", SpeakerDID: sp.DID, ALSADevice: c.device, FFmpegPath: c.ffmpeg, RuntimeDir: c.runtime})
-	})
+	}
+	s.bus = s.busFor(c.device)
 	var results []string
 	count := 0
 	if c.mi {
-		r, err := miplay.Start(ctx, miOptions(c, s.bus, sp))
+		r, err := miplay.Start(ctx, s.miReceiverOptions(c))
 		if err != nil {
 			results = append(results, "小米妙播启动失败，请检查 TCP 8899、UDP 55982 和 mDNS 占用")
 		} else {
@@ -164,7 +221,9 @@ func startStack(parent context.Context, c setup) (*stack, error) {
 		}
 	}
 	if c.air {
-		a := targetFor(s.bus, "经典 AirPlay")
+		dev := c.outputFor("airplay")
+		sp := c.speaker(dev)
+		a := targetFor(s.busFor(dev), "经典 AirPlay")
 		ap, err := airplay.Start(ctx, c.host, room, sp.DID, c.ffmpeg, a, func(*media.Live) (string, func()) { return "", func() {} }, !c.quiet)
 		if err != nil {
 			results = append(results, "经典 AirPlay 启动失败，请检查 mDNS")
@@ -177,7 +236,7 @@ func startStack(parent context.Context, c setup) (*stack, error) {
 		}
 	}
 	if c.dl {
-		if err := s.startDLNA(ctx, c, sp); err != nil {
+		if err := s.startDLNA(ctx, c, c.speaker(c.outputFor("dlna"))); err != nil {
 			results = append(results, "DLNA 启动失败，请检查 SSDP 和所选网卡")
 		} else {
 			count++

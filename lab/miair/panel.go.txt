@@ -37,6 +37,7 @@ type model struct {
 	Nonce, Revision, Notice, DeviceName, HostName, Problem string
 	Message, Active, CSRF                                  string
 	Inputs, Outputs                                        []choice
+	Routes, RouteLabels                                    routes
 }
 type panel struct {
 	// Separate lock: a slow or missing system bus cannot block the receivers.
@@ -164,17 +165,17 @@ func startupProblem(err error) string {
 	return err.Error()
 }
 
-func (p *panel) startOrRestore(cfg setup) (*stack, error) {
+func (p *panel) startOrRestore(cfg setup, v preferences) (*stack, error) {
 	old := p.stack
 	if old != nil {
 		mi, air, dl := old.protocols()
-		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
+		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.routes == p.cfg.routes && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
 			return old, nil // An automatic restore preference does not affect playback.
 		}
 		old.close()
 		p.stack = nil
 	}
-	next, err := p.start(p.parent, cfg)
+	next, err := p.launch(cfg, v)
 	if err == nil {
 		return next, nil
 	}
@@ -183,9 +184,14 @@ func (p *panel) startOrRestore(cfg setup) (*stack, error) {
 		// Re-enumerate after startup: a USB endpoint may have vanished or
 		// been replaced while the new receiver was opening.
 		h, d := p.inputs(p.cfg)
-		if p.saved.Network != "" && p.saved.Output != "" &&
-			routeName(h, p.cfg.host) == p.saved.Network && routeName(d, p.cfg.device) == p.saved.Output {
-			p.stack, _ = p.start(p.parent, p.cfg)
+		if p.saved.Network != "" && routeName(h, p.cfg.host) == p.saved.Network {
+			previous := p.cfg
+			previous.air = previous.air && p.saved.identifies(d, previous.outputFor("airplay"))
+			previous.dl = previous.dl && p.saved.identifies(d, previous.outputFor("dlna"))
+			previous.mi = previous.mi && p.saved.identifies(d, previous.outputFor("miplay"))
+			if previous.air || previous.dl || previous.mi {
+				p.stack, _ = p.launch(previous, p.saved)
+			}
 		}
 		if p.stack != nil {
 			p.fail(p.problem + "。已恢复原设置")
@@ -200,10 +206,25 @@ func (p *panel) startOrRestore(cfg setup) (*stack, error) {
 // handover never replaces the last saved route with the rejected one.
 func (p *panel) configure(form url.Values) {
 	cfg := p.cfg
-	cfg.host, cfg.device = form.Get("host"), form.Get("device")
-	cfg.auto = form.Get("auto") == "1"
 	action := form.Get("action")
+	if action != "assign" {
+		cfg.host, cfg.device = form.Get("host"), form.Get("device")
+		cfg.auto = form.Get("auto") == "1"
+	}
 	switch action {
+	case "assign":
+		// Changing routes is a single revision-checked edit. Other form
+		// values cannot start a listener or change the default or network.
+		for _, k := range protocolKeys {
+			if !form.Has(k + "_output") {
+				p.fail("分配信息不完整，请刷新重试")
+				return
+			}
+		}
+		cfg.routes = routes{form.Get("airplay_output"), form.Get("dlna_output"), form.Get("miplay_output")}
+		if p.stack == nil {
+			cfg.mi, cfg.air, cfg.dl = false, false, false
+		}
 	case "start-all":
 		// The master switch always enables all supported receivers, regardless
 		// of the previously active subset or submitted checkbox values.
@@ -223,12 +244,11 @@ func (p *panel) configure(form url.Values) {
 		}
 	}
 	h, d := p.inputs(cfg)
-	if !selected(h, cfg.host) || !selected(d, cfg.device) {
-		p.fail("网卡或播放端点已变更，请重新选择")
+	next, ok := p.validateRoutes(cfg, h, d, action)
+	if !ok {
 		return
 	}
-	if action == "route" {
-		next := preferenceFor(cfg, h, d)
+	if action == "route" || (action == "assign" && p.stack == nil) {
 		next.Enabled = false
 		if err := persist(p.settingsFile(), next); err != nil {
 			p.fail("无法保存设备设置，请重试")
@@ -237,11 +257,11 @@ func (p *panel) configure(form url.Values) {
 		p.cfg, p.saved, p.message, p.problem = cfg, next, "设备设置已保存", ""
 		return
 	}
-	s, err := p.startOrRestore(cfg)
+	s, err := p.startOrRestore(cfg, next)
 	if err != nil {
 		return
 	}
-	p.stack, p.cfg, p.saved = s, cfg, preferenceFor(cfg, h, d)
+	p.stack, p.cfg, p.saved = s, cfg, next
 	p.message, p.problem = s.message, ""
 	if cfg.auto && !p.saved.matches(h, d) {
 		p.saved.Automatic, p.cfg.auto = false, false
@@ -271,24 +291,23 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action := r.PostForm.Get("action"); action {
-	case "check-output":
-		// Read the endpoint from the running stack, never from a request.
-		// Re-check its identity, since a USB slot can be reused after unplug.
+	case "check-output", "check-all":
 		if p.pending || p.stack == nil || p.stack.bus == nil {
 			http.Error(w, "请先开启接收服务", 409)
 			return
 		}
-		_, devices := p.inputs(p.cfg)
-		msg := "音频输出已变化，请重新选择音箱。"
-		if p.saved.Device == p.cfg.device && p.saved.Output != "" && routeName(devices, p.cfg.device) == p.saved.Output {
-			msg = p.stack.bus.checkOutput(r.Context())
+		key := r.PostForm.Get("protocol")
+		if key != "" && protocolName(key) == "" {
+			http.Error(w, "未知协议", 400)
+			return
 		}
+		msg := p.testAudio(r.Context(), key, action == "check-all")
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{"result": msg})
 		return
 	case "stop":
 		p.disable()
-	case "start", "start-all", "apply", "quick", "automatic", "route":
+	case "start", "start-all", "apply", "quick", "automatic", "route", "assign":
 		requiresRunning := action == "apply" || action == "automatic"
 		requiresIdle := action == "start" || action == "start-all" || action == "route"
 		if p.pending || (requiresRunning && p.stack == nil) || (requiresIdle && p.stack != nil) {
@@ -316,13 +335,19 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 
 func (p *panel) snapshot() model {
 	p.mu.Lock()
-	cfg, s := p.cfg, p.stack
-	m := model{Auto: cfg.auto, Pending: p.pending,
+	cfg, s, saved := p.cfg, p.stack, p.saved
+	m := model{Auto: cfg.auto, Pending: p.pending, Routes: cfg.routes, RouteLabels: saved.RouteLabels,
 		CSRF: p.csrf, Revision: p.revisionLocked(), Message: p.message, Problem: p.problem, Running: s != nil}
 	p.mu.Unlock()
 
 	m.Inputs, m.Outputs = p.inputs(cfg)
 	m.HostName, m.DeviceName = routeName(m.Inputs, cfg.host), routeName(m.Outputs, cfg.device)
+	if saved.Device == cfg.device && saved.Output != "" && !saved.identifies(m.Outputs, cfg.device) {
+		m.DeviceName = ""
+		for i := range m.Outputs {
+			m.Outputs[i].Selected = false
+		}
+	}
 	if m.Pending {
 		m.MiPlay, m.AirPlay, m.DLNA = cfg.mi, cfg.air, cfg.dl
 		if m.Problem == "" {
@@ -335,22 +360,42 @@ func (p *panel) snapshot() model {
 	}
 	if s != nil {
 		m.MiPlay, m.AirPlay, m.DLNA = s.protocols()
-		m.Active = s.bus.active()
-		if strings.HasPrefix(m.Active, "声卡写入失败") {
-			problems = append(problems, m.Active)
-			m.Active = ""
+		playing := 0
+		outputs := s.liveOutputs(cfg)
+		for _, out := range outputs {
+			if out.bus == nil || !saved.identifies(m.Outputs, out.id) {
+				problems = append(problems, out.label()+" 的音箱已离线或已变更，请重新分配输出")
+				continue
+			}
+			active := out.bus.active()
+			if strings.HasPrefix(active, "声卡写入失败") {
+				problems = append(problems, out.label()+" · "+active)
+			} else if active != "" {
+				playing++
+				m.Active = active
+			}
 		}
-		if cfg.mi && !m.MiPlay {
+		if playing > 1 {
+			m.Active = fmt.Sprintf("%d 路播放中", playing)
+		}
+		missing := func(key string) bool {
+			if saved.identifies(m.Outputs, cfg.outputFor(key)) {
+				return false
+			}
+			problems = append(problems, protocolName(key)+" 的音箱未就绪，请重新连接后打开该协议")
+			return true
+		}
+		if cfg.mi && !m.MiPlay && !missing("miplay") {
 			if s.mi != nil {
 				problems = append(problems, "小米妙播已中断，请刷新后重新开启")
 			} else {
 				problems = append(problems, miFailed)
 			}
 		}
-		if cfg.air && !m.AirPlay {
+		if cfg.air && !m.AirPlay && !missing("airplay") {
 			problems = append(problems, airFailed)
 		}
-		if cfg.dl && !m.DLNA {
+		if cfg.dl && !m.DLNA && !missing("dlna") {
 			problems = append(problems, dlnaFailed)
 		}
 		if s.renderer != nil && s.renderer.Snapshot().Error != "" {
@@ -361,7 +406,7 @@ func (p *panel) snapshot() model {
 			problems = append(problems, hint)
 		}
 		if m.DeviceName == "" {
-			problems = append(problems, "已选声卡离线，请重新连接或选择其他设备")
+			problems = append(problems, "默认音箱已离线或已变化，请重新选择音频输出")
 		}
 		if m.HostName == "" {
 			problems = append(problems, "已选网卡离线，请重新连接或选择其他网卡")
@@ -394,22 +439,16 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
+		key := r.URL.Query().Get("protocol")
+		if key != "" && protocolName(key) == "" {
+			http.Error(w, "未知协议", 400)
+			return
+		}
 		p.mu.Lock()
-		v := playbackView{Source: "服务未开启", Signal: "未收到音频", Output: "未启用", Advice: "请先选择音箱和网卡，开启需要的接收协议。"}
-		if p.pending {
-			v.Source = "正在恢复"
-			v.Advice = "请等待网卡和音箱就绪。"
-		}
-		if p.stack != nil && p.stack.bus != nil {
-			v = p.stack.bus.playback()
-		}
-		rev := p.revisionLocked()
+		v := p.diagnostic(key)
 		p.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(struct {
-			playbackView
-			Revision string
-		}{v, rev})
+		_ = json.NewEncoder(w).Encode(v)
 		return
 	}
 	if r.URL.Path == prefix+"/bluetooth" {
