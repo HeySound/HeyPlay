@@ -114,7 +114,7 @@ func TestHeyPlayDLNAMusic(t *testing.T) {
 			var origin, redirected, ranged, forbidden atomic.Bool
 			proxy := media.NewProxy("", "music-fixture")
 			proxy.Client.Transport = musicOrigin(func(w http.ResponseWriter, r *http.Request) {
-				if r.UserAgent() != "HeyPlay/1.1.0" {
+				if r.UserAgent() != "HeyPlay/1.1.1" {
 					t.Errorf("unexpected media user agent %q", r.UserAgent())
 				}
 				switch r.URL.String() {
@@ -149,15 +149,15 @@ func TestHeyPlayDLNAMusic(t *testing.T) {
 			defer server.Close()
 			proxy.Base = server.URL
 			pcm := &musicPCM{done: make(chan struct{})}
-			ctrl := limited{localaudio.NewController(func() string { return ffmpeg }, nil, nil, nil, func() int { return initialVolume })}
+			ctrl := localaudio.NewController(func() string { return ffmpeg }, nil, nil, nil, func() int { return initialSenderVolume })
 			defer ctrl.CloseAll()
 			ctrl.SetOutput(func(localaudio.SinkOptions) (io.WriteCloser, error) { return pcm, nil })
 			sp := config.Speaker{Name: "HeyPlay", DID: "local:alsa:DAC:0", Type: "local", AudioDevice: "plughw:CARD=DAC,DEV=0", Enabled: true}
-			renderer := dlna.NewRenderer(ctx, sp, ctrl, proxy, initialVolume)
+			renderer := dlna.NewRenderer(ctx, sp, ctrl, proxy, initialSenderVolume)
 			defer renderer.Close()
 			desc := dlna.Description(renderer)
 			if strings.Contains(desc, "QPlay") || !strings.Contains(desc, "<friendlyName>HeyPlay</friendlyName>") ||
-				!strings.Contains(desc, "<manufacturer>HeySound</manufacturer>") || !strings.Contains(desc, "<modelNumber>1.1.0</modelNumber>") {
+				!strings.Contains(desc, "<manufacturer>HeySound</manufacturer>") || !strings.Contains(desc, "<modelNumber>1.1.1</modelNumber>") {
 				t.Fatal("wrong DLNA identity or capability claim")
 			}
 			h := &dlna.HTTPHandler{Lookup: func(string) *dlna.Renderer { return renderer }, Events: dlna.NewEvents(ctx)}
@@ -170,7 +170,7 @@ func TestHeyPlayDLNAMusic(t *testing.T) {
 				req.Header.Set("SOAPAction", `"`+urn+"#"+action+`"`)
 				w := httptest.NewRecorder()
 				h.ServeHTTP(w, req)
-				if !strings.HasSuffix(w.Header().Get("Server"), "HeyPlay/1.1.0") {
+				if !strings.HasSuffix(w.Header().Get("Server"), "HeyPlay/1.1.1") {
 					t.Fatal("unexpected DLNA server version")
 				}
 				if w.Code != want || (want == 500 && !strings.Contains(w.Body.String(), "<s:Fault>")) {

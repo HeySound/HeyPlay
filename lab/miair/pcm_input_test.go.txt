@@ -118,6 +118,7 @@ func TestPCMInputRejectBeforeHandoff(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			b, target, samples, ffmpeg := pcmInputFixture(t)
+			b.volume.Store(100) // Assert byte-for-byte handoff at unity gain.
 			previous := b.begin(t.Context(), "DLNA")
 			defer previous.Close()
 			frame := pcmInputConstants(16, 1)

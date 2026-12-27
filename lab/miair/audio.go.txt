@@ -21,6 +21,7 @@ type audioBus struct {
 	// for the device lock. A probe never participates in stream ownership.
 	probe                           atomic.Pointer[context.CancelFunc]
 	waiting                         atomic.Int32
+	volume                          atomic.Int32
 	ctx                             context.Context
 	port                            *output.Port
 	mu                              sync.Mutex
@@ -43,6 +44,7 @@ type sessionKey struct{}
 
 func newBus(ctx context.Context, open func(context.Context) (*localaudio.PCMSink, error)) *audioBus {
 	b := &audioBus{ctx: ctx, open: open}
+	b.volume.Store(defaultOutputVolume)
 	b.port = output.New(b.write)
 	return b
 }
@@ -108,6 +110,7 @@ func (b *audioBus) write(ctx context.Context, buf []byte) (int, error) {
 			b.lastError = true
 			return 0, err
 		}
+		sink.BindOutputVolume(&b.volume)
 		b.sink = sink
 	}
 	// A blocked subprocess must not hold a writer on unplug or shutdown.
@@ -170,14 +173,14 @@ type inputTarget struct {
 
 func targetFor(b *audioBus, label string) *inputTarget {
 	t := &inputTarget{bus: b, label: label}
-	t.gain.Store(initialVolume)
+	t.gain.Store(initialSenderVolume)
 	return t
 }
 func (t *inputTarget) StartAirPlay(ctx context.Context, _, _ string) error { return ctx.Err() }
 func (t *inputTarget) EndAirPlay(context.Context)                          {}
 func (t *inputTarget) Metadata(string, string)                             {}
 func (t *inputTarget) SetVolume(_ context.Context, v int) error {
-	t.gain.Store(int32(min(limit, max(v, 0))))
+	t.gain.Store(int32(min(100, max(v, 0))))
 	return nil
 }
 func (t *inputTarget) open(ctx context.Context, rate, ch int, source string) (func([]byte) error, func(), error) {
@@ -230,11 +233,14 @@ func (b *audioBus) playback() playbackView {
 		}
 		if !b.signalAt.IsZero() && b.receivedAt.Sub(b.signalAt) < time.Second {
 			v.Signal = "有音频信号"
-			v.Advice = "如果没声音，请核对音箱的 USB 或线路输入、硬件静音和音量。软件音量上限为 30%。"
+			v.Advice = "如果没声音，请核对音箱的 USB 或线路输入、硬件静音和音量。"
 		} else {
 			v.Signal = "收到静音数据"
 			v.Advice = "请检查手机或音乐应用是否静音、音量为零，或正处于曲目间的静音段。"
 		}
+	}
+	if b.volume.Load() == 0 {
+		v.Advice = "HeyPlay 已将这只音箱静音。点击音量滑杆左侧的扬声器图标即可恢复。"
 	}
 	if b.lastError {
 		v.Output = "上次投送写入失败"

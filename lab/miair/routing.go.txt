@@ -111,6 +111,7 @@ func (p *panel) validateRoutes(c setup, h, d []choice, action string) (preferenc
 		p.fail("默认音箱已变化，请重新选择音频输出")
 		return v, false
 	}
+	v.keepVolumes(p.saved)
 	return v, true
 }
 
@@ -131,6 +132,10 @@ func (o liveOutput) label() string {
 }
 func (s *stack) liveOutputs(c setup) []liveOutput {
 	c.mi, c.air, c.dl = s.protocols()
+	return s.groupOutputs(c)
+}
+
+func (s *stack) groupOutputs(c setup) []liveOutput {
 	var list []liveOutput
 	for _, key := range protocolKeys {
 		if !c.enabled(key) {
@@ -146,10 +151,14 @@ func (s *stack) liveOutputs(c setup) []liveOutput {
 			}
 		}
 		if !found {
-			list = append(list, liveOutput{id, []string{key}, s.busFor(id)})
+			var bus *audioBus
+			if s != nil {
+				bus = s.busFor(id)
+			}
+			list = append(list, liveOutput{id, []string{key}, bus})
 		}
 	}
-	if len(list) == 0 && s.buses == nil && s.bus != nil {
+	if len(list) == 0 && s != nil && s.buses == nil && s.bus != nil {
 		list = append(list, liveOutput{c.device, nil, s.bus})
 	}
 	return list

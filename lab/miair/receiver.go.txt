@@ -35,7 +35,8 @@ const name = "HeyPlay"
 const initialVolume = 15
 const limit = 30
 
-// The test receiver caps software gain regardless of slider changes. Never
+// Only the standalone CLI experiment uses this limit. The fnOS application
+// uses independent sender and output volumes in stack.go. Never
 // touch the hardware mixer or redirect to the system's default sound card.
 type limited struct{ *localaudio.Controller }
 

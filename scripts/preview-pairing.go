@@ -37,7 +37,7 @@ func main() {
 	panel = replace(panel, "<title>HeyPlay</title>", `<title>HeyPlay · 完整面板预览</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-preview'; base-uri 'none'; form-action 'none'">`)
 	panel = replace(panel, "</head>", `{{template "bt-style"}}</head>`)
-	panel = replace(panel, "HeyPlay 1.1.0", "HeyPlay · 离线预览")
+	panel = replace(panel, "HeyPlay 1.1.1", "HeyPlay · 离线预览")
 	panel = replace(panel, `href="/app/heyplay"`, `href="#"`)
 	panel = strings.ReplaceAll(panel, `action="/app/heyplay/control"`, `action="#"`)
 	panel += `{{template "local-form"}}

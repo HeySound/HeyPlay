@@ -218,7 +218,52 @@ async page=>{
       assert(await page.locator('#chooser .option[aria-pressed=true]').count()===1,'wrong output selection');
       assert(await page.locator('#chooser').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'chooser overflow at '+width);
     }
-    return {touch,layouts:sizes.length,operations,reloadsDuringControls:0,diagnosticStates:5,routePosts:posts.length-assignmentStart};
+    const routePosts=posts.length-assignmentStart;
+    await page.setViewportSize({width:390,height:667});
+    await page.goto(base+'?state=playing');
+    const startVolume=posts.length;
+    const playing=await page.evaluate(()=>performance.timeOrigin);
+    const slider=page.locator('#mixer .level:not([hidden]) input');
+    const volume=page.locator('#mixer .level:not([hidden]) output');
+    const mute=page.locator('#mixer .level:not([hidden]) .silence');
+    const done=()=>page.locator('#mixer:not([aria-busy])').waitFor({state:'visible',timeout:5000});
+    const checkLevel=async n=>{
+      await done();
+      assert(await slider.inputValue()===String(n)&&await volume.innerText()===n+'%','incorrect level '+n);
+      assert(await mute.getAttribute('aria-pressed')===String(!n),'incorrect mute state');
+    };
+    await checkLevel(30);
+    const bar=await slider.boundingBox();
+    assert(bar.width>100&&bar.height>=44,'touch target');
+    const point={position:{x:Math.round(bar.width*.72),y:22}};
+    if(touch)await slider.tap(point);else await slider.click(point);
+    await done();
+    const tapped=Number(await slider.inputValue());
+    assert(tapped>60&&tapped<90,'slider touch');
+    await click(mute);await checkLevel(0);
+    await click(mute);await checkLevel(tapped);
+    await slider.press('ArrowRight');await checkLevel(tapped+1);
+    // A fast drag must coalesce intermediate values and commit the final one.
+    await slider.evaluate(el=>{
+      for(let n=99;n>=42;n--){
+        el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    await checkLevel(42);
+    assert(await page.evaluate(()=>performance.timeOrigin)===playing&&await active()===all,'volume disturbed playback');
+    await page.goto(base);
+    await checkLevel(42);
+    await page.goto(base+'?state=multi-playing');
+    await click(page.locator('#mixer .level:not([hidden]) .output-label'));
+    await click(page.locator('#chooser .option').filter({hasText:'DLNA'}));
+    await slider.press('End');await checkLevel(100);
+    const levels=await page.locator('#mixer input').evaluateAll(els=>els.map(el=>el.value).join(','));
+    assert(levels==='30,100,30'&&forms.at(-1).get('protocol')==='dlna','volume leaked across outputs');
+    assert(forms.slice(startVolume).every(f=>f.get('action')==='volume')&&posts.length-startVolume<=8,'unexpected control during volume change');
+    await press('.power');await ready();
+    assert(await active()==='auto','stale revision after volume edit');
+    return {touch,layouts:sizes.length,operations,reloadsDuringControls:0,diagnosticStates:5,routePosts,volumePosts:posts.length-startVolume-1};
   }finally{
     page.off('request',record);
   }

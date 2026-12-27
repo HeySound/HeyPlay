@@ -45,7 +45,8 @@ type preferences struct {
 	Routes, RouteLabels           routes
 	// Physical USB path, never the serial number. Avoid routing to the wrong
 	// speaker when two identical DACs exchange ALSA names across a reboot.
-	Ports map[string]string `json:",omitempty"`
+	Volumes map[string]speakerVolume `json:",omitempty"`
+	Ports   map[string]string        `json:",omitempty"`
 }
 
 func (p *panel) settingsFile() string { return filepath.Join(p.cfg.data, "receiver.json") }
@@ -147,6 +148,7 @@ func (v preferences) matches(h, d []choice) bool {
 // Capture an immutable view of this stack's device identities. Opening a
 // stream holds its audio lock and must never take the panel mutex.
 func (p *panel) launch(c setup, v preferences) (*stack, error) {
+	c.volumes = v.Volumes
 	enumerate, snapshot := p.inputs, c
 	c.verifyDevice = func(id string) bool {
 		_, devices := enumerate(snapshot)
@@ -201,6 +203,12 @@ func (p *panel) load() {
 		id, label := v.Routes.get(key), v.RouteLabels.get(key)
 		if (id == "") != (label == "") || len(id) > 96 || (id != "" && label != v.deviceLabel(id)) {
 			p.fail("上次的协议分配无效，请重新选择")
+			return
+		}
+	}
+	for id, level := range v.Volumes {
+		if v.deviceLabel(id) == "" || level.Level < 1 || level.Level > 100 {
+			p.fail("音量设置无效，请重新选择音箱")
 			return
 		}
 	}

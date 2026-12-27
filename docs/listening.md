@@ -1,4 +1,4 @@
-# HeyPlay 1.0.1 · 投送与排查
+# HeyPlay 1.1.1 · 投送与排查
 
 [返回下载页](../README.md) · [本地打包](local-build.md) · [English](#english)
 
@@ -7,6 +7,8 @@
 1. **选音箱。** 安装后，以管理员身份从飞牛桌面或手机 App 打开 HeyPlay。选择实际接线的音频输出，以及与手机同网的网卡。
 2. **开服务。** 点「开启服务」让三种协议一起待机，也可以只打开其中一项。同网设备都能发起投送，请仅在可信局域网使用。
 3. **选 HeyPlay。** 先调低音箱音量，再从手机或电脑的投送列表选择 **HeyPlay**，播放一首歌。
+
+拖动「音箱音量」滑杆调节当前输出，点喇叭图标静音或恢复。多路输出时点滑杆旁的协议名选择音箱。新音箱默认 30%，请逐步调高。
 
 打开「自动恢复」后，应用重启时会尝试恢复上次的接收设置。手动停止后保持关闭。切换协议、音箱或网卡可能短暂中断播放。
 
@@ -31,7 +33,7 @@
 
 - **未收到音频**　确认手机选中了 HeyPlay，换一首可投送的歌试试。
 - **收到静音数据**　检查手机和播放器的静音、音量设置。
-- **有音频信号**　核对声卡、音箱输入模式与实体音量。仅供电的 USB 口还需音频线。软件音量上限为 30%。
+- **有音频信号**　核对声卡、音箱输入模式与实体音量。仅供电的 USB 口还需音频线。检查 HeyPlay 的音箱音量和手机投送音量。
 
 停止投送几秒后，可点「静音检查输出」。它只写入 150 毫秒的静音，不会播放提示音。首次失败可稍等再试，若持续失败，请检查连接、声卡权限及其他播放器是否独占设备。
 
@@ -41,15 +43,15 @@
 
 ### Local packaging
 
-Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
+Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.1). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.0.1-${arch}-fnpack-project"
+project="HeyPlay-1.1.1-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 
-Compare the digest with **SHA-256** in the release notes. The original x86 guide refers to a separate checksum file. Use the release notes for that value. Only proceed if the digest matches. In the same terminal, run
+Compare the digest with **SHA-256** in the release notes. Only proceed if the digest matches. In the same terminal, run
 
 ```sh
 tar -xzf "$project.tar.gz" &&
@@ -65,13 +67,15 @@ For a signed build, configure your own [developer certificate](https://developer
 2. **Start the receiver.** Tap 开启服务 to start all three protocols, or enable one individually. Anyone on the LAN can send audio, so use a trusted network.
 3. **Choose HeyPlay.** Turn the speakers down before selecting **HeyPlay** on your phone or computer. Start a track.
 
+Drag the **音箱音量** slider to adjust the output. Tap the speaker icon to mute or restore it. When using multiple outputs, tap the protocol name next to the slider to choose a speaker. New outputs start at 30%. Increase gradually.
+
 Enable 自动恢复 to restore the previous settings when the app restarts. A manual stop keeps the receiver off. Changing protocols, output or network interface may interrupt playback briefly.
 
 ### Troubleshooting
 
 **HeyPlay is missing from the device list.** Check local network permissions, the NAS interface, guest network isolation and multicast settings. If one protocol is missing, check its switch and look for port conflicts.
 
-**Connected but silent.** Open 播放诊断 while casting. If no audio arrives, check the selected receiver and try another track. For silent samples, check mute and volume on the sender. For a signal, check the output, speaker input and physical volume. Power-only USB ports require an audio cable. Software volume is capped at 30%.
+**Connected but silent.** Open 播放诊断 while casting. If no audio arrives, check the selected receiver and try another track. For silent samples, check mute and volume on the sender. For a signal, check the output, speaker input and physical volume. Power-only USB ports require an audio cable. Check both the HeyPlay slider and the sender volume.
 
 Wait a few seconds after stopping playback and tap 静音检查输出 to write 150 ms of silence. Retry after a short pause if the first check fails. For repeated failures, check the cable, device permissions and whether another player has exclusive access.
 

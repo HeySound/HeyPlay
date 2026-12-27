@@ -16,6 +16,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -34,7 +35,14 @@ type choice struct {
 
 type routes struct{ AirPlay, DLNA, MiPlay string }
 
+type previewVolume struct {
+	Key, Label string
+	Level      int
+}
 type model struct {
+	Volumes []previewVolume
+	levels  map[string]int
+
 	Running, Pending, MiPlay, AirPlay, DLNA, Auto, Failed  bool
 	Nonce, Revision, Notice, DeviceName, HostName, Problem string
 	Message, Active, CSRF                                  string
@@ -47,7 +55,7 @@ type model struct {
 func preset(state, token string) (model, bool) {
 	// Documentation addresses only. Never enumerate the host's interfaces.
 	m := model{
-		CSRF: token, Nonce: "preview", Revision: randomID(), Auto: true,
+		levels: make(map[string]int), CSRF: token, Nonce: "preview", Revision: randomID(), Auto: true,
 		Inputs: []choice{
 			{"192.0.2.24", "eth0 · 192.0.2.24", false},
 			{"198.51.100.42", "eth1 · 198.51.100.42", false},
@@ -104,6 +112,54 @@ func preset(state, token string) (model, bool) {
 	}
 	m.Inputs[0].Selected, m.Outputs[0].Selected = true, true
 	return m, true
+}
+
+func (m model) volumeDevices() map[string]string {
+	ids := map[string]string{}
+	if m.Pending {
+		return ids
+	}
+	for _, o := range m.Outputs {
+		if o.Selected {
+			for k, id := range map[string]string{"airplay": m.Routes.AirPlay, "dlna": m.Routes.DLNA, "miplay": m.Routes.MiPlay} {
+				if m.Running && !(k == "airplay" && m.AirPlay || k == "miplay" && m.MiPlay || k == "dlna" && m.DLNA) {
+					continue
+				}
+				if id == "" {
+					id = o.ID
+				}
+				ids[k] = id
+			}
+		}
+	}
+	return ids
+}
+
+func (m model) volumes() []previewVolume {
+	ids := m.volumeDevices()
+	rows := []previewVolume{}
+	seen := map[string]int{}
+	for _, k := range []string{"airplay", "dlna", "miplay"} {
+		id := ids[k]
+		if id == "" {
+			continue
+		}
+		label := map[string]string{"airplay": "AirPlay", "dlna": "DLNA", "miplay": "小米妙播"}[k]
+		if i, ok := seen[id]; ok {
+			rows[i].Label += " / " + label
+			continue
+		}
+		n, ok := m.levels[id]
+		if !ok {
+			n = 30
+		}
+		seen[id] = len(rows)
+		rows = append(rows, previewVolume{k, label, max(n, 0)})
+	}
+	if len(rows) == 1 {
+		rows[0].Label = "音箱音量"
+	}
+	return rows
 }
 
 func (m model) problem() string {
@@ -219,7 +275,7 @@ func (m model) diagnostic(protocol string) map[string]any {
 		d["Source"] = m.playing[current]
 		d["Signal"] = "有音频信号"
 		d["Output"] = "已交给播放组件"
-		d["Advice"] = "如果没声音，请核对音箱的 USB 或线路输入、硬件静音和音量。软件音量上限为 30%。"
+		d["Advice"] = "如果没声音，请核对音箱的 USB 或线路输入、硬件静音和音量。"
 	}
 	return d
 }
@@ -240,6 +296,30 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action {
+	case "volume":
+		id := m.volumeDevices()[f("protocol")]
+		n, err := strconv.Atoi(f("value"))
+		old := m.levels[id]
+		if old == 0 {
+			old = 30
+		}
+		if old < 0 {
+			old = -old
+		}
+		if id == "" || f("value") != "restore" && (err != nil || n < 0 || n > 100) {
+			http.Error(w, "invalid", 400)
+			return
+		}
+		if f("value") == "restore" {
+			n = old
+		} else if n == 0 {
+			n = -old
+		}
+		m.levels[id] = n
+		m.Revision = randomID()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{"revision": m.Revision, "level": max(n, 0)})
+		return
 	case "check-output", "check-all":
 		d := m.diagnostic(f("protocol"))
 		if (action == "check-output" && d["CanCheck"] != true) || (action == "check-all" && d["CanCheckAll"] != true) {
@@ -344,6 +424,7 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		m := p.m
 		m.DeviceName, m.HostName = selectedName(m.Outputs), selectedName(m.Inputs)
+		m.Volumes = m.volumes()
 		m.Problem = m.problem()
 		if m.Pending {
 			m.Notice = m.Message

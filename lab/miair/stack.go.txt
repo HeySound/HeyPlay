@@ -25,6 +25,7 @@ type setup struct {
 	host, device, ffmpeg, runtime, data string
 	mi, air, dl, auto                   bool
 	routes                              routes
+	volumes                             map[string]speakerVolume
 	// Captures the saved device identities for this stack. Called without
 	// the panel lock, only when lazily opening an ALSA stream.
 	verifyDevice func(string) bool
@@ -109,10 +110,10 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 	s.music = &musicTransport{next: proxy.Client.Transport}
 	proxy.Client.Transport = s.music
 	s.listen(proxyLn, proxy, 0) // Long-lived, loopback-only media stream.
-	ctrl := limited{localaudio.NewController(func() string { return c.ffmpeg }, func() string { return c.runtime }, nil, nil, func() int { return initialVolume })}
+	ctrl := localaudio.NewController(func() string { return c.ffmpeg }, func() string { return c.runtime }, nil, nil, func() int { return initialSenderVolume })
 	ctrl.SetOutput(func(o localaudio.SinkOptions) (io.WriteCloser, error) { return bus.begin(ctx, "DLNA"), nil })
 	s.stop = append(s.stop, ctrl.CloseAll)
-	renderer := dlna.NewRenderer(ctx, sp, ctrl, proxy, initialVolume)
+	renderer := dlna.NewRenderer(ctx, sp, ctrl, proxy, initialSenderVolume)
 	s.stop = append(s.stop, renderer.Close)
 	events := dlna.NewEvents(ctx)
 	renderer.Notify = func() { events.Changed(renderer) }
@@ -137,7 +138,7 @@ func miOptions(c setup, bus *audioBus, sp config.Speaker) miplay.Options {
 	return miplay.Options{
 		Host: c.host, Port: c.miPort, Name: room, DeviceType: miplay.DeviceSpeaker,
 		Directory: filepath.Join(c.data, "miplay"), FFmpeg: c.ffmpeg,
-		InitialVolume: initialVolume, SpeakerDID: sp.DID,
+		InitialVolume: initialSenderVolume, SpeakerDID: sp.DID,
 		NoDiscovery: c.quiet, Target: mi, DirectPCM: mi.open,
 	}
 }
@@ -203,7 +204,11 @@ func startStack(parent context.Context, c setup) (*stack, error) {
 	s := &stack{cancel: cancel, buses: make(map[string]*audioBus)}
 	for _, device := range devices {
 		if s.buses[device] == nil {
-			s.buses[device] = c.newOutput(ctx, device)
+			b := c.newOutput(ctx, device)
+			if level, ok := c.volumes[device]; ok {
+				b.volume.Store(int32(level.effective()))
+			}
+			s.buses[device] = b
 		}
 	}
 	s.bus = s.busFor(c.device)

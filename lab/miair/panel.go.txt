@@ -37,6 +37,7 @@ type model struct {
 	Nonce, Revision, Notice, DeviceName, HostName, Problem string
 	Message, Active, CSRF                                  string
 	Inputs, Outputs                                        []choice
+	Volumes                                                []volumeRow
 	Routes, RouteLabels                                    routes
 }
 type panel struct {
@@ -291,6 +292,9 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action := r.PostForm.Get("action"); action {
+	case "volume":
+		p.setVolume(w, r)
+		return
 	case "check-output", "check-all":
 		if p.pending || p.stack == nil || p.stack.bus == nil {
 			http.Error(w, "请先开启接收服务", 409)
@@ -336,7 +340,7 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 func (p *panel) snapshot() model {
 	p.mu.Lock()
 	cfg, s, saved := p.cfg, p.stack, p.saved
-	m := model{Auto: cfg.auto, Pending: p.pending, Routes: cfg.routes, RouteLabels: saved.RouteLabels,
+	m := model{Volumes: p.volumeRows(), Auto: cfg.auto, Pending: p.pending, Routes: cfg.routes, RouteLabels: saved.RouteLabels,
 		CSRF: p.csrf, Revision: p.revisionLocked(), Message: p.message, Problem: p.problem, Running: s != nil}
 	p.mu.Unlock()
 

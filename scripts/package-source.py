@@ -72,7 +72,7 @@ def assemble(upstream, temp, tree):
         shutil.copytree(original / "internal" / name, tree / "internal" / name)
     for name in ("flvaudio/extract.go", "output/port.go"):
         copy(ROOT / "internal" / name, tree / "internal" / name)
-    for name in ("panel", "audio", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
+    for name in ("panel", "audio", "volume", "volume_test", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
                  "routing", "routing_test", "groupcheck_test", "multistack_test"):
         copy(LAB / f"{name}.go.txt", tree / "receiver" / f"{name}.go")
     for name in ("panel.html", "symbols.html"):

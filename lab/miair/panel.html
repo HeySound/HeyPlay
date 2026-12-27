@@ -165,7 +165,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:720px){
  :root{--radius:20px}
- main{padding:8px max(15px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status status" "notice notice" "settings settings" "foot tools";align-items:center}
+ main{padding:8px max(15px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status status" "volume volume" "notice notice" "settings settings" "foot tools";align-items:center}
  header{display:contents}
  .brand{grid-area:foot;align-self:center;margin:8px 0 0 3px;font-size:0;gap:0;width:28px}
  .mark{width:28px;height:28px}
@@ -315,6 +315,68 @@ main.wait #working{display:flex;align-items:center;gap:9px}
  .test-actions button{padding:0 10px;font-size:13px}
 }
 @media(max-width:389px){.tools #diagnose span{display:none}.tools #diagnose{width:44px;padding:0}}
+/* Keep a single reachable slider even when all three outputs are in use. */
+#mixer{grid-area:volume;margin-top:13px;border-radius:22px;padding:3px 20px 3px 8px;background:var(--panel);box-shadow:var(--shadow)}
+#mixer:empty{display:none}
+.level{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:14px;font-weight:570}
+.level .silence{flex:none;width:44px;padding:0;color:var(--accent);position:relative}
+.level .silence[aria-pressed=true]{color:var(--sub)}
+.silence[aria-pressed=true]::after{content:"";position:absolute;background:currentColor;width:24px;height:2px;transform:rotate(47deg);box-shadow:0 0 0 1.5px var(--panel)}
+.level .output-label{padding:0;min-width:0;display:flex;align-items:center;color:var(--accent);margin-left:-10px;gap:3px}
+.level .output-label:disabled{color:inherit;opacity:1;cursor:default}
+.level .output-label:disabled svg{display:none}
+.level .output-label svg{transform:rotate(90deg);width:15px}
+.level .output-label span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:19ch}
+.level output{font-variant-numeric:tabular-nums;width:4ch;flex:none;text-align:right;color:var(--accent)}
+.level input{appearance:none;-webkit-appearance:none;display:block;flex:1;min-width:40px;width:100%;height:44px;padding:0;border:0;border-radius:14px;touch-action:pan-y;background:none;--track:linear-gradient(to right,var(--accent) var(--fill),var(--switch) var(--fill))}
+.level input::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:var(--track)}
+.level input::-moz-range-track{height:6px;border-radius:6px;background:var(--track)}
+.level input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:1px solid #182d5114;border-radius:50%;background:white;box-shadow:0 2px 6px #13274c36,0 1px 2px #13274c17}
+.level input::-moz-range-thumb{width:23px;height:23px;border:1px solid #182d5114;border-radius:50%;background:white;box-shadow:0 2px 6px #13274c36}
+.level input:active::-webkit-slider-thumb{box-shadow:0 0 0 6px var(--choice),0 2px 6px #13274c36}
+#mixer:not(:empty)~#settings .panels{margin-top:16px}
+@media(max-width:720px){
+ #mixer{margin-top:9px;padding:0 13px 0 3px}
+ .level{gap:9px;font-size:13px}
+ .level .output-label{font-size:13px;margin-left:-7px}
+ .level .output-label span{max-width:9ch}
+ #mixer:not(:empty)~#settings .panels{margin-top:10px;gap:10px}
+ .row{min-height:clamp(46px,12.5vw,58px)}
+}
+@media(max-width:359px){
+ .row{min-height:44px}
+ #mixer:not(:empty)~#settings .panels{margin-top:6px;gap:6px}
+ main:has(#mixer:not(:empty)){grid-template-areas:"status status" "notice notice" "settings settings" "volume tools"}
+ main:has(#mixer:not(:empty)) :is(.foot,.brand){display:none}
+ #mixer{margin:0;padding:0 3px 0 0;box-shadow:none;background:none}
+ .level{gap:3px;font-size:11px}
+ .level .output-label{position:absolute;top:5px;right:10px;z-index:2;min-height:36px;color:var(--hero-ink)}
+ .level .output-label:disabled{display:none}
+ .level .output-label:not(:disabled){background:var(--glass);border:1px solid var(--stroke);padding:0 7px}
+}
+@media(min-width:721px) and (max-height:660px){
+ #mixer{margin-top:7px;padding-block:0}
+ #mixer:not(:empty)~#settings .panels{margin-top:11px}
+ .hero-inner{min-height:148px;padding:11px 28px}
+ .hero .power{margin-top:8px}
+ .foot{margin-top:8px}
+}
+@media(min-width:360px) and (max-width:400px){
+ .panels .row{min-height:46px}
+ .foot,.tools,.brand{margin-top:3px}
+ .hero-inner{min-height:140px;padding-block:9px}
+ .hero .power{margin-top:9px}
+}
+@media(min-width:721px) and (max-height:660px){
+ header{margin-bottom:10px}
+ .hero-inner{padding-block:9px}
+}
+@media(min-width:721px) and (min-height:661px) and (max-height:760px){
+ main{padding-block:16px}
+ header{margin-bottom:15px}
+ .hero-inner{padding-block:16px;min-height:186px}
+}
+@media(forced-colors:active){.level input{appearance:auto}}
 </style>
 </head>
 <body>
@@ -421,6 +483,12 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     {{end}}
   </div>
 </section>
+<section id="mixer" aria-label="音箱音量">{{range $i,$v := .Volumes}}<div class="level" data-key="{{.Key}}" data-label="{{.Label}}" {{if $i}}hidden{{end}}>
+  <button type="button" class="silence" aria-label="{{if .Level}}静音{{else}}取消静音{{end}}" aria-pressed="{{if .Level}}false{{else}}true{{end}}"><svg class="glyph" width="22" height="22" aria-hidden="true"><use href="#hp-volume_up"/></svg></button>
+  <button type="button" class="output-label" aria-label="选择要调节的音箱，{{.Label}}" aria-haspopup="dialog" {{if eq (len $.Volumes) 1}}disabled{{end}}><span>{{.Label}}</span>{{template "chevron"}}</button>
+  <input type="range" min="0" max="100" step="1" value="{{.Level}}" aria-label="{{.Label}}" aria-valuetext="{{.Level}}%" style="--fill:{{.Level}}%" autocomplete="off">
+  <output>{{.Level}}%</output>
+</div>{{end}}</section>
 <div id="notice" class="notice" role="status" {{if and (not .Problem) (not .Failed) .Outputs .Inputs}}hidden{{end}}>
   <svg class="glyph" width="20" height="20" aria-hidden="true"><use href="#hp-error"/></svg>
   <span>{{if .Problem}}{{.Problem}}{{else if .Failed}}{{.Message}}{{else if not .Outputs}}没有可用的音频输出，请检查音箱连接与声卡权限{{else if not .Inputs}}没有可用的局域网接口，请检查网络{{end}}</span>
@@ -494,8 +562,8 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   <noscript><button class="primary" type="submit" name="action" value="quick">应用所选协议</button></noscript>
 </form>
 <div class="foot">
-  <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>软件音量上限 30%</span>
-  <span>HeyPlay 1.1.0</span>
+  <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>音量仅影响 HeyPlay</span>
+  <span>HeyPlay 1.1.1</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -556,6 +624,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在支持 DLNA 的音乐应用中选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
   <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>在支持妙播的小米设备上，从控制中心选择音频设备。此功能仍在实验中。</p></div></div>
   <p>先选择默认音箱和网卡，再点「按协议分配」为各协议指定音箱。多只 USB 音箱和 3.5 mm 模拟输出可以分别接收不同的投送。</p>
+  <p>拖动音量滑杆调节音箱，点扬声器图标可静音或恢复。多路播放时点滑杆旁的协议名切换音箱。音箱音量和手机投送音量共同决定响度，首次使用请从低音量开始。</p>
   <p>没有声音时，打开「播放诊断」确认投送是否有信号。停止投送后可静音检查所选声卡。手动停止服务后，应用重启也会保持关闭。</p>
   <p>接收核心基于 MiAir Plus。音频组件使用 FFmpeg（GPLv3）、ALSA、LAME（lame.sourceforge.io）和 OpenSSL。许可与对应源码见同版发布页。</p>
 </dialog>
@@ -851,6 +920,93 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       return readPanel(await response.text());
     }finally{clearTimeout(timer)}
   }
+  // Serialize volume changes so an older response can never undo the
+  // user's last movement. Coalesce drag events, flush on release or mute.
+  const mixer=$('#mixer'), pendingLevels=new Map();
+  let levelTimer, writing=null;
+  function paintLevel(row,n){
+    const control=row.querySelector('input'),button=row.querySelector('.silence');
+    control.value=n;
+    control.style.setProperty('--fill',n+'%');
+    control.setAttribute('aria-valuetext',n+'%');
+    row.querySelector('output').textContent=n+'%';
+    button.setAttribute('aria-pressed',String(n===0));
+    button.setAttribute('aria-label',n===0?'取消静音':'静音');
+  }
+  function drainLevels(){
+    clearTimeout(levelTimer);levelTimer=null;
+    if(writing)return writing;
+    if(!pendingLevels.size)return;
+    writing=(async()=>{
+      mixer.setAttribute('aria-busy','true');
+      try{
+        while(pendingLevels.size){
+          const [row,value]=pendingLevels.entries().next().value;
+          pendingLevels.delete(row);
+          const body=new URLSearchParams({action:'volume',protocol:row.dataset.key,value,
+            rev:settings.elements.rev.value,csrf:settings.elements.csrf.value});
+          const v=await load('/app/heyplay/control',body,true);
+          if(!v.revision||!Number.isInteger(v.level)||v.level<0||v.level>100)throw Error('level');
+          settings.elements.rev.value=v.revision;
+          if(!pendingLevels.has(row))paintLevel(row,v.level);
+        }
+      }catch(err){
+        pendingLevels.clear();
+        // Never replay a volume increase after a failed or stale request.
+        try{reflect(await load('/app/heyplay'))}catch(unavailable){stale=true;sync()}
+        setWarning('音量更改未确认，请核对音箱和连接后重试');
+        return false;
+      }finally{
+        writing=null;
+        mixer.removeAttribute('aria-busy');
+      }
+      return true;
+    })();
+    return writing;
+  }
+  mixer.addEventListener('input',e=>{
+    if(posting||stale||!e.target.matches('input'))return;
+    const row=e.target.closest('.level');
+    paintLevel(row,e.target.valueAsNumber);
+    pendingLevels.set(row,e.target.value);
+    if(!writing&&!levelTimer)levelTimer=setTimeout(()=>{levelTimer=null;drainLevels()},140);
+  });
+  mixer.addEventListener('change',drainLevels);
+  function selectLevel(key){
+    const rows=Array.from(mixer.children);
+    const chosen=rows.find(r=>r.dataset.key===key)||rows[0];
+    for(const r of rows)r.hidden=r!==chosen;
+  }
+  mixer.addEventListener('click',e=>{
+    const row=e.target.closest('.level');
+    if(!row||posting||stale)return;
+    if(e.target.closest('.silence')){
+      const value=row.querySelector('input').value==='0'?'restore':'0';
+      if(value==='0')paintLevel(row,0);
+      pendingLevels.set(row,value);
+      drainLevels();
+    }else if(e.target.closest('.output-label')){
+      const list=$('#options');
+      $('#choice-title').textContent='调节音箱音量';
+      $('#advice').textContent='选择一只音箱。连接到它的协议共用同一音量。';
+      list.replaceChildren();
+      for(const r of mixer.children){
+        const route=outputs.find(o=>o.key===r.dataset.key);
+        const b=text('button','option',''),label=text('span','label','');
+        b.type='button';
+        b.setAttribute('aria-pressed',String(r===row));
+        label.append(text('b','',r.dataset.label+' · '+r.querySelector('output').textContent),
+          text('small','',outputName(route.input.value||speaker.value,route.input.dataset.label)));
+        const check=text('span','check','');
+        if(r===row)check.append($('#checkmark').content.cloneNode(true));
+        b.append(route.toggle.closest('.row').querySelector('.tile').cloneNode(true),label,check);
+        b.onclick=()=>{chooser.close();selectLevel(r.dataset.key);r.querySelector('input').focus({preventScroll:true})};
+        list.append(b);
+      }
+      chooser.showModal();
+      chooser.scrollTop=0;
+    }
+  });
   // Passive while open. Only a click on the explicit check button may open ALSA.
   let diagGeneration=0, diagTimer, diagRevision='', diagProtocol='', testing=false;
   function clearDiagnostic(){
@@ -988,6 +1144,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       }
       initial.set(el,el.type==='checkbox'?el.checked:el.value);
     }
+    const key=mixer.querySelector('.level:not([hidden])')?.dataset.key;
+    mixer.replaceChildren(...updated('#mixer').children);
+    selectLevel(key);
     power.value=next.value;
     power.className=next.className;
     power.disabled=next.disabled;
@@ -1010,8 +1169,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const progress=setTimeout(()=>main.classList.add('wait'),260);
     const focus=document.activeElement;
     const restore=window.CSS?.supports('selector(:focus-visible)')&&focus?.matches(':focus-visible');
+    mixer.inert=true;
     settings.querySelector('fieldset').inert=true;
     try{
+      if(await drainLevels()===false)return;
+      body.set('rev',settings.elements.rev.value);
       reflect(await load(settings.getAttribute('action'),body));
     }catch(error){
       // Never repeat a POST with an unknown outcome.
@@ -1030,6 +1192,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     }finally{
       clearTimeout(progress);
       main.classList.remove('wait');
+      mixer.inert=stale;
       settings.querySelector('fieldset').inert=false;
       if(restore&&document.activeElement===document.body)focus.focus({preventScroll:true});
       btn.removeAttribute('aria-busy');
@@ -1047,12 +1210,12 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const revision=settings.elements.rev.value;
     try{
       const s=await load('/app/heyplay/state');
-      if(posting||stale||revision!==settings.elements.rev.value)return;
+      if(posting||stale||writing||pendingLevels.size||revision!==settings.elements.rev.value)return;
       if(s.revision!==revision){
         if(chooser.open||assign.open)return;
         if(dirty){stale=true;sync();return}
         const doc=await load('/app/heyplay');
-        if(!posting&&!stale&&!dirty&&!chooser.open&&!assign.open&&revision===settings.elements.rev.value)reflect(doc);
+        if(!posting&&!stale&&!dirty&&!writing&&!pendingLevels.size&&!chooser.open&&!assign.open&&revision===settings.elements.rev.value)reflect(doc);
         return;
       }
       if(mode==='on'){
@@ -1069,7 +1232,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       }
       failures=0;
     }catch(e){
-      if(posting||stale||revision!==settings.elements.rev.value)return;
+      if(posting||stale||writing||pendingLevels.size||revision!==settings.elements.rev.value)return;
       if(++failures>=2)setWarning('状态暂时无法更新，请检查网络或重新打开 HeyPlay');
     }finally{checking=false}
   }
