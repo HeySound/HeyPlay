@@ -35,6 +35,8 @@ async page=>{
     const rings=()=>page.evaluate(()=>[...document.querySelectorAll('#settings .row')].filter(el=>getComputedStyle(el,'::after').outlineStyle==='solid').length);
     for(let i=0;i<2;i++){
       await click(pickers.nth(i));
+      const close=page.locator('dialog[open] .round');
+      assert(await close.evaluate(el=>getComputedStyle(el).outlineStyle==='none'),'pointer left an outline on dialog close');
       const selected=page.locator('.option[aria-pressed=true] .check svg');
       assert(await selected.count()===1,'selection');
       await click(page.getByRole('button',{name:'取消选择'}));
@@ -44,6 +46,10 @@ async page=>{
       await page.keyboard.press('Tab');
       await page.keyboard.press('Shift+Tab');
       assert(await rings()===1,'keyboard focus');
+      await page.keyboard.press('Enter');
+      await page.locator('dialog[open] .round').waitFor({state:'visible',timeout:2000});
+      assert(await page.locator('dialog[open] .round').evaluate(el=>getComputedStyle(el).outlineStyle==='solid'),'keyboard dialog focus');
+      await page.keyboard.press('Escape');
     }
     await press('#bluetooth-button');
     await press('#bt-recheck');

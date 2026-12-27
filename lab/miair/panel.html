@@ -37,6 +37,7 @@ button,a,.row{-webkit-user-select:none;user-select:none}
 button,a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;text-decoration:none;font-weight:550;font-size:14px;border:0;background:none;border-radius:100px;padding:0 17px;white-space:nowrap}
 button:active:not(.row,.choose,.option):not(:disabled),a:active{opacity:.74}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-pointer] dialog .round:focus-visible{outline:none}
 /* Touch, checked state and keyboard focus have separate visual treatments. */
 #settings .row{isolation:isolate}
 #settings .row::after{content:"";position:absolute;inset:3px -9px;border-radius:13px;pointer-events:none;z-index:-1}
@@ -431,7 +432,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>软件音量上限 30%</span>
-  <span>HeyPlay 0.4.3</span>
+  <span>HeyPlay 0.4.4</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -474,6 +475,10 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   const alert=$('#notice'), chooser=$('#chooser'), commit=$('#commit');
   let problem=alert.hidden?'':alert.querySelector('span').textContent;
   let dirty=false,stale=false,posting=false,failures=0;
+  // WebKit can flag a dialog's default focus as keyboard focus after a tap.
+  // Preserve the modal focus target for accessibility, suppress only its halo.
+  document.addEventListener('pointerdown',()=>document.documentElement.setAttribute('data-pointer',''),true);
+  document.addEventListener('keydown',()=>document.documentElement.removeAttribute('data-pointer'),true);
   const dialogs=typeof guide.showModal==='function';
   if(!dialogs)$('#help').hidden=true;
   if(dialogs){
