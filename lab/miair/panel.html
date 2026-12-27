@@ -26,13 +26,31 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%}
-body{background:radial-gradient(ellipse 115% 425px at 78% -65px,var(--mist),transparent 84%);min-height:100vh;min-height:100dvh}
+body{background:radial-gradient(ellipse 115% 425px at 78% -65px,var(--mist),transparent 84%);min-height:100svh}
 main{max-width:984px;margin:auto;padding:clamp(16px,4vh,42px) clamp(20px,4.4vw,46px) max(24px,env(safe-area-inset-bottom))}
 button,select,input,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button,input,select,a,label{cursor:pointer}
+button,input,select,a,label{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{-webkit-appearance:none;appearance:none}
+button,a,.row{-webkit-user-select:none;user-select:none}
+:root{--press:#1477fa16;--choice:#1373fc13}
+@media(prefers-color-scheme:dark){:root{--press:#81baff21;--choice:#559dff20}}
 button,a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;text-decoration:none;font-weight:550;font-size:14px;border:0;background:none;border-radius:100px;padding:0 17px;white-space:nowrap}
-button:active,a:active{transform:scale(.97)}
-:focus-visible,.picker:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+button:active:not(.row,.choose,.option):not(:disabled),a:active{opacity:.74}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Touch, checked state and keyboard focus have separate visual treatments. */
+#settings .row{isolation:isolate}
+#settings .row::after{content:"";position:absolute;inset:3px -9px;border-radius:13px;pointer-events:none;z-index:-1}
+#settings .row:first-child::after{border-start-start-radius:calc(var(--radius) - 4px);border-start-end-radius:calc(var(--radius) - 4px)}
+#settings .row:last-child::after{border-end-start-radius:calc(var(--radius) - 4px);border-end-end-radius:calc(var(--radius) - 4px)}
+#settings fieldset:not(:disabled) .row:active::after{background:var(--press)}
+@supports selector(:has(*)){
+ #settings .row:has(:disabled):active::after{background:none}
+ #settings .row :focus-visible,#settings .row:focus-visible{outline:none}
+ #settings .row:has(:focus-visible)::after,#settings .row:focus-visible::after{outline:2px solid var(--accent);outline-offset:-1px}
+}
+@media(hover:hover) and (pointer:fine){
+ #settings fieldset:not(:disabled) .row:not(:has(:disabled)):hover:not(:active)::after{background:var(--choice)}
+}
 button:disabled,select:disabled{opacity:.55;cursor:default}
 [hidden]{display:none!important}
 h1,h2,h3,p,fieldset,form{margin:0;padding:0;border:0;min-width:0}
@@ -41,7 +59,8 @@ header,.brand,.tools,.row,.status,.hint,.tip,.dialog-top,.foot,.notice{display:f
 header,.foot,.dialog-top{justify-content:space-between}
 header{margin:0 1px 23px}
 .brand{font-size:26px;line-height:1;font-weight:710;letter-spacing:-1.1px;gap:11px}
-.mark{width:40px;height:40px;border-radius:28%;box-shadow:inset 0 0 0 1px #0001,0 3px 8px #14326818}
+.mark{display:block;width:40px;height:40px;border-radius:25%;box-shadow:0 3px 9px #1265f028}
+.mark svg{width:100%;height:100%;stroke:none}
 .tools{gap:10px}
 .glass{background:var(--glass);border:1px solid var(--stroke);box-shadow:var(--rim);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
 .round{width:44px;height:44px;min-height:44px;padding:0;flex:none}
@@ -55,7 +74,7 @@ header{margin:0 1px 23px}
 h1{font-size:clamp(31px,4.5vw,38px);line-height:1.16;letter-spacing:-1.35px;font-weight:680;margin:9px 0 7px;overflow-wrap:anywhere}
 .hero p{font-size:15px;color:var(--hero-sub);line-height:1.5}
 .hero .power{margin-top:24px;font-size:14px;font-weight:600;padding:0 19px;gap:8px}
-.power svg{stroke-width:2.2}
+svg.glyph{stroke:none;fill:currentColor;overflow:visible}
 .power.stop{background:var(--glass);color:var(--hero-ink)}
 .power.stop svg{color:#ed524b}
 .primary{color:#fff;background:#0874ee;box-shadow:inset 0 1px 2px #ffffff6e,0 4px 13px #245dd721}
@@ -73,26 +92,26 @@ h2{font-size:16px;font-weight:620;line-height:1.3;letter-spacing:-.3px;margin:0 
 .label{flex:1;min-width:0;display:block}
 .label b{font-size:16px;font-weight:575;line-height:1.3;display:block;letter-spacing:-.25px}
 .label small,select,.value{display:block;font-size:13px;line-height:1.45;font-weight:400;margin-top:4px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.tile{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;color:white;box-shadow:inset 0 1px 1px #ffffff44,inset 0 -1px 1px #0001}
-.tile svg{width:24px;height:24px;stroke-width:1.85}
-.mi{background:linear-gradient(145deg,#ff9c44,#fd5908)}
-.air{background:linear-gradient(150deg,#47acff,#0066ee)}
-.dl{background:linear-gradient(150deg,#36c9c5,#029e97)}
-.sound{background:linear-gradient(150deg,#a584ff,#7352f3)}
-.lan{background:linear-gradient(150deg,#54b8ff,#1975ea)}
-.resume{background:linear-gradient(150deg,#9ca8b6,#687687)}
+.tile{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;color:#fff;background:linear-gradient(152deg,var(--top),var(--bottom));box-shadow:inset 0 1px 1px #ffffff78,inset 0 -1px 1px #07348121,0 2px 4px #0a40a00d}
+.tile svg{width:24px;height:24px;stroke-width:1.95;filter:drop-shadow(0 1px .7px #00339328)}
+.mi{--top:#ffb84f;--bottom:#f35608}
+.air{--top:#59c9ff;--bottom:#1348ec}
+.dl{--top:#66ce6b;--bottom:#188338}
+.sound{--top:#b499ff;--bottom:#6842e8}
+.lan{--top:#63cffa;--bottom:#0772e9}
+.resume{--top:#acb7c9;--bottom:#5a6b85}
+.bt{--top:#548dff;--bottom:#2c44cc}
 .picker{border-radius:12px;min-width:0}
-.picker>.chevron{color:var(--muted);margin:0 4px}
+.picker>.chevron{color:var(--muted)}
 .picker select{font-size:16px;position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;border:0;border-radius:14px}
 .picker .label{pointer-events:none}
 .picker .value{font-variant-numeric:tabular-nums}
 .picker .value.placeholder{color:var(--accent)}
-input[type=checkbox]{position:relative;flex-shrink:0;width:51px;height:31px;border:0;padding:0;margin:0;border-radius:999px;background-color:var(--switch);appearance:none;-webkit-appearance:none;box-shadow:inset 0 1px 2px #001c4410;transition:background-color .22s ease}
+input[type=checkbox]{position:relative;display:block;flex-shrink:0;width:51px;height:31px;border:0;padding:0;margin:0;border-radius:999px;background-color:var(--switch);appearance:none;-webkit-appearance:none;box-shadow:inset 0 1px 2px #001c4410;transition:background-color .22s ease}
 input[type=checkbox]::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #0002,0 1px 1px #0002,inset 0 -1px 2px #001d370c;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
 input[type=checkbox]:checked{background-color:var(--green)}
 input[type=checkbox]:checked::before{transform:translateX(20px)}
-input[type=checkbox]:active::before{transform:scale(1.07);background:#ffffffe8}
-input[type=checkbox]:checked:active::before{transform:translateX(20px) scale(1.07)}
+
 fieldset:disabled .row{opacity:.63;cursor:default}
 .foot{gap:10px;color:var(--muted);font-size:12px;margin:19px 6px 0;font-variant-numeric:tabular-nums}
 .hint{gap:6px}
@@ -126,31 +145,36 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
 #chooser .advice{font-size:13px;color:var(--sub);line-height:1.5;margin:0 3px 12px}
 .option{display:flex;gap:12px;justify-content:flex-start;width:100%;min-height:62px;border-radius:16px;padding:10px 12px;text-align:left;white-space:normal}
 .option+.option{margin-top:3px}
-.option .tile{width:34px;height:34px;border-radius:10px}
+.option .tile{width:34px;height:34px;border-radius:9px}
 .option .tile svg{height:22px;width:22px}
 .option .label b,.option .label small{white-space:normal;overflow-wrap:anywhere}
 .option .label small{font-size:12px;margin-top:3px}
 .option .label b{font-size:15px}
-.option[aria-pressed=true]{background:var(--paper)}
-.option[aria-pressed=true] .label b,.option .check{color:var(--accent)}
-.option .check{width:20px;flex:none;font-size:18px;font-weight:660;text-align:center}
-@media(hover:hover){.option:hover{background:var(--mist)}.picker:hover .value{color:var(--accent)}}
+.option[aria-pressed=true]{background:var(--choice);box-shadow:inset 0 0 0 1px var(--press)}
+.option[aria-pressed=true] .label b{color:var(--accent)}
+.option .check{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1.5px solid var(--switch);border-radius:50%}
+.option[aria-pressed=true] .check{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.option .check svg{width:17px;height:17px}
+.option:active{background:var(--press)}
+@media(hover:hover) and (pointer:fine){.option[aria-pressed=false]:hover:not(:active){background:var(--paper)}}
 #working{display:none;position:fixed;z-index:4;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:30px;font-size:14px;color:var(--ink)}
-[aria-busy=true] #working{display:flex;align-items:center;gap:9px}
+main.wait #working{display:flex;align-items:center;gap:9px}
 [aria-busy=true] :is(.hero,#settings,header){pointer-events:none}
 #working:before{content:"";width:13px;height:13px;border:2px solid var(--switch);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:720px){
  :root{--radius:20px}
  main{padding:8px max(15px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"status status" "notice notice" "settings settings" "foot tools";align-items:center}
- .brand{display:none}
- header{grid-area:tools;margin:8px 0 0}
- .tools{gap:6px}
+ header{display:contents}
+ .brand{grid-area:foot;align-self:center;margin:8px 0 0 3px;font-size:0;gap:0;width:28px}
+ .mark{width:28px;height:28px}
+ .tools{grid-area:tools;margin:8px 0 0}
+ .tools{gap:3px}
  .tools button{font-size:13px;padding:0 10px;gap:5px}
  .tools button,.tools a{box-shadow:none;border:0;background:none;color:var(--accent)}
  .tools a{width:44px}
  .hero{grid-area:status}
- .hero-inner{min-height:clamp(152px,23.5vh,188px);padding:14px 17px}
+ .hero-inner{min-height:clamp(142px,39vw,174px);padding:11px 17px}
  .hero .status{font-size:12px;gap:7px;line-height:17px}
  .hero .status i{width:7px;height:7px;margin-left:2px}
  h1{font-size:clamp(23px,6.9vw,30px);letter-spacing:-.8px;margin:5px 0 3px;max-width:62%}
@@ -161,51 +185,44 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
  .notice{grid-area:notice;margin-top:9px;font-size:13px;padding:10px 12px}
  #settings{grid-area:settings}
  .panels{grid-template-columns:minmax(0,1fr);gap:13px;margin-top:13px}
- .row{min-height:clamp(49px,calc(13vh - 32px),68px);padding:5px 0;gap:12px}
+ .row{min-height:clamp(49px,13.6vw,62px);padding:4px 0;gap:12px}
  .row+.row:before{left:46px}
- .tile{width:34px;height:34px;border-radius:10px}
+ .tile{width:34px;height:34px;border-radius:9px}
  .tile svg{width:22px;height:22px}
  .label b{font-size:15px}
  .label small,.value{font-size:12px;margin-top:2px}
  h2{font-size:14px;font-weight:570;margin:0 6px 7px;color:var(--sub)}
- .foot{grid-area:foot;margin:8px 0 0 5px;display:block;font-size:12px}
- .foot>span:last-child{display:block;font-size:10px;margin:3px 0 0 22px}
- #chooser{margin:auto 0 0;width:100%;max-width:100%;border-radius:26px 26px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+ .foot{grid-area:foot;margin:8px 0 0 39px;display:block;font-size:12px}
+ .foot .hint svg{display:none}
+ .foot>span:last-child{display:block;font-size:10.5px;margin:2px 0 0}
+ #chooser,#guide{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom))}
+ #chooser .dialog-top,#guide .dialog-top{z-index:1;top:-20px;margin:-20px -16px 6px;padding:12px 16px 8px}
+ #chooser .dialog-top h2,#guide .dialog-top h2{font-size:21px;color:var(--ink)}
+ #guide .tip{margin-block:14px}
 }
 @media(max-width:359px){
  .row{gap:8px}.group{padding:0 12px}
  .label small{font-size:11.5px}
  .tools button span{display:none}.tools button{width:44px;padding:0}
 }
-@media(max-width:720px) and (max-height:620px){
- main{padding-top:4px}
- .panels{margin-top:9px;gap:10px}
- .hero-inner{min-height:134px;padding:10px 14px}
- .hero .power{margin-top:7px}
- h1{font-size:22px;margin:3px 0}
- .row{min-height:clamp(45px,8.5vh,51px);padding:4px 0}
- .foot,header{margin-top:4px}
- h2{margin-bottom:5px}
-}
-@media(max-width:720px) and (max-height:543px){
- main{padding-bottom:max(3px,env(safe-area-inset-bottom))}
+@media(max-width:359px){
+ main{padding-top:4px;padding-bottom:max(3px,env(safe-area-inset-bottom))}
  .hero-inner{min-height:117px;padding:7px 13px}
  .hero .power{margin-top:5px}
  h1{font-size:21px;margin:1px 0}
  .hero p{font-size:11px}
  .panels{margin-top:6px;gap:6px}
- h2{font-size:13px;margin-bottom:3px}
+ .panels h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
  .row{min-height:44px;padding:2px 0}
  .label small,.value{font-size:11px;margin-top:1px}
- .foot,header{margin-top:0}
+ .foot,.tools,.brand{margin-top:0}
 }
 @media(min-width:721px) and (max-height:500px){main{padding-inline:max(28px,env(safe-area-inset-right),env(safe-area-inset-left))}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass,.power.stop{background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}dialog::backdrop{background:#1d263bcd}.label small,.value{color:var(--ink)}.wave{opacity:.25}}
 @media(forced-colors:active){input[type=checkbox]{appearance:auto}input[type=checkbox]::before,.wave,.speaker{display:none}button,a,.group,.hero{border:1px solid}.tile{color:CanvasText}}
-.bt{background:linear-gradient(145deg,#54b6ff,#1754e6)}
 #bluetooth-button{width:100%;text-align:left;justify-content:flex-start;border-radius:12px}
-#bluetooth-button .chevron{color:var(--muted);margin-right:3px}
+#bluetooth-button .chevron{color:var(--muted)}
 #bluetooth-button .manage{font-size:14px;color:var(--accent)}
 #bt-summary{font-variant-numeric:tabular-nums}
 #bt-panel{width:min(94%,450px);padding:20px;background:var(--paper)}
@@ -225,20 +242,6 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
  #bt-panel{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(22px,env(safe-area-inset-bottom))}
  #bt-panel .dialog-top{margin-inline:-16px;padding-inline:16px}
 }
-@media(max-width:720px) and (min-height:621px){
- .panels .row{min-height:clamp(46px,calc(11.3vh - 24px),64px);padding-block:4px}
-}
-@media(max-width:720px) and (min-height:544px) and (max-height:620px){
- .panels .row{min-height:clamp(45px,calc(14vh - 36px),50px)}
-}
-@media(max-width:720px) and (min-height:544px) and (max-height:650px){
- .panels .row{padding-block:3px}
- .panels{gap:9px}
-}
-@media(max-width:720px) and (max-height:585px){
- /* Keep both groups and accessible headings on short embedded screens. */
- .panels h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
-}
 @media(max-width:359px){
  #bt-panel{padding-inline:12px}
  #bt-panel .dialog-top{margin-inline:-12px;padding-inline:12px}
@@ -246,6 +249,10 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
 }
 #bt-panel h3{font-size:17px;font-weight:620;line-height:1.5}
 #bt-panel .group{margin:14px 0}
+#bt-checks:empty{min-height:196px}
+#bt-advice{min-height:1.55em}
+#bt-recheck[aria-busy=true]{opacity:.6}
+#bt-recheck[aria-busy=true]::before{content:"";width:12px;height:12px;border:2px solid var(--switch);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
 #bt-panel .bt-line{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:49px;font-size:14px;padding:10px 0}
 .bt-line+.bt-line{border-top:1px solid var(--line)}
 .bt-line b{font-weight:560;flex:none}
@@ -256,6 +263,7 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
 </style>
 </head>
 <body>
+{{template "symbols"}}
 {{define "speaker"}}
     <svg class="wave" viewBox="0 0 888 223" preserveAspectRatio="none" aria-hidden="true">
       <defs>
@@ -319,29 +327,26 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
       <path d="M126 155v4m4-7v10m4-12v14m4-11v8m4-6v4" stroke="#d4e4ff" stroke-width="1.8" opacity=".92"/>
     </svg>
 {{end}}
-{{define "mi"}}<span class="tile mi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.1" width="10.9" height="17.8" rx="2.4"/><path d="M8 18h2m7.2-9.6q3.3 3.6 0 7.2M19.6 6q5.1 6 0 12"/></svg></span>{{end}}
-{{define "air"}}<span class="tile air"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.3 17.8a8.8 8.8 0 1 1 11.4 0m-9-3a5.2 5.2 0 1 1 6.6 0"/><path d="m12 14-4.6 6.8h9.2Z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/></svg></span>{{end}}
-{{define "dl"}}<span class="tile dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M3 11a9 9 0 0 1 9 9m-9-5a5 5 0 0 1 5 5"/><circle cx="3.5" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></svg></span>{{end}}
-{{define "chevron"}}<svg class="chevron" width="15" height="21" viewBox="0 0 16 22" aria-hidden="true"><path d="m5 5 5 6-5 6"/></svg>{{end}}
-{{define "power"}}<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6.3 5.8a9 9 0 1 0 11.4 0"/></svg>{{end}}
+{{define "mi"}}<span class="tile mi"><svg class="glyph" width="24" height="24" aria-hidden="true"><use href="#hp-mi"/></svg></span>{{end}}
+{{define "air"}}<span class="tile air"><svg class="glyph" width="24" height="24" aria-hidden="true"><use href="#hp-air"/></svg></span>{{end}}
+{{define "dl"}}<span class="tile dl"><svg class="glyph" width="24" height="24" aria-hidden="true"><use href="#hp-music_cast"/></svg></span>{{end}}
+{{define "chevron"}}<svg class="glyph chevron" width="20" height="20" aria-hidden="true"><use href="#hp-chevron_right"/></svg>{{end}}
+{{define "power"}}<svg class="glyph" width="20" height="20" aria-hidden="true"><use href="#hp-power_settings_new"/></svg>{{end}}
 {{$running := or .Running .Pending}}
 {{$hasHost := false}}{{range .Inputs}}{{if .Selected}}{{$hasHost = true}}{{end}}{{end}}
 {{$hasOutput := false}}{{range .Outputs}}{{if .Selected}}{{$hasOutput = true}}{{end}}{{end}}
 <main data-mode="{{if .Pending}}pending{{else if .Running}}on{{else}}off{{end}}">
 <header>
   <div class="brand">
-    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="blue" x1="0" x2=".6" y2="1"><stop stop-color="#275797"/><stop offset="1" stop-color="#0e2145"/></linearGradient></defs>
-      <rect width="64" height="64" rx="17" fill="url(#blue)"/><path d="M13 28v8m9-16v24" stroke="#97ceff" stroke-width="5.4"/>
-      <path d="M31 19Q31 14 35 16L53 29Q57 32 53 35L35 48Q31 50 31 45Z" fill="#ff9c57" stroke="none"/>
-    </svg>
+    <span class="mark">{{template "heyplay.svg"}}</span>
     HeyPlay
   </div>
   <div class="tools">
-    <button id="help" class="glass" type="button" aria-label="投送指南" aria-haspopup="dialog" hidden>
-      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><path d="M9.5 9a2.63 2.63 0 1 1 4.3 2c-1.2.9-1.8 1.2-1.8 2.4M12 17h.01" stroke-width="2"/></svg><span>投送指南</span>
+    <button id="help" class="glass" type="button" aria-label="投送指南" aria-haspopup="dialog">
+      <svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-help"/></svg><span>投送指南</span>
     </button>
     <a class="glass round" href="/app/heyplay" title="刷新状态" aria-label="刷新状态">
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 1 1-2.3-5.2L20 8m0-6v6h-6"/></svg>
+      <svg class="glyph" width="22" height="22" aria-hidden="true"><use href="#hp-refresh"/></svg>
     </a>
   </div>
 </header>
@@ -352,17 +357,14 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
     <h1 id="active" aria-live="polite">{{if .Pending}}正在连接{{else if .Running}}{{if .Active}}{{.Active}}{{else}}等待投送{{end}}{{else}}服务已关闭{{end}}</h1>
     <p id="helptext">{{if .Pending}}正在恢复上次的设置{{else if .Running}}{{if .Active}}正在接收音频{{else}}在投送列表中选择 HeyPlay{{end}}{{else}}也可以直接打开下方的单个协议{{end}}</p>
     {{if $running}}
-      <form method="post" action="/app/heyplay/control">
-        <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="rev" value="{{.Revision}}">
-        <button class="power glass stop" name="action" value="stop" type="submit">{{template "power"}}停止服务</button>
-      </form>
+      <button class="power glass stop" name="action" value="stop" type="submit" form="settings" formnovalidate>{{template "power"}}停止服务</button>
     {{else}}
       <button class="power primary" name="action" value="start-all" type="submit" form="settings" {{if or (not .Inputs) (not .Outputs)}}disabled{{end}}>{{template "power"}}开启服务</button>
     {{end}}
   </div>
 </section>
 <div id="notice" class="notice" role="status" {{if and (not .Problem) (not .Failed) .Outputs .Inputs}}hidden{{end}}>
-  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><path d="M12 7v6m0 3h.01" stroke-width="2.4"/></svg>
+  <svg class="glyph" width="20" height="20" aria-hidden="true"><use href="#hp-error"/></svg>
   <span>{{if .Problem}}{{.Problem}}{{else if .Failed}}{{.Message}}{{else if not .Outputs}}没有可用的音频输出，请检查音箱连接与声卡权限{{else if not .Inputs}}没有可用的局域网接口，请检查网络{{end}}</span>
 </div>
 <form id="settings" method="post" autocomplete="off" action="/app/heyplay/control">
@@ -389,7 +391,7 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
         </label>
         {{block "bt-row" .}}
 <button id="bluetooth-button" type="button" class="row" aria-haspopup="dialog" aria-controls="bt-panel">
-  <span class="tile bt"><svg aria-hidden="true"><path d="M6 6l11 11-5 4V3l5 4L6 18"/></svg></span>
+  <span class="tile bt"><svg class="glyph" width="24" height="24" aria-hidden="true"><use href="#hp-bluetooth"/></svg></span>
   <span class="label"><b>蓝牙接收</b><small id="bt-summary">正在检测…</small></span>
   <span class="manage">设备检测</span>{{template "chevron"}}
 </button>
@@ -399,26 +401,26 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
     <section>
       <h2>设备与连接</h2>
       <div class="group">
-        <label class="row picker">
-          <span class="tile sound"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2.5" width="13" height="19" rx="3"/><circle cx="12" cy="14.3" r="3.6"/><path d="M11.9 6.5h.2" stroke-width="2.8"/></svg></span>
+        <div class="row picker">
+          <span class="tile sound"><svg class="glyph" width="24" height="24" aria-hidden="true"><use href="#hp-speaker"/></svg></span>
           <span class="label"><b>音频输出</b><span class="value {{if not $hasOutput}}placeholder{{end}}">{{if $hasOutput}}{{.DeviceName}}{{else if not .Outputs}}无可用音箱{{else}}选择音箱{{end}}</span></span>
           {{template "chevron"}}
           <select id="device" name="device" required aria-label="音频输出" {{if not .Outputs}}disabled{{end}}>
             {{if not $hasOutput}}<option value="" selected disabled>{{if .Outputs}}选择音箱{{else}}无可用音箱{{end}}</option>{{end}}
             {{range .Outputs}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>{{end}}
           </select>
-        </label>
-        <label class="row picker">
-          <span class="tile lan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="3" width="9" height="6" rx="1.6"/><path d="M12 9v4m-7 3v-3h14v3"/><rect x="2" y="16" width="6" height="5" rx="1.3"/><rect x="16" y="16" width="6" height="5" rx="1.3"/></svg></span>
+        </div>
+        <div class="row picker">
+          <span class="tile lan"><svg class="glyph" width="24" height="24" aria-hidden="true"><use href="#hp-lan"/></svg></span>
           <span class="label"><b>网络接口</b><span class="value {{if not $hasHost}}placeholder{{end}}">{{if $hasHost}}{{.HostName}}{{else if not .Inputs}}无可用网卡{{else}}选择局域网{{end}}</span></span>
           {{template "chevron"}}
           <select id="host" name="host" required aria-label="网络接口" {{if not .Inputs}}disabled{{end}}>
             {{if not $hasHost}}<option value="" selected disabled>{{if .Inputs}}选择局域网{{else}}无可用网卡{{end}}</option>{{end}}
             {{range .Inputs}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>{{end}}
           </select>
-        </label>
+        </div>
         <label class="row">
-          <span class="tile resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5V12M6.4 5.5a8.8 8.8 0 1 0 11.2 0" stroke-width="2.4"/></svg></span>
+          <span class="tile resume"><svg class="glyph" width="24" height="24" aria-hidden="true"><use href="#hp-restart_alt"/></svg></span>
           <span class="label"><b>自动恢复</b><small>随应用启动恢复接收</small></span>
           <input type="checkbox" name="auto" value="1" {{if .Auto}}checked{{end}}>
         </label>
@@ -428,8 +430,8 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
   <noscript><button class="primary" type="submit" name="action" value="quick">应用所选协议</button></noscript>
 </form>
 <div class="foot">
-  <span class="hint"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zm13 0q3 3 0 6m3-9q5 6 0 12"/></svg>软件音量上限 30%</span>
-  <span>HeyPlay 0.4.2</span>
+  <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>软件音量上限 30%</span>
+  <span>HeyPlay 0.4.3</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -437,7 +439,7 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
 <dialog id="bt-panel" aria-labelledby="bt-title">
   <div class="dialog-top">
     <h2 id="bt-title">蓝牙接收</h2>
-    <button type="button" class="round" id="bt-close" aria-label="返回主面板"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4"/></svg></button>
+    <button type="button" class="round" id="bt-close" aria-label="返回主面板"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button>
   </div>
   <h3 id="bt-result" role="status">正在检测…</h3>
   <p id="bt-advice"></p>
@@ -446,13 +448,14 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
   <button id="bt-recheck" type="button" class="glass">重新检测</button>
 </dialog>
 {{end}}
+<template id="checkmark"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-check"/></svg></template>
 <dialog id="chooser" aria-labelledby="choice-title">
-  <div class="dialog-top"><h2 id="choice-title">设备与连接</h2><button type="button" class="round" aria-label="取消选择"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4"/></svg></button></div>
+  <div class="dialog-top"><h2 id="choice-title">设备与连接</h2><button type="button" class="round" aria-label="取消选择"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
   <div class="advice" id="advice"></div>
   <div id="options"></div>
 </dialog>
 <dialog id="guide" aria-labelledby="title">
-  <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4"/></svg></button></div>
+  <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
   <p style="border:0;padding:0">将手机或电脑接入 NAS 所在的可信局域网。点击「开启服务」会开启全部协议，也可以直接点开单项。在下列入口中选择 <strong>HeyPlay</strong>。</p>
   <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。本版使用经典 AirPlay。</p></div></div>
   <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在网易云音乐或 QQ 音乐播放页选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
@@ -463,7 +466,8 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
 (function(){
   "use strict";
   const $=q=>document.querySelector(q);
-  const settings=$('#settings'), guide=$('#guide'), mode=$('main').dataset.mode;
+  const settings=$('#settings'), guide=$('#guide');
+  let mode=$('main').dataset.mode;
   const fields=Array.from(settings.querySelectorAll('select, input[type=checkbox]'));
   const protocols=fields.filter(el=>el.type==='checkbox' && el.name!=='auto');
   const initial=new Map(fields.map(el=>[el,el.type==='checkbox'?el.defaultChecked:el.value]));
@@ -471,8 +475,8 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
   let problem=alert.hidden?'':alert.querySelector('span').textContent;
   let dirty=false,stale=false,posting=false,failures=0;
   const dialogs=typeof guide.showModal==='function';
+  if(!dialogs)$('#help').hidden=true;
   if(dialogs){
-    $('#help').hidden=false;
     $('#help').onclick=()=>{guide.showModal();guide.scrollTop=0};
     for(const panel of [guide,chooser]){
       panel.querySelector('.round').onclick=()=>panel.close();
@@ -514,7 +518,8 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
       const detail=audio?[prefix,full.slice(name.length).replace(/[()]/g,'').trim()].filter(Boolean).join(' · '):full;
       label.append(text('b','',audio?name:prefix||full));
       if(detail&&(audio||prefix))label.append(text('small','',detail));
-      const check=text('span','check',item.selected?'✓':'');
+      const check=text('span','check','');
+      if(item.selected)check.append($('#checkmark').content.cloneNode(true));
       check.setAttribute('aria-hidden','true');
       button.append(icon,label,check);
       button.onclick=()=>{
@@ -564,7 +569,10 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
   }
   settings.addEventListener('change',e=>{
     const field=e.target;
-    if(posting||stale){sync();return}
+    if(posting||stale){
+      if(field.type==='checkbox')field.checked=initial.get(field);
+      return;
+    }
     sync();
     if(!dirty)return;
     const protocol=protocols.includes(field);
@@ -583,21 +591,19 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
     submit(protocol?'quick':mode==='on'?'apply':'route');
   });
   sync();
-  for(const form of document.querySelectorAll('form[method=post]')){
-    form.addEventListener('submit',e=>{
-      if(posting||stale){e.preventDefault();return}
-      const btn=e.submitter;
-      if(btn&&btn.value==='start-all'&&missing()){
-        e.preventDefault();
-        if(dialogs&&!missing().disabled)choose(missing());
-        return;
-      }
-      posting=true;
-      if(btn)btn.setAttribute('aria-busy','true');
-      $('main').setAttribute('aria-busy','true');
-    });
-  }
-  // Bluetooth capability checks never submit the settings form or poll with /state.
+  settings.addEventListener('submit',e=>{
+    if(posting||stale){e.preventDefault();return}
+    const btn=e.submitter;
+    if(btn&&btn.value==='start-all'&&missing()){
+      e.preventDefault();
+      if(dialogs&&!missing().disabled)choose(missing());
+      return;
+    }
+    posting=true;
+    if(btn)btn.setAttribute('aria-busy','true');
+    $('main').setAttribute('aria-busy','true');
+  });
+  // Bluetooth capability checks and network updates are omitted from the offline demo.
   const bt=$('#bt-panel'), recheck=$('#bt-recheck'), summary=$('#bt-summary');
   if(dialogs){
     $('#bluetooth-button').onclick=()=>{bt.showModal();bt.scrollTop=0};
@@ -611,43 +617,140 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
   async function checkBluetooth(){
     if(recheck.disabled)return;
     recheck.disabled=true;
+    recheck.setAttribute('aria-busy','true');
     const result=$('#bt-result'),advice=$('#bt-advice'),checks=$('#bt-checks');
-    result.textContent='正在检测…';
-    advice.textContent='';
-    checks.replaceChildren();
+    const rows=document.createDocumentFragment();
     try{
-      const r=await fetch('/app/heyplay/bluetooth',{cache:'no-store',credentials:'same-origin'});
-      if(!r.ok)throw Error('offline');
-      const report=await r.json();
+      const report=await load('/app/heyplay/bluetooth');
       for(const item of report.Checks){
         const row=text('div',item.OK?'bt-line ok':'bt-line','');
         row.append(text('b','',item.Label),text('span','',item.Detail));
-        checks.append(row);
+        rows.append(row);
       }
+      checks.replaceChildren(rows);
       result.textContent=summary.textContent=report.Summary;
       advice.textContent=report.Advice;
     }catch(e){
+      checks.replaceChildren();
       result.textContent=summary.textContent='检测未完成';
       advice.textContent='请检查与飞牛的连接后重试。';
-    }finally{recheck.disabled=false}
+    }finally{recheck.disabled=false;recheck.removeAttribute('aria-busy')}
   }
   recheck.onclick=checkBluetooth;
+  // The same gateway POST, revision guard and 303 redirect work without JS.
+  // Only take verified form values and text back into the live page. Keep the
+  // speaker, scroll position, keyboard focus and Bluetooth report in place.
+  const main=$('main'), power=$('.power');
+  const request={cache:'no-store',credentials:'same-origin',mode:'same-origin'};
+  async function load(url,body){
+    const abort=new AbortController();
+    const timer=setTimeout(()=>abort.abort(),body?16000:6500);
+    try{
+      const response=await fetch(url,{...request,signal:abort.signal,method:body?'POST':'GET',body});
+      if(!response.ok)throw Error('offline');
+      const type=response.headers.get('content-type')||'';
+      if(!body&&url!=='/app/heyplay'){
+        if(!type.includes('application/json'))throw Error('state');
+        return await response.json();
+      }
+      if(!type.includes('text/html'))throw Error('panel');
+      return readPanel(await response.text());
+    }finally{clearTimeout(timer)}
+  }
+  function readPanel(html){
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const form=doc.querySelector('#settings');
+    if(!form?.elements.rev?.value||!form.elements.csrf?.value||
+       !doc.querySelector('.power')||!fields.every(f=>form.elements[f.name]))throw Error('panel');
+    return doc;
+  }
+  function reflect(doc){
+    const updated=q=>doc.querySelector(q), form=updated('#settings'), next=updated('.power');
+    mode=main.dataset.mode=updated('main').dataset.mode;
+    settings.elements.rev.value=form.elements.rev.value;
+    settings.elements.csrf.value=form.elements.csrf.value;
+    settings.querySelector('fieldset').disabled=!!form.querySelector('fieldset').disabled;
+    for(const el of fields){
+      const incoming=form.elements[el.name];
+      if(el.type==='checkbox'){
+        el.checked=el.defaultChecked=incoming.checked;
+      }else{
+        const choices=Array.from(incoming.options,o=>{
+          const item=new Option(o.textContent,o.value,o.selected,o.selected);
+          item.disabled=o.disabled;
+          return item;
+        });
+        el.replaceChildren(...choices);
+        el.disabled=incoming.disabled;
+        if(dialogs)el.closest('.picker').querySelector('.choose').disabled=el.disabled;
+      }
+      initial.set(el,el.type==='checkbox'?el.checked:el.value);
+    }
+    power.value=next.value;
+    power.className=next.className;
+    power.disabled=next.disabled;
+    power.formNoValidate=next.formNoValidate;
+    power.lastChild.textContent=next.lastChild.textContent;
+    $('.status').lastChild.textContent=updated('.status').lastChild.textContent;
+    $('.hero').classList.toggle('playing',updated('.hero').classList.contains('playing'));
+    for(const id of ['#active','#helptext']){
+      if($(id).textContent!==updated(id).textContent)$(id).textContent=updated(id).textContent;
+    }
+    problem=updated('#notice').hidden?'':updated('#notice span').textContent;
+    failures=0;
+    sync();
+  }
+  settings.addEventListener('submit',async e=>{
+    if(e.defaultPrevented||!e.submitter||!window.fetch)return;
+    e.preventDefault();
+    const btn=e.submitter, body=new URLSearchParams(new FormData(settings));
+    body.set('action',btn.value);
+    const progress=setTimeout(()=>main.classList.add('wait'),260);
+    const focus=document.activeElement;
+    const restore=window.CSS?.supports('selector(:focus-visible)')&&focus?.matches(':focus-visible');
+    settings.querySelector('fieldset').inert=true;
+    try{
+      reflect(await load(settings.getAttribute('action'),body));
+    }catch(error){
+      // Never repeat a POST with an unknown outcome.
+      try{
+        reflect(await load('/app/heyplay'));
+        setWarning(problem||'操作未确认，已重新读取当前设置，请核对');
+      }catch(unavailable){
+        for(const el of fields){
+          if(el.type==='checkbox')el.checked=initial.get(el);
+          else el.value=initial.get(el);
+        }
+        stale=true;
+        sync();
+        setWarning('无法确认操作结果，请刷新后查看当前设置');
+      }
+    }finally{
+      clearTimeout(progress);
+      main.classList.remove('wait');
+      settings.querySelector('fieldset').inert=false;
+      if(restore&&document.activeElement===document.body)focus.focus({preventScroll:true});
+      btn.removeAttribute('aria-busy');
+      main.removeAttribute('aria-busy');
+      posting=false;
+    }
+  });
   checkBluetooth();
-  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-  // Polling does not reload the form while a user is editing.
+  window.addEventListener('pageshow',e=>{if(e.persisted)status()});
+  // A late poll must not undo a newer choice or interrupt a picker.
   let checking=false;
   async function status(){
     if(document.hidden||posting||stale||checking||location.protocol==='file:')return;
     checking=true;
+    const revision=settings.elements.rev.value;
     try{
-      const r=await fetch('/app/heyplay/state',{cache:'no-store',credentials:'same-origin'});
-      if(!r.ok)throw Error('offline');
-      const s=await r.json();
-      if(posting)return;
-      if(s.revision!==settings.elements.rev.value){
-        if(!dirty){ location.reload();return }
-        stale=true;
-        sync();
+      const s=await load('/app/heyplay/state');
+      if(posting||stale||revision!==settings.elements.rev.value)return;
+      if(s.revision!==revision){
+        if(chooser.open)return;
+        if(dirty){stale=true;sync();return}
+        const doc=await load('/app/heyplay');
+        if(!posting&&!stale&&!dirty&&!chooser.open&&revision===settings.elements.rev.value)reflect(doc);
         return;
       }
       if(mode==='on'){

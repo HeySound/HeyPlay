@@ -47,7 +47,7 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     cp "$root/../../internal/output/port.go" internal/output/
     cp "$root/audio_hook.go.txt" internal/localaudio/heyplay_output.go
     for f in panel audio stack preferences music bluetooth_probe bluetooth_probe_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
-    cp "$root/panel.html" receiver/
+    cp "$root/panel.html" "$root/symbols.html" "$root/../../packaging/receiver/icons/heyplay.svg" receiver/
     for patch in miplay position music; do git apply "$root/$patch.patch"; done
     cp "$root/local_test.go.txt" internal/localaudio/heyplay_test.go
     cp "$root/position_test.go.txt" internal/localaudio/heyplay_position_test.go

@@ -1,12 +1,14 @@
+<p align="center"><img src="packaging/receiver/icons/ICON_256.PNG" width="92" alt="HeyPlay"></p>
+
 # HeyPlay
 
 让接在飞牛 NAS 上的有源音箱也能接收手机投送。这是一个原生 fnOS 应用，可独立开关经典 AirPlay、DLNA 和小米妙播。三种协议共用一个选定的输出，可选主板 3.5 mm、USB 音箱或 USB DAC。
 
-**Intel 调试版 0.4.2 已在飞牛上运行。** 从 0.4.1 升级后，经典 AirPlay、DLNA、小米妙播已自动恢复，原 USB 输出和有线网卡保持不变。蓝牙检测位于三项开关下方，独立于接收服务总开关。手机界面仍保留音箱状态卡片。网易云音乐和 QQ 音乐的手机发现与实际出声仍待验证。当前未启用 AirPlay 2，尚未正式发布。
+**Intel 调试版 0.4.3 已在飞牛上运行。** 从 0.4.2 升级后，经典 AirPlay、DLNA、小米妙播已自动恢复，原 USB 输出和有线网卡保持不变。蓝牙检测位于三项开关下方，独立于接收服务总开关。手机界面仍保留音箱状态卡片。网易云音乐和 QQ 音乐的手机发现与实际出声仍待验证。当前未启用 AirPlay 2，尚未正式发布。
 
 用管理员账号从飞牛桌面或手机 App 打开 **HeyPlay**，选好音箱和与手机同网的网卡。点「开启服务」启动三种局域网协议，或直接打开其中一项。点整行即生效。切换协议或设备可能短暂中断接收，单独修改自动恢复保持会话。手动停止后保持关闭。只在可信局域网使用。
 
-**[桌面与手机操作指南](docs/interface.md)** · [网易云音乐和 QQ 音乐测试](docs/music-apps.md) · [OPPO、vivo 与荣耀](docs/protocols.md#oppo-vivo-与荣耀) · [协议兼容性](docs/protocols.md) · [实机验证记录](docs/development.md#intel-接收器-042)
+**[桌面与手机操作指南](docs/interface.md)** · [网易云音乐和 QQ 音乐测试](docs/music-apps.md) · [OPPO、vivo 与荣耀](docs/protocols.md#oppo-vivo-与荣耀) · [协议兼容性](docs/protocols.md) · [面板图标](docs/icons.md) · [实机验证记录](docs/development.md#intel-接收器-043)
 
 **接收实验** · [蓝牙音箱与配对流程](docs/bluetooth.md) · [华为 HiPlay 源码调查](docs/hiplay.md) · [本地验证方法](lab/README.md#外部接收端与蓝牙实验)。当前安装包可检查蓝牙硬件和服务，尚不支持蓝牙配对、A2DP 播放或 HiPlay。
 

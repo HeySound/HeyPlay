@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-DEFAULT = ROOT / "dist/heyplay-0.4.2-x86-debug.fpk"
+DEFAULT = ROOT / "dist/heyplay-0.4.3-x86-debug.fpk"
 HOOKS = {"cmd/main"} | {
     f"cmd/{action}_{phase}"
     for action in ("config", "install", "uninstall", "upgrade")
@@ -18,7 +18,7 @@ HOOKS = {"cmd/main"} | {
 CONFIG = {"config/resource", "config/privilege"}
 OUTER = HOOKS | CONFIG | {"ICON.PNG", "ICON_256.PNG", "manifest", "app.tgz"}
 APP = CONFIG | {"ui/config", "ui/images/icon_64.png", "ui/images/icon_256.png",
-                "COPYING", "LICENSE.ios27", "heyplay"}
+                "COPYING", "LICENSE.ios27", "LICENSE.material", "heyplay"}
 SENSITIVE = re.compile(
     r"(?:^|[./_-])(?:secret[s]?|credentials?|cookies?|passwords?|tokens?|"
     r"id_rsa|id_ed25519|known_hosts|identity|config\.env)(?:$|[./_-])"
@@ -112,7 +112,7 @@ def verify(path):
         check(manifest == expected, "changed manifest")
         check((manifest["appname"], manifest["version"], manifest["platform"],
                manifest["display_name"], manifest["desktop_applaunchname"]) ==
-              ("heyplay", "0.4.2", "x86", "HeyPlay", "heyplay.main"), "manifest")
+              ("heyplay", "0.4.3", "x86", "HeyPlay", "heyplay.main"), "manifest")
         check("service_port" not in manifest, "management service port not permitted")
         config(outer)
         with tarfile.open(fileobj=io.BytesIO(read(outer, "app.tgz")), mode="r:gz") as app:
@@ -129,6 +129,7 @@ def verify(path):
             check(ui["gatewayPrefix"] == ui["url"] == "/app/heyplay"
                   and ui["gatewaySocket"] == "heyplay.sock" and ui["allUsers"] is False
                   and ui["type"] == "iframe" and not ui.get("port"), "gateway")
+            check(read(app, "LICENSE.material") == (HERE / "LICENSE.material").read_bytes(), "symbol license")
             check(read(app, "LICENSE.ios27") == (HERE / "LICENSE.ios27").read_bytes(), "UI license")
             mobile = ui["feature"]["app"]
             check(mobile["navigationStyle"] == "default" and mobile["statusBarStyle"] == "default"

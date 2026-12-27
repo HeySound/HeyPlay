@@ -31,7 +31,7 @@ fi
 cp "$binary" "$pkg/app/heyplay"
 chmod 755 "$pkg/app/heyplay"
 cp -R "$runtime" "$pkg/app/runtime"
-cp "$here/LICENSE.ios27" "$pkg/app/LICENSE.ios27"
+cp "$here"/LICENSE.{ios27,material} "$pkg/app/"
 cp "$root/lab/miair/COPYING" "$pkg/app/COPYING"
 validator="${FNOS_VALIDATOR:-$HOME/.codex/skills/fnos-developer/scripts/validate_fnos_project.py}"
 if [[ -f "$validator" ]]; then python3 "$validator" "$pkg"; fi
@@ -39,6 +39,6 @@ if [[ -f "$validator" ]]; then python3 "$validator" "$pkg"; fi
 files=("$pkg"/*.fpk)
 [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
 python3 "$here/verify.py" "${files[0]}"
-out="$root/dist/heyplay-0.4.2-x86-debug.fpk"
+out="$root/dist/heyplay-0.4.3-x86-debug.fpk"
 mv "${files[0]}" "$out"
 shasum -a 256 "$out"

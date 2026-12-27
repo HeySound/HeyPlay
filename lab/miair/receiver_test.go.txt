@@ -347,6 +347,9 @@ func TestPanelSettingsAndState(t *testing.T) {
 		if !strings.Contains(page, "蓝牙接收") || !strings.Contains(page, "重新检测") || strings.Contains(page, "模拟手机请求") || strings.Contains(page, "确认配对") || !strings.Contains(page, "</html>") {
 			t.Fatal("invalid hardware-check panel")
 		}
+		if !strings.Contains(page, `id="hp-outer"`) || !strings.Contains(page, `id="hp-inner"`) || strings.Contains(page, "ZgotmplZ") {
+			t.Fatal("embedded wireless icon missing or invalid")
+		}
 		csp := w.Header().Get("Content-Security-Policy")
 		_, rest, _ := strings.Cut(csp, "script-src 'nonce-")
 		nonce, _, _ := strings.Cut(rest, "'")

@@ -37,8 +37,7 @@ func main() {
 	panel = replace(panel, "<title>HeyPlay</title>", `<title>HeyPlay · 完整面板预览</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-preview'; base-uri 'none'; form-action 'none'">`)
 	panel = replace(panel, "</head>", `{{template "bt-style"}}</head>`)
-	panel = replace(panel, "HeyPlay 0.4.2", "HeyPlay · 离线预览")
-	panel = replace(panel, "const settings=$('#settings')", "let settings=$('#settings')")
+	panel = replace(panel, "HeyPlay 0.4.3", "HeyPlay · 离线预览")
 	panel = replace(panel, `href="/app/heyplay"`, `href="#"`)
 	panel = strings.ReplaceAll(panel, `action="/app/heyplay/control"`, `action="#"`)
 	panel += `{{template "local-form"}}
@@ -47,6 +46,7 @@ func main() {
 {{template "bt-demo"}}
 </body></html>`
 	t := template.Must(template.New("panel").Parse(panel))
+	template.Must(t.ParseFiles("lab/miair/symbols.html", "packaging/receiver/icons/heyplay.svg"))
 	template.Must(t.Parse(read("lab/bluetooth/pairing.html")))
 	type choice struct {
 		ID, Name string
@@ -75,7 +75,7 @@ func main() {
 			panic("invalid offline preview: " + forbidden)
 		}
 	}
-	out.WriteString("\n<!--\n" + read("packaging/receiver/LICENSE.ios27") + "\n-->\n")
+	out.WriteString("\n<!--\n" + read("packaging/receiver/LICENSE.ios27") + "\n" + read("packaging/receiver/LICENSE.material") + "\n-->\n")
 	if _, err := out.WriteTo(os.Stdout); err != nil {
 		panic(err)
 	}

@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,9 +23,10 @@ import (
 
 const prefix = "/app/heyplay"
 
-//go:embed panel.html
-var htmlText string
-var htmlPage = template.Must(template.New("panel").Parse(htmlText))
+//go:embed panel.html symbols.html heyplay.svg
+var panelAssets embed.FS
+
+var htmlPage = template.Must(template.ParseFS(panelAssets, "panel.html", "symbols.html", "heyplay.svg"))
 
 type choice struct {
 	ID, Name string

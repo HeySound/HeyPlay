@@ -216,7 +216,7 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.m = m
 	}
 	var out bytes.Buffer
-	t, err := template.ParseFiles(page)
+	t, err := template.ParseFiles(page, "lab/miair/symbols.html", "packaging/receiver/icons/heyplay.svg")
 	if err == nil {
 		m := p.m
 		m.DeviceName, m.HostName = selectedName(m.Outputs), selectedName(m.Inputs)
