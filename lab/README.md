@@ -78,7 +78,7 @@ python3 packaging/receiver/verify.py dist/heyplay-1.1.0-x86-debug.fpk
 - [多路测试](miair/multistack_test.go.txt)让 AirPlay 回环、合成 FLAC 的 DLNA 播放和妙播 PCM 回调同时写入三个虚拟端点，检查每一路均到达后再放行。另有[旧版设置迁移、分配与恢复](miair/routing_test.go.txt)和[并发静音检查](miair/groupcheck_test.go.txt)，测试不需要真实声卡。
 - [接收器测试](miair/receiver_test.go.txt)用竞态检测重复三轮，覆盖管理授权、表单校验、启停与端口释放、端口冲突下其他协议继续工作、模拟音量和会话交接。另测上游发现报文和[妙播解码](miair/mi_bridge_test.go.txt)，后者把合成脉冲编码成 AAC 后从解码器标准输入送入，检查非零 PCM、失去写入权后及时释放。没有模拟完整手机连接。
 - `-mode check-all` 仅回环，禁用组播和声卡，检查三种监听能同时启动，以及经典 AirPlay 与 DLNA 的控制响应。部署状态见[实机记录](../docs/development.md#heyplay-101)。不会在安装时自动执行测试。
-- 本地未签名调试包仅用于内部验证。[1.0.1 发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.1)提供对应源码、许可、构建脚本和预编译工程。要复现发行运行时的所有许可文件，需按同版音频库源码包的说明恢复运行时。正式签名时需先设置有效证书，使用 `HEYPLAY_BUILD=signed`，签名失败将停止。
+- 本地未签名调试包仅用于内部验证。[1.0.1 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1)提供对应源码、许可、构建脚本和预编译工程。要复现发行运行时的所有许可文件，需按同版音频库源码包的说明恢复运行时。正式签名时需先设置有效证书，使用 `HEYPLAY_BUILD=signed`，签名失败将停止。
 
 ## FusionPlay 1.7.18
 

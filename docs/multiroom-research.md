@@ -1,6 +1,6 @@
 # HeyPlay 多设备投送与同步播放调研
 
-2026-12-27 · 基于 [HeyPlay v1.0.0](https://github.com/HeySound/HeyPlay-Releases/tree/v1.0.0) 和下列开源实现。本文是工程评估与实验建议，未在飞牛实测双路出声或同步精度。
+2026-12-27 · 基于 [HeyPlay v1.0.0](https://github.com/HeySound/HeyPlay/tree/v1.0.0) 和下列开源实现。本文是工程评估与实验建议，未在飞牛实测双路出声或同步精度。
 
 **建议本次修订版先处理单路无声、输出选择和设备发现。下一轮先验证 USB 与 3.5 mm 独立播放，再试同曲同步。** 如果目标是让一台手机在客厅和书房播放同一首歌，手机只需投给 HeyPlay 一次。由 NAS 解码一次并分发带时间戳的音频，避免两台手机各自播放时引入无法观测的起点差、暂停和换曲。
 
@@ -19,11 +19,11 @@
 
 ## 现有代码的限制
 
-[启动逻辑](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/receiver/stack.go#L142-L170)为一个输出创建一个 `audioBus`，三种接收协议共用它。[Port](../internal/output/port.go) 在第一块完整 PCM 写入后切换所有者。分房间应以持久房间 ID 绑定物理端点，禁止两个房间占用同一硬件别名。多个房间共用一个发现服务时，各房间要分别发布、更新和撤销。
+[启动逻辑](https://github.com/HeySound/HeyPlay/blob/v1.0.0/receiver/stack.go#L142-L170)为一个输出创建一个 `audioBus`，三种接收协议共用它。[Port](../internal/output/port.go) 在第一块完整 PCM 写入后切换所有者。分房间应以持久房间 ID 绑定物理端点，禁止两个房间占用同一硬件别名。多个房间共用一个发现服务时，各房间要分别发布、更新和撤销。
 
-- 同一 [AirPlay 实例](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/internal/airplay/server.go#L344-L356)忙时对第二个 SETUP 返回 503。[DLNA SetURI](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/internal/dlna/renderer.go#L129-L149)会覆盖当前播放状态。小米妙播除 TCP 控制口外还[绑定固定 UDP 55982](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/internal/miplay/lyra.go#L71-L85)，同一 IP 上单改 TCP 端口不够。
-- 当前[写入路径](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/internal/localaudio/sink.go#L163-L185)通过管道喂给 FFmpeg 或 aplay。写入完成只能说明下游接受了字节，不能测出喇叭何时发声。需要能回报硬件队列深度和时间戳的输出后端，或接入具备这类能力的现有引擎。
-- [已有固定延迟缓冲](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/internal/localaudio/sink.go#L284-L350)在当前单路入口未启用。按代码做帧数推演，44.1 kHz、每块 441 帧、目标 15 ms 即 661 帧，首块输出 441 帧静音，第二块只输出 221 帧音频，缺 220 帧前导静音。`Flush` 关闭下游前也没有写出保留的尾帧。复用前需加跨块边界测试，正常结束应排空尾音，切歌和取消则丢弃旧帧。
+- 同一 [AirPlay 实例](https://github.com/HeySound/HeyPlay/blob/v1.0.0/internal/airplay/server.go#L344-L356)忙时对第二个 SETUP 返回 503。[DLNA SetURI](https://github.com/HeySound/HeyPlay/blob/v1.0.0/internal/dlna/renderer.go#L129-L149)会覆盖当前播放状态。小米妙播除 TCP 控制口外还[绑定固定 UDP 55982](https://github.com/HeySound/HeyPlay/blob/v1.0.0/internal/miplay/lyra.go#L71-L85)，同一 IP 上单改 TCP 端口不够。
+- 当前[写入路径](https://github.com/HeySound/HeyPlay/blob/v1.0.0/internal/localaudio/sink.go#L163-L185)通过管道喂给 FFmpeg 或 aplay。写入完成只能说明下游接受了字节，不能测出喇叭何时发声。需要能回报硬件队列深度和时间戳的输出后端，或接入具备这类能力的现有引擎。
+- [已有固定延迟缓冲](https://github.com/HeySound/HeyPlay/blob/v1.0.0/internal/localaudio/sink.go#L284-L350)在当前单路入口未启用。按代码做帧数推演，44.1 kHz、每块 441 帧、目标 15 ms 即 661 帧，首块输出 441 帧静音，第二块只输出 221 帧音频，缺 220 帧前导静音。`Flush` 关闭下游前也没有写出保留的尾帧。复用前需加跨块边界测试，正常结束应排空尾音，切歌和取消则丢弃旧帧。
 
 ## 可直接借鉴的实现
 

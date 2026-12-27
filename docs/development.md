@@ -136,7 +136,7 @@ fnpack cert status
 
 ## HeyPlay 1.0.0
 
-[1.0.0 社区版](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)提供应用源码、[本地打包工程](local-build.md)、运行库源码与校验表，不分发调试包。
+[1.0.0 源码快照](https://github.com/HeySound/HeyPlay/tree/v1.0.0)保留用于复现历史版本。当前发行包见[下载页](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1)。
 
 - 修复 DLNA 监听绑定失败后回环代理残留，限制慢请求，核对解码器退出结果，异常退出不再触发正常切歌。限制媒体协议并拒绝从 NAS 本机地址取流，包括本机的局域网地址。此限制也适用于本机媒体库 URL。
 - 损坏或超限的配置停止恢复。首次主动点开启后选完设备自动执行原动作，取消选择不会启动。DLNA 标识、面板和 manifest 使用同一版本。

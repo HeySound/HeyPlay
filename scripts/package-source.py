@@ -227,7 +227,7 @@ go run -mod=vendor ./receiver -mode check-all
   internal/output、internal/flvaudio，并修改媒体输出、流转接、进度处理和协议集成。
 * [Go 依赖与许可]({NOTICE})、[图形许可](packaging/receiver/LICENSE.material)、
   [界面样式许可](packaging/receiver/LICENSE.ios27)。各依赖版本见 vendor/modules.txt。
-* FFmpeg 和 ALSA 独立运行库的源码见[同版发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v{version})。FPK 打包需安装 fnpack，
+* FFmpeg 和 ALSA 独立运行库的源码见[同版发布页](https://github.com/HeySound/HeyPlay/releases/tag/v{version})。FPK 打包需安装 fnpack，
   准备与本版匹配的 x86 运行库目录，再运行
   `bash packaging/receiver/build.sh ./{BINARY} /path/to/runtime`。
 """
