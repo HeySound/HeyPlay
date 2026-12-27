@@ -1,0 +1,50 @@
+diff --git a/internal/localaudio/controller.go b/internal/localaudio/controller.go
+--- a/internal/localaudio/controller.go
++++ b/internal/localaudio/controller.go
+@@ -7,6 +7,7 @@
+ 	"fmt"
+ 	"io"
+ 	"log"
++	"math"
+ 	"os/exec"
+ 	"strings"
+ 	"sync"
+@@ -182,6 +183,15 @@
+ // FFmpeg into stereo 44.1kHz PCM and routing through PCMSink (DSP + Volume + Delay)
+ // to the local ALSA soundcard.
+ func (c *Controller) Play(ctx context.Context, sp config.Speaker, targetURL string) error {
++	return c.PlayFrom(ctx, sp, targetURL, 0)
++}
++
++// PlayFrom starts local decoding at a media position in seconds. Reject invalid
++// positions before preparing a candidate so they cannot cancel a pending Play.
++func (c *Controller) PlayFrom(ctx context.Context, sp config.Speaker, targetURL string, seconds float64) error {
++	if !(seconds >= 0 && seconds < time.Duration(math.MaxInt64).Seconds()) {
++		return errors.New("无效的音频播放位置")
++	}
+ 	if strings.TrimSpace(sp.AudioDevice) == "" {
+ 		return errors.New("未配置本机声卡设备")
+ 	}
+@@ -254,6 +264,13 @@
+ 	decArgs := []string{
+ 		"-hide_banner", "-loglevel", "error", "-nostdin",
+ 		"-protocol_whitelist", "http,https,tcp,tls,crypto,file,pipe",
+ 		"-i", targetURL,
++	}
++	if seconds > 0 {
++		// Some mobile streams lack an index. Input-side seeking can silently
++		// return zero samples. Decode and discard up to the requested time.
++		decArgs = append(decArgs, "-ss", fmt.Sprintf("%.6f", seconds))
++	}
++	decArgs = append(decArgs,
+ 		"-vn",
+ 		"-ar", "44100",
+@@ -261,7 +278,7 @@
+ 		"-c:a", "pcm_s16le",
+ 		"-f", "s16le",
+ 		"pipe:1",
+-	}
++	)
+ 	decCmd := exec.CommandContext(playCtx, ffmpeg, decArgs...)
+ 	decCmd.Stderr = alsaLog{device: sp.AudioDevice + ":decode"}
+ 	decOut, err := decCmd.StdoutPipe()

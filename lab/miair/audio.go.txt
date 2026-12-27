@@ -23,6 +23,7 @@ type audioBus struct {
 	idle       *time.Timer
 	generation uint64
 	lastError  bool
+	naturalEnd bool
 	open       func(context.Context) (*localaudio.PCMSink, error)
 }
 type stream struct {
@@ -41,6 +42,20 @@ func (b *audioBus) begin(ctx context.Context, name string) *stream {
 	s := &stream{bus: b, name: name}
 	s.input = b.port.Begin(context.WithValue(ctx, sessionKey{}, s))
 	return s
+}
+func (s *stream) Done() <-chan struct{} { return s.input.Done() }
+func (s *stream) MarkEOF() {
+	b := s.bus
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.source == s && !b.lastError {
+		b.naturalEnd = true
+	}
+}
+func (b *audioBus) endedNormally() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.naturalEnd && !b.lastError
 }
 func (s *stream) Write(buf []byte) (int, error) { return s.input.Write(buf) }
 func (s *stream) Close() error                  { return s.input.Close() }
@@ -95,6 +110,7 @@ func (b *audioBus) write(ctx context.Context, buf []byte) (int, error) {
 		}
 		return 0, err
 	}
+	b.naturalEnd = false
 	b.source = ctx.Value(sessionKey{}).(*stream)
 	b.lastError = false
 	b.idle = time.AfterFunc(2*time.Second, func() {

@@ -1,0 +1,120 @@
+--- a/internal/dlna/http.go
++++ b/internal/dlna/http.go
+@@ -23,5 +23,5 @@
+ var descriptions embed.FS
+
+-const protocols = "http-get:*:audio/mpeg:*,http-get:*:audio/mp4:*,http-get:*:audio/aac:*,http-get:*:audio/flac:*,http-get:*:audio/x-flac:*,http-get:*:audio/wav:*,http-get:*:audio/x-wav:*,http-get:*:audio/x-m4a:*,http-get:*:audio/*:*"
++const protocols = "http-get:*:audio/mpeg:*,http-get:*:audio/mp4:*,http-get:*:audio/aac:*,http-get:*:audio/flac:*,http-get:*:audio/x-flac:*,http-get:*:audio/wav:*,http-get:*:audio/x-wav:*,http-get:*:audio/x-m4a:*,http-get:*:audio/mp3:*,http-get:*:audio/ogg:*,http-get:*:audio/x-aac:*,http-get:*:audio/x-flv:*,http-get:*:audio/*:*"
+
+ func esc(s string) string {
+@@ -34,5 +34,5 @@
+ 	s := r.Snapshot()
+ 	id := s.UDN
+-	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>MiAir Plus</manufacturer><manufacturerURL>https://github.com/BearHero520/miair-plus</manufacturerURL><modelDescription>Xiaomi Audio Bridge</modelDescription><modelName>MiAir Plus</modelName><modelNumber>2.0</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><qq:X_QPlay_SoftwareCapability xmlns:qq="http://www.tencent.com">QPlay:2</qq:X_QPlay_SoftwareCapability><serviceList>`
++	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>HeySound</manufacturer><manufacturerURL>https://github.com/HeySound</manufacturerURL><modelDescription>HeyPlay Audio Receiver</modelDescription><modelName>HeyPlay</modelName><modelNumber>0.3.1</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><serviceList>`
+ 	for _, service := range []string{"AVTransport", "RenderingControl", "ConnectionManager"} {
+ 		prefix := "/dlna/" + id + "/" + service
+@@ -87,5 +87,5 @@
+ 		return
+ 	}
+-	w.Header().Set("Server", "Linux/3 UPnP/1.0 MiAirPlus/2.0")
++	w.Header().Set("Server", "Linux/3 UPnP/1.0 HeyPlay/0.3.1")
+ 	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
+ 	if req.Method == "GET" && parts[2] == "description.xml" {
+--- a/internal/dlna/ssdp.go
++++ b/internal/dlna/ssdp.go
+@@ -88,5 +88,5 @@
+ 	for id, location := range d.targets {
+ 		for _, t := range types(id) {
+-			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 MiAirPlus/2.0\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
++			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/0.3.1\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
+ 		}
+ 	}
+@@ -170,8 +170,8 @@
+ 			for id, location := range d.targets {
+ 				for _, kind := range types(id) {
+-					if st != "ssdp:all" && st != kind {
++					if !strings.EqualFold(st, "ssdp:all") && !strings.EqualFold(st, kind) {
+ 						continue
+ 					}
+-					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 MiAirPlus/2.0\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
++					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/0.3.1\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
+ 					_, _ = d.conn.WriteToUDP([]byte(p), addr)
+ 				}
+--- a/internal/dlna/renderer.go
++++ b/internal/dlna/renderer.go
+@@ -389,8 +389,17 @@
+ 	generation := r.generation
+ 	r.mu.Unlock()
+-	if uri == "" || r.Transcode == nil || seconds > duration && duration > 0 {
++	local, direct := r.controller.(interface {
++		PlayFrom(context.Context, config.Speaker, string, float64) error
++	})
++	if uri == "" || (!direct && r.Transcode == nil) || seconds > duration && duration > 0 {
+ 		return errors.New("当前音频不支持此进度")
+ 	}
+-	target, err := r.Transcode(uri, seconds)
++	var target string
++	var err error
++	if direct {
++		target, err = r.proxy.URL(uri)
++	} else {
++		target, err = r.Transcode(uri, seconds)
++	}
+ 	if err != nil {
+ 		return err
+@@ -398,5 +407,11 @@
+ 	r.fanOutPeers(ctx, func(pctx context.Context, peer *Renderer) { _ = peer.SeekAsPeer(pctx, target, seconds, paused) })
+ 	return r.commandAt(ctx, generation, func(ctx context.Context, s config.Speaker) error {
+-		if err := r.controller.Play(ctx, s, target); err != nil {
++		var playErr error
++		if direct {
++			playErr = local.PlayFrom(ctx, s, target, seconds)
++		} else {
++			playErr = r.controller.Play(ctx, s, target)
++		}
++		if err := playErr; err != nil {
+ 			return err
+ 		}
+--- a/internal/localaudio/controller.go
++++ b/internal/localaudio/controller.go
+@@ -253,4 +253,14 @@
+ 			return err
+ 		}
++		// A paused decoder can lose ownership without another write.
++		if stream, ok := w.(interface{ Done() <-chan struct{} }); ok {
++			go func() {
++				select {
++				case <-stream.Done():
++					cancel()
++				case <-playCtx.Done():
++				}
++			}()
++		}
+ 		opt.CustomWriter = w
+ 	}
+@@ -378,4 +388,7 @@
+ 				}
+ 				if rerr == io.EOF {
++					if input, ok := opt.CustomWriter.(interface{ MarkEOF() }); ok && playCtx.Err() == nil {
++						input.MarkEOF()
++					}
+ 					_ = sink.Flush()
+ 				}
+--- a/internal/media/proxy.go
++++ b/internal/media/proxy.go
+@@ -144,5 +144,5 @@
+ 	for attempt := 0; attempt < 2; attempt++ {
+ 		req, _ := http.NewRequestWithContext(ctx, method, e.URL, nil)
+-		req.Header.Set("User-Agent", "MiAirPlus/2.0")
++		req.Header.Set("User-Agent", "HeyPlay/0.3.1")
+ 		for _, k := range []string{"Range", "If-Range"} {
+ 			if v := r.Header.Get(k); v != "" {
+@@ -213,4 +213,7 @@
+ 	w.Header().Set("transferMode.dlna.org", "Streaming")
+ 	w.Header().Set("contentFeatures.dlna.org", "DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000")
++	if resp.Header.Get("Accept-Ranges") == "none" {
++		w.Header().Set("contentFeatures.dlna.org", "DLNA.ORG_OP=00;DLNA.ORG_CI=1")
++	}
+ 	w.WriteHeader(resp.StatusCode)
+ 	if r.Method == "HEAD" {

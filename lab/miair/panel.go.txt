@@ -30,9 +30,9 @@ type choice struct {
 	Selected bool
 }
 type model struct {
-	Running, Pending, MiPlay, AirPlay, DLNA bool
-	Message, Active, CSRF                   string
-	Inputs, Outputs                         []choice
+	Running, Pending, MiPlay, AirPlay, DLNA, Auto bool
+	Message, Active, CSRF                         string
+	Inputs, Outputs                               []choice
 }
 type panel struct {
 	mu            sync.Mutex
@@ -40,6 +40,8 @@ type panel struct {
 	cfg           setup
 	csrf, message string
 	stack         *stack
+	saved         preferences
+	pending       bool
 	inputs        func(setup) ([]choice, []choice)
 	start         func(context.Context, setup) (*stack, error)
 }
@@ -119,18 +121,29 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f := r.PostForm.Get
 		switch f("action") {
 		case "stop":
+			p.pending = false
+			p.saved.Enabled = false
+			p.message = "接收服务已关闭，重启应用也会保持关闭"
+			if p.saved.Device != "" {
+				if err := persist(p.settingsFile(), p.saved); err != nil {
+					if e := os.Remove(p.settingsFile()); e != nil && !errors.Is(e, os.ErrNotExist) {
+						p.message = "本次已停止，无法保存关闭状态，请留意重启时可能恢复"
+					}
+				}
+			}
 			if p.stack != nil {
 				p.stack.close()
 				p.stack = nil
 			}
-			p.message = "接收服务已关闭"
+
 		case "start":
-			if p.stack != nil {
+			if p.stack != nil || p.pending {
 				http.Error(w, "请先停止当前接收器", 409)
 				return
 			}
 			cfg := p.cfg
 			cfg.host, cfg.device = f("host"), f("device")
+			cfg.auto = f("auto") == "1"
 			cfg.mi, cfg.air, cfg.dl = f("miplay") == "1", f("airplay") == "1", f("dlna") == "1"
 			h, d := p.inputs(cfg)
 			if !selected(h, cfg.host) || !selected(d, cfg.device) {
@@ -149,6 +162,15 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			p.stack = s
 			p.message = s.message
+			p.saved = preferenceFor(cfg, h, d)
+			if cfg.auto && !p.saved.matches(h, d) {
+				p.saved.Automatic = false
+				p.cfg.auto = false
+				p.message += "。此输出缺少稳定标识，仅本次启用"
+			}
+			if err := persist(p.settingsFile(), p.saved); err != nil {
+				p.message += "。设置写入失败，重启前请检查私有目录"
+			}
 		default:
 			http.Error(w, "invalid action", 400)
 			return
@@ -165,14 +187,21 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.mu.Lock()
-	cfg, s, message := p.cfg, p.stack, p.message
+	cfg, s, message, pending := p.cfg, p.stack, p.message, p.pending
 	p.mu.Unlock()
-	m := model{MiPlay: cfg.mi, AirPlay: cfg.air, DLNA: cfg.dl, CSRF: p.csrf, Message: message, Running: s != nil}
+	m := model{Auto: cfg.auto, Pending: pending, MiPlay: cfg.mi, AirPlay: cfg.air, DLNA: cfg.dl, CSRF: p.csrf, Message: message, Running: s != nil}
 	if s != nil {
 		m.Active = s.bus.active()
 		m.MiPlay = s.mi != nil && s.mi.Alive()
 		m.AirPlay = s.ap != nil
 		m.DLNA = s.web != ""
+		if s.renderer != nil && s.renderer.Snapshot().Error != "" {
+			hint := s.music.status()
+			if hint == "" {
+				hint = "DLNA 请求失败，请检查曲目格式和播放操作，或换一首重试"
+			}
+			m.Message = hint
+		}
 		if s.mi != nil && !m.MiPlay {
 			m.Message = "小米妙播已中断，请停止后重新启动"
 		}
@@ -229,9 +258,13 @@ func servePanel(ctx context.Context, status bool) error {
 	defer ln.Close()
 	root := filepath.Join(dest, "runtime")
 	p := &panel{parent: ctx, csrf: rand.Text(), inputs: enumerate, start: startStack, cfg: setup{
-		data: data, runtime: root, ffmpeg: filepath.Join(root, "bin", "ffmpeg"), mi: true, air: true, dl: true,
+		data: data, runtime: root, ffmpeg: filepath.Join(root, "bin", "ffmpeg"), mi: true, air: true, dl: true, auto: true,
 	}}
+	p.load()
 	defer p.stop()
+	if p.pending {
+		go p.restore(ctx)
+	}
 	srv := &http.Server{Handler: p, ReadTimeout: 6 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 32768}
 	done := make(chan struct{})
 	go func() {

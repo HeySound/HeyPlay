@@ -36,15 +36,21 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
   cp -R "${core[@]}" slim/internal/
   cd slim
   if [[ "$mode" == receiver-x86 ]]; then
-    mkdir receiver internal/output
+    mkdir receiver internal/output internal/flvaudio
+    cp "$root/../../internal/flvaudio/extract.go" internal/flvaudio/
+    cp "$root/dlna_hook.go.txt" internal/dlna/heyplay_local.go
     cp -R "$work/internal/miplay" internal/
     cp "$root/../../internal/output/port.go" internal/output/
     cp "$root/audio_hook.go.txt" internal/localaudio/heyplay_output.go
-    for f in panel audio stack; do cp "$root/$f.go.txt" "receiver/$f.go"; done
+    for f in panel audio stack preferences music; do cp "$root/$f.go.txt" "receiver/$f.go"; done
     cp "$root/panel.html" receiver/
-    git apply "$root/miplay.patch"
+    for patch in miplay position music; do git apply "$root/$patch.patch"; done
+    cp "$root/local_test.go.txt" internal/localaudio/heyplay_test.go
+    cp "$root/position_test.go.txt" internal/localaudio/heyplay_position_test.go
+    go test -race -count=1 -timeout 40s -run '^TestHeyPlayPlayFrom' ./internal/localaudio
     cp "$root/receiver.go.txt" receiver/main.go
     cp "$root/receiver_test.go.txt" receiver/main_test.go
+    cp "$root/music_test.go.txt" receiver/music_test.go
     go vet ./receiver
     go test -race -count=3 -timeout 60s ./receiver
     cp "$root/mi_bridge_test.go.txt" internal/miplay/heyplay_test.go

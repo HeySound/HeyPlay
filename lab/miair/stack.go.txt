@@ -23,20 +23,22 @@ import (
 
 type setup struct {
 	host, device, ffmpeg, runtime, data string
-	mi, air, dl                         bool
+	mi, air, dl, auto                   bool
 	// Only tests can set quiet. Never fall back to a LAN listener in this mode.
 	quiet  bool
 	miPort int
 }
 type stack struct {
-	cancel  context.CancelFunc
-	bus     *audioBus
-	mi      *miplay.Receiver
-	ap      *airplay.Server
-	web     string
-	dlnaID  string
-	message string
-	stop    []func()
+	cancel   context.CancelFunc
+	bus      *audioBus
+	mi       *miplay.Receiver
+	ap       *airplay.Server
+	web      string
+	dlnaID   string
+	music    *musicTransport
+	renderer *dlna.Renderer
+	message  string
+	stop     []func()
 }
 
 func (s *stack) close() {
@@ -57,6 +59,8 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 		return err
 	}
 	proxy := media.NewProxy("http://"+proxyLn.Addr().String(), rand.Text())
+	s.music = &musicTransport{next: proxy.Client.Transport}
+	proxy.Client.Transport = s.music
 	s.listen(proxyLn, proxy)
 	ctrl := limited{localaudio.NewController(func() string { return c.ffmpeg }, func() string { return c.runtime }, nil, nil, func() int { return initialVolume })}
 	ctrl.SetOutput(func(o localaudio.SinkOptions) (io.WriteCloser, error) { return s.bus.begin(ctx, "DLNA"), nil })
@@ -87,6 +91,8 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 		}
 		s.stop = append(s.stop, disc.Stop)
 	}
+	s.renderer = renderer
+	go renderer.ObserveLocal(ctx, s.bus.endedNormally)
 	s.dlnaID = id
 	s.web = ln.Addr().String()
 	s.listen(ln, mux)

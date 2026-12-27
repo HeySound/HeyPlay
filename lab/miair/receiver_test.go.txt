@@ -183,3 +183,82 @@ func TestInvalidNetwork(t *testing.T) {
 		}
 	}
 }
+
+func TestPanelAutoRestore(t *testing.T) {
+	const dev = "plughw:CARD=DAC,DEV=0"
+	ctx := t.Context()
+	data := t.TempDir()
+	var calls int
+	live := false
+	fresh := func() *panel {
+		p := &panel{cfg: setup{data: data, mi: true, air: true, dl: true, auto: true}, parent: ctx, csrf: "lab",
+			inputs: func(c setup) ([]choice, []choice) {
+				nic := []choice{{"127.0.0.1", "Lab", true}}
+				if !live {
+					return nic, []choice{{"plughw:CARD=HDMI,DEV=0", "HDMI", false}}
+				}
+				return nic, []choice{{dev, "DAC (hw:3,0)", true}}
+			}, start: func(ctx context.Context, c setup) (*stack, error) {
+				if c.device != dev || !c.mi || !c.air || !c.dl || !c.auto || c.host != "127.0.0.1" {
+					t.Fatal("wrong saved choices")
+				}
+				calls++
+				child, cancel := context.WithCancel(ctx)
+				return &stack{cancel: cancel, bus: newBus(child, nil)}, nil
+			}}
+		p.load()
+		return p
+	}
+	submit := func(p *panel, action string) {
+		form := url.Values{"csrf": {"lab"}, "action": {action}, "device": {dev}, "host": {"127.0.0.1"}, "auto": {"1"}, "airplay": {"1"}, "dlna": {"1"}, "miplay": {"1"}}
+		req := httptest.NewRequest("POST", prefix+"/control", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("X-Trim-Isadmin", "true")
+		req.Header.Set("X-Trim-Userid", "9")
+		result := httptest.NewRecorder()
+		p.ServeHTTP(result, req)
+		if result.Code != 303 {
+			t.Fatal("control", result.Code)
+		}
+	}
+	p := fresh()
+	if p.pending || p.stack != nil || !p.cfg.mi || !p.cfg.air || !p.cfg.dl || !p.cfg.auto {
+		t.Fatal("unsafe first boot")
+	}
+	live = true
+	submit(p, "start")
+	if p.stack == nil || calls != 1 {
+		t.Fatal("cannot start")
+	}
+	st, e := os.Stat(p.settingsFile())
+	if e != nil || st.Mode().Perm() != 0600 {
+		t.Fatal("settings permissions")
+	}
+	p.stop() // system restart must preserve opt-in
+	live = false
+	reboot := fresh()
+	if !reboot.pending || reboot.restoreOnce(false) || calls != 1 {
+		t.Fatal("switched output or stopped retrying")
+	}
+	live = true
+	if !reboot.restoreOnce(false) || reboot.stack == nil || reboot.pending || calls != 2 {
+		t.Fatal("not restored")
+	}
+	reboot.stop()
+	pending := fresh()
+	submit(pending, "stop")
+	if !pending.restoreOnce(false) || calls != 2 || fresh().pending {
+		t.Fatal("manual stop failed to override reboot")
+	}
+	v := reboot.saved
+	if v.matches([]choice{{v.Host, "other", true}}, []choice{{dev, "DAC", true}}) || v.matches([]choice{{v.Host, v.Network, true}}, []choice{{dev, "Another speaker", true}}) {
+		t.Fatal("accepted changed endpoint")
+	}
+	v.Automatic = false
+	if persist(p.settingsFile(), v) != nil || fresh().pending {
+		t.Fatal("ignored opt-out")
+	}
+	if os.WriteFile(p.settingsFile(), []byte("{"), 0600) != nil || fresh().pending {
+		t.Fatal("bad settings")
+	}
+}

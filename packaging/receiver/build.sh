@@ -38,6 +38,6 @@ if [[ -f "$validator" ]]; then python3 "$validator" "$pkg"; fi
 files=("$pkg"/*.fpk)
 [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
 python3 "$here/verify.py" "${files[0]}"
-out="$root/dist/heyplay-0.3.0-x86-debug.fpk"
+out="$root/dist/heyplay-0.3.1-x86-debug.fpk"
 mv "${files[0]}" "$out"
 shasum -a 256 "$out"
