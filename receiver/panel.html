@@ -261,6 +261,24 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 .bt-line.ok span{color:var(--accent)}
 #bt-recheck{margin:12px auto 0;display:flex;color:var(--accent)}
 #bt-panel>p{padding:0;border:0;margin:6px 0;font-size:13px}
+#diagnostics .dialog-top{z-index:2}
+#diagnostics dl{margin:10px 0 12px}
+#diagnostics dl div{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:43px;padding:8px 0;font-size:14px}
+#diagnostics dl div+div{border-top:1px solid var(--line)}
+#diagnostics dt{color:var(--sub);flex:none}
+#diagnostics dd{margin:0;text-align:right;font-weight:550;overflow-wrap:anywhere}
+#diag-signal{color:var(--accent)}
+#diagnostics p{border:0;padding:0}
+#diagnostics #diag-tip{border-radius:16px;background:var(--choice);padding:12px;color:var(--ink);margin:8px 0 15px;line-height:1.6}
+#output-check{display:flex;margin:12px auto 0;color:var(--accent)}
+#diag-result{min-height:3.1em;margin:10px 0 0;text-align:center}
+@media(max-width:720px){
+ .tools #help span{display:none}
+ .tools #help{width:44px;padding:0}
+ #diagnostics{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 18px max(22px,env(safe-area-inset-bottom))}
+ #diagnostics .dialog-top{top:-20px;margin:-20px -18px 0;padding:14px 18px 6px}
+}
+@media(max-width:389px){.tools #diagnose span{display:none}.tools #diagnose{width:44px;padding:0}}
 </style>
 </head>
 <body>
@@ -343,6 +361,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     HeyPlay
   </div>
   <div class="tools">
+    <button id="diagnose" class="glass" type="button" aria-label="播放诊断" aria-haspopup="dialog" title="播放诊断">
+      <svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-volume_up"/></svg><span>播放诊断</span>
+    </button>
     <button id="help" class="glass" type="button" aria-label="投送指南" aria-haspopup="dialog">
       <svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-help"/></svg><span>投送指南</span>
     </button>
@@ -432,7 +453,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>软件音量上限 30%</span>
-  <span>HeyPlay 1.0.0</span>
+  <span>HeyPlay 1.0.1</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -455,13 +476,26 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   <div class="advice" id="advice"></div>
   <div id="options"></div>
 </dialog>
+<dialog id="diagnostics" aria-labelledby="diag-title">
+  <div class="dialog-top"><h2 id="diag-title">播放诊断</h2><button type="button" class="round" aria-label="关闭播放诊断"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
+  <dl>
+    <div><dt>接收协议</dt><dd id="diag-source">正在读取…</dd></div>
+    <div><dt>音频信号</dt><dd id="diag-signal">—</dd></div>
+    <div><dt>播放组件</dt><dd id="diag-output">—</dd></div>
+    <div><dt>音频输出</dt><dd id="diag-device">—</dd></div>
+    <div><dt>网络接口</dt><dd id="diag-host">—</dd></div>
+  </dl>
+  <p id="diag-tip">正在读取接收状态…</p>
+  <button type="button" class="glass" id="output-check" disabled>静音检查输出</button>
+  <p role="status" id="diag-result">仅在服务开启且空闲时可用。发送一小段全零音频，不播放提示音。</p>
+</dialog>
 <dialog id="guide" aria-labelledby="title">
   <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
   <p style="border:0;padding:0">将手机或电脑接入 NAS 所在的可信局域网。点击「开启服务」会开启全部协议，也可以直接点开单项。在下列入口中选择 <strong>HeyPlay</strong>。</p>
   <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。本版使用经典 AirPlay。</p></div></div>
   <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在支持 DLNA 的音乐应用中选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
   <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>在支持妙播的小米设备上，从控制中心选择音频设备。此功能仍在实验中。</p></div></div>
-  <p>没有声音时，请检查音箱是否切到 USB 声卡输入，以及其他应用是否正在使用声卡。手动停止服务后，应用重启也会保持关闭。</p>
+  <p>没有声音时，打开「播放诊断」确认投送是否有信号。停止投送后可静音检查所选声卡。手动停止服务后，应用重启也会保持关闭。</p>
   <p>接收核心基于 MiAir Plus。音频组件使用 FFmpeg（GPLv3）、ALSA、LAME（lame.sourceforge.io）和 OpenSSL。许可与对应源码见同版发布页。</p>
 </dialog>
 <script nonce="{{.Nonce}}">
@@ -481,10 +515,12 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   document.addEventListener('pointerdown',()=>document.documentElement.setAttribute('data-pointer',''),true);
   document.addEventListener('keydown',()=>document.documentElement.removeAttribute('data-pointer'),true);
   const dialogs=typeof guide.showModal==='function';
-  if(!dialogs)$('#help').hidden=true;
+  const diag=$('#diagnostics'), checkOut=$('#output-check'), resultOut=$('#diag-result');
+  const idleNote=resultOut.textContent;
+  if(!dialogs){$('#help').hidden=true;$('#diagnose').hidden=true}
   if(dialogs){
     $('#help').onclick=()=>{guide.showModal();guide.scrollTop=0};
-    for(const panel of [guide,chooser]){
+    for(const panel of [guide,chooser,diag]){
       panel.querySelector('.round').onclick=()=>panel.close();
       panel.addEventListener('click',e=>{
         if(e.target!==panel)return;
@@ -662,14 +698,14 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   // speaker, scroll position, keyboard focus and Bluetooth report in place.
   const main=$('main'), power=$('.power');
   const request={cache:'no-store',credentials:'same-origin',mode:'same-origin'};
-  async function load(url,body){
+  async function load(url,body,json=false){
     const abort=new AbortController();
     const timer=setTimeout(()=>abort.abort(),body?16000:6500);
     try{
       const response=await fetch(url,{...request,signal:abort.signal,method:body?'POST':'GET',body});
       if(!response.ok)throw Error('offline');
       const type=response.headers.get('content-type')||'';
-      if(!body&&url!=='/app/heyplay'){
+      if(json||(!body&&url!=='/app/heyplay')){
         if(!type.includes('application/json'))throw Error('state');
         return await response.json();
       }
@@ -677,6 +713,74 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       return readPanel(await response.text());
     }finally{clearTimeout(timer)}
   }
+  // Passive while open. Only a click on the explicit check button may open ALSA.
+  let diagGeneration=0, diagTimer, diagRevision='', testing=false;
+  async function diagnostic(){
+    const gen=++diagGeneration, rev=settings.elements.rev.value;
+    clearTimeout(diagTimer);
+    if(!diag.open)return;
+    if(diagRevision!==rev){
+      checkOut.disabled=true;
+      resultOut.textContent=idleNote;
+      diagRevision=rev;
+    }
+    try{
+      const d=await load('/app/heyplay/diagnostics');
+      if(gen!==diagGeneration||!diag.open)return;
+      if(d.Revision!==rev||settings.elements.rev.value!==rev||dirty||stale||posting)throw Error();
+      for(const k of ['device','host']){
+        const select=$('#'+k);
+        $('#diag-'+k).textContent=select.value?select.selectedOptions[0].textContent:'未选择';
+      }
+      $('#diag-source').textContent=d.Source;
+      $('#diag-signal').textContent=d.Signal;
+      $('#diag-output').textContent=d.Output;
+      $('#diag-tip').textContent=d.Advice;
+      if(!testing&&d.CanCheck===false&&d.Output!=='空闲'&&resultOut.textContent===idleNote&&d.Source!=='服务未开启'&&d.Source!=='正在恢复')resultOut.textContent='停止投送后稍等几秒，即可静音检查输出。';
+      if(d.CanCheck&&resultOut.textContent.startsWith('停止投送后'))resultOut.textContent=idleNote;
+      checkOut.disabled=testing||!d.CanCheck||!$('#device').value;
+
+    }catch(e){
+      if(gen!==diagGeneration)return;
+      for(const k of ['source','signal','output','host','device'])$('#diag-'+k).textContent='—';
+      checkOut.disabled=true;
+      $('#diag-tip').textContent='状态已变化或连接中断，请刷新后再试。';
+      resultOut.textContent=idleNote;
+    }finally{
+      if(gen===diagGeneration&&diag.open)diagTimer=setTimeout(diagnostic,1800);
+    }
+  }
+  $('#diagnose').onclick=()=>{
+    for(const k of ['source','signal','output','host','device'])$('#diag-'+k).textContent='—';
+    $('#diag-tip').textContent='正在读取接收状态…';
+    diag.showModal();diag.scrollTop=0;diagnostic();
+  };
+  diag.addEventListener('close',()=>{
+    ++diagGeneration;
+    clearTimeout(diagTimer);
+    checkOut.disabled=true;
+    resultOut.textContent=idleNote;
+    diagRevision='';
+  });
+  checkOut.onclick=async()=>{
+    if(testing||posting||stale||dirty||checkOut.disabled||!diag.open)return;
+    const rev=diagRevision;
+    if(!rev||rev!==settings.elements.rev.value)return;
+    testing=true;
+    clearTimeout(diagTimer);
+    const gen=++diagGeneration;
+    checkOut.disabled=true;
+    resultOut.textContent='正在静音检查所选音频输出…';
+    try{
+      const d=await load('/app/heyplay/control',new URLSearchParams({action:'check-output',csrf:settings.elements.csrf.value,rev}),true);
+      if(gen===diagGeneration&&rev===settings.elements.rev.value)resultOut.textContent=d.result;
+    }catch(e){
+      if(gen===diagGeneration)resultOut.textContent='检查未完成，请刷新面板后重试。';
+    }finally{
+      testing=false;
+      if(gen===diagGeneration)diagnostic();
+    }
+  };
   function readPanel(html){
     const doc=new DOMParser().parseFromString(html,'text/html');
     const form=doc.querySelector('#settings');

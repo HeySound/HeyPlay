@@ -33,7 +33,7 @@ func serviceURN(s string) string { return "urn:schemas-upnp-org:service:" + s + 
 func Description(r *Renderer) string {
 	s := r.Snapshot()
 	id := s.UDN
-	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>HeySound</manufacturer><manufacturerURL>https://github.com/HeySound</manufacturerURL><modelDescription>HeyPlay Audio Receiver</modelDescription><modelName>HeyPlay</modelName><modelNumber>1.0.0</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><serviceList>`
+	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>HeySound</manufacturer><manufacturerURL>https://github.com/HeySound</manufacturerURL><modelDescription>HeyPlay Audio Receiver</modelDescription><modelName>HeyPlay</modelName><modelNumber>1.0.1</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><serviceList>`
 	for _, service := range []string{"AVTransport", "RenderingControl", "ConnectionManager"} {
 		prefix := "/dlna/" + id + "/" + service
 		body += `<service><serviceType>` + serviceURN(service) + `</serviceType><serviceId>urn:upnp-org:serviceId:` + service + `</serviceId><SCPDURL>` + prefix + `.xml</SCPDURL><controlURL>` + prefix + `/control</controlURL><eventSubURL>` + prefix + `/event</eventSubURL></service>`
@@ -86,7 +86,7 @@ func (h *HTTPHandler) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		http.NotFound(w, req)
 		return
 	}
-	w.Header().Set("Server", "Linux/3 UPnP/1.0 HeyPlay/1.0.0")
+	w.Header().Set("Server", "Linux/3 UPnP/1.0 HeyPlay/1.0.1")
 	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
 	if req.Method == "GET" && parts[2] == "description.xml" {
 		io.WriteString(w, Description(renderer))

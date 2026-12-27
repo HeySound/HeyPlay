@@ -87,7 +87,7 @@ func (d *Discovery) packets(kind string) []string {
 	var out []string
 	for id, location := range d.targets {
 		for _, t := range types(id) {
-			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.0\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
+			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.1\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
 		}
 	}
 	return out
@@ -172,7 +172,7 @@ func (d *Discovery) read(ctx context.Context) {
 					if !strings.EqualFold(st, "ssdp:all") && !strings.EqualFold(st, kind) {
 						continue
 					}
-					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.0\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
+					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.1\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
 					_, _ = d.conn.WriteToUDP([]byte(p), addr)
 				}
 			}

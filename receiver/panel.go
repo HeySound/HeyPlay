@@ -271,6 +271,21 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action := r.PostForm.Get("action"); action {
+	case "check-output":
+		// Read the endpoint from the running stack, never from a request.
+		// Re-check its identity, since a USB slot can be reused after unplug.
+		if p.pending || p.stack == nil || p.stack.bus == nil {
+			http.Error(w, "请先开启接收服务", 409)
+			return
+		}
+		_, devices := p.inputs(p.cfg)
+		msg := "音频输出已变化，请重新选择音箱。"
+		if p.saved.Device == p.cfg.device && p.saved.Output != "" && routeName(devices, p.cfg.device) == p.saved.Output {
+			msg = p.stack.bus.checkOutput(r.Context())
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]string{"result": msg})
+		return
 	case "stop":
 		p.disable()
 	case "start", "start-all", "apply", "quick", "automatic", "route":
@@ -372,6 +387,29 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Header.Get("X-Trim-Isadmin") != "true" || r.Header.Get("X-Trim-Userid") == "" {
 		http.Error(w, "请从飞牛桌面使用管理员账号打开 HeyPlay", 403)
+		return
+	}
+	if r.URL.Path == prefix+"/diagnostics" {
+		if r.Method != "GET" {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		p.mu.Lock()
+		v := playbackView{Source: "服务未开启", Signal: "未收到音频", Output: "未启用", Advice: "请先选择音箱和网卡，开启需要的接收协议。"}
+		if p.pending {
+			v.Source = "正在恢复"
+			v.Advice = "请等待网卡和音箱就绪。"
+		}
+		if p.stack != nil && p.stack.bus != nil {
+			v = p.stack.bus.playback()
+		}
+		rev := p.revisionLocked()
+		p.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(struct {
+			playbackView
+			Revision string
+		}{v, rev})
 		return
 	}
 	if r.URL.Path == prefix+"/bluetooth" {

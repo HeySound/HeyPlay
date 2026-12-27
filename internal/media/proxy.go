@@ -143,7 +143,7 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var err error
 	for attempt := 0; attempt < 2; attempt++ {
 		req, _ := http.NewRequestWithContext(ctx, method, e.URL, nil)
-		req.Header.Set("User-Agent", "HeyPlay/1.0.0")
+		req.Header.Set("User-Agent", "HeyPlay/1.0.1")
 		for _, k := range []string{"Range", "If-Range"} {
 			if v := r.Header.Get(k); v != "" {
 				req.Header.Set(k, v)

@@ -6,13 +6,13 @@
 
 ## Downloads
 
-**HeyPlay 1.0.0 Community Edition** targets x86_64 fnOS systems (Intel / AMD). Use fnpack on macOS or Linux to build the package locally. Ready-to-install FPKs and ARM builds are unavailable.
+**HeyPlay 1.0.1 Community Edition** targets x86_64 fnOS systems (Intel / AMD). Use fnpack on macOS or Linux to build the package locally. Ready-to-install FPKs and ARM builds are unavailable.
 
 <table width="100%">
   <tr><th width="235">Download</th><th width="845">Contents and guides</th></tr>
-  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz">fnpack project</a></strong></td><td>Prebuilt receiver and audio libraries · <a href="#local-packaging">Build</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">Receiver source</a></td><td>Receiver, panel and Go dependencies · <a href="BUILD.md">Compile (中文)</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">Library sources</a></td><td>FFmpeg, ALSA, <a href="https://lame.sourceforge.io/">LAME</a> and OpenSSL · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">Hashes</a></td></tr>
+  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz">fnpack project</a></strong></td><td>Prebuilt receiver and audio libraries · <a href="#local-packaging">Build</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-source.tar.gz">Receiver source</a></td><td>Receiver, panel and Go dependencies · <a href="BUILD.md">Compile (中文)</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-runtime-sources.tar.gz">Library sources</a></td><td>FFmpeg, ALSA, <a href="https://lame.sourceforge.io/">LAME</a> and OpenSSL · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/SHA256SUMS">Hashes</a></td></tr>
 </table>
 
 <picture>
@@ -23,13 +23,13 @@
 </picture>
 
 <details>
-<summary>Mobile controls and audio output selection in the fnOS app (sample devices)</summary>
+<summary>Mobile controls, playback diagnostics and output selection (sample devices)</summary>
 
 <table width="100%">
-  <tr><th width="360">Light mode</th><th width="360">Dark mode</th><th width="360">Audio output</th></tr>
+  <tr><th width="360">Light mode</th><th width="360">Playback diagnostics</th><th width="360">Audio output</th></tr>
   <tr>
     <td><img src="docs/images/phone-light.png" alt="AirPlay, DLNA and MiPlay switches" width="100%"></td>
-    <td><img src="docs/images/phone-dark.png" alt="Mobile controls in dark mode" width="100%"></td>
+    <td><img src="docs/images/diagnostic-dark.png" alt="Playback diagnostics in dark mode with audio signal, player and output details" width="100%"></td>
     <td><img src="docs/images/choice-light.png" alt="Choosing USB speakers, a USB DAC or the 3.5 mm jack" width="100%"></td>
   </tr>
 </table>
@@ -62,9 +62,9 @@ These features are under evaluation. Separate analog zones require independent o
 Download the **fnpack project** and its **SHA-256** file into the same directory. Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Verify the archive before extracting it. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
-shasum -a 256 -c HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256 &&
-tar -xzf HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz &&
-cd HeyPlay-1.0.0-x86_64-fnpack-project &&
+shasum -a 256 -c HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256 &&
+tar -xzf HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz &&
+cd HeyPlay-1.0.1-x86_64-fnpack-project &&
 ./build.py --check
 ```
 
@@ -82,15 +82,17 @@ Enable 自动恢复 to restore the previous settings when the app restarts. A ma
 
 **HeyPlay is missing from the device list.** Check local network permissions, the NAS interface, guest network isolation and multicast settings. If one protocol is missing, check its switch and look for port conflicts.
 
-**Connected but silent.** Some USB ports supply power only and require a separate audio cable. Check the speaker input, physical volume and whether another application has exclusive access to the audio device. Software volume is capped at 30%.
+**Connected but silent.** Open 播放诊断 while casting. If no audio arrives, check the selected receiver and try another track. For silent samples, check mute and volume on the sender. For a signal, check the output, speaker input and physical volume. Power-only USB ports require an audio cable. Software volume is capped at 30%.
+
+Wait a few seconds after stopping playback and tap 静音检查输出 to write 150 ms of silence. Retry after a short pause if the first check fails. For repeated failures, check the cable, device permissions and whether another player has exclusive access.
 
 **A track will not cast.** Check that the app offers DLNA for that track. QPlay-only options and protected content may not work. To protect local services, HeyPlay refuses DLNA media URLs that point back to the NAS. Try a file served by your phone or another device on the LAN.
 
 ## Development and feedback
 
-[Release notes](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0) · [Build guide (中文)](BUILD.md) · [Report an issue](https://github.com/HeySound/HeyPlay-Releases/issues/new)
+[Release notes](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.1) · [Build guide (中文)](BUILD.md) · [Report an issue](https://github.com/HeySound/HeyPlay-Releases/issues/new)
 
-Version 1.0.0 passed local race detection, loopback tests for all three protocols, desktop UI checks and simulated mobile checks. On-device upgrade and settings recovery tests on an Intel NAS cover versions through 0.4.4. Screenshots show the 1.0 interface with sample devices.
+Version 1.0.1 passed local race detection, protocol loopback tests and desktop and simulated mobile UI checks. An in-place upgrade on an Intel NAS preserved the three receivers, network interface and USB output. The first silent write failed and repeat checks passed. Audible playback still needs a listening test. Screenshots use sample devices.
 
 Please include your NAS architecture, fnOS version, audio connection, phone model, app version, protocol and steps to reproduce. Redact addresses, account names and device IDs. Never share credentials or media URLs containing access tokens.
 
@@ -98,4 +100,4 @@ Please include your NAS architecture, fnOS version, audio connection, phone mode
 
 The receiver is based on [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/78b830eb9e62003dfe1fe615a04c93cef807c2ae) and licensed under [GNU GPL v3](COPYING). Thanks to the upstream contributors. HeySound maintains HeyPlay as a standalone app. Install it separately from any other AirPlay receiver on fnOS.
 
-[Upstream changes](UPSTREAM-MIAIR.md) · [Go licenses](THIRD-PARTY-GO.txt) · [UI license](packaging/receiver/LICENSE.ios27) · [Icon license](packaging/receiver/LICENSE.material) · [Audio library sources and licenses](https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz)
+[Upstream changes](UPSTREAM-MIAIR.md) · [Go licenses](THIRD-PARTY-GO.txt) · [UI license](packaging/receiver/LICENSE.ios27) · [Icon license](packaging/receiver/LICENSE.material) · [Audio library sources and licenses](https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-runtime-sources.tar.gz)

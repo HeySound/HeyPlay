@@ -1,4 +1,4 @@
-# 从源码构建 HeyPlay 1.0.0
+# 从源码构建 HeyPlay 1.0.1
 
 目标平台为飞牛 fnOS 的 Intel x86_64 设备。在 macOS 或 Linux 开发机上操作。只想用现成的接收器本地打包，可直接查看[本地构建指南](docs/local-build.md)。
 
@@ -7,10 +7,10 @@
 | 来源 | 包含内容 |
 | --- | --- |
 | 本仓库 | 接收器、面板、HeyPlay 测试、打包脚本和[依赖清单](docs/go-modules.txt)。首次运行 `build.sh` 时用 Go 获取依赖 |
-| [接收器源码包](https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz) | 增加 Go 依赖源码和上游测试，可配合本地 MiAir Plus 镜像离线编译 |
-| [音频运行库源码包](https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz) | FFmpeg、ALSA 等运行库的源码、许可、构建和校验脚本。仅打包应用或重建运行库时需要 |
+| [接收器源码包](https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-source.tar.gz) | 增加 Go 依赖源码和上游测试，可配合本地 MiAir Plus 镜像离线编译 |
+| [音频运行库源码包](https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.1/HeyPlay-1.0.1-runtime-sources.tar.gz) | FFmpeg、ALSA 等运行库的源码、许可、构建和校验脚本。仅打包应用或重建运行库时需要 |
 
-各文件见 [v1.0.0 发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)。下载时选择发布附件里的具体文件。GitHub 自动生成的 Source code 归档和本仓库内容一致，省略了 Go 依赖源码。
+各文件见 [v1.0.1 发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.1)。下载时选择发布附件里的具体文件。GitHub 自动生成的 Source code 归档和本仓库内容一致，省略了 Go 依赖源码。
 
 ## 编译接收器
 
@@ -21,7 +21,7 @@
 shasum -a 256 heyplay-receiver-linux-amd64
 ```
 
-Linux 也可用 `sha256sum`。本版接收器的 SHA-256 为 `07ac42575fa3be71ec566576d6e5f44fea9c3c014764f90887dfb0a16d042ce1`。该值只用于核对接收器程序。编译参数见 [build.sh](build.sh)。
+Linux 也可用 `sha256sum`。本版接收器的 SHA-256 为 `fc56d22ddd22defcb75b2b50ce9ce7db78059962395f44993f24c8f9bb3d3811`。该值只用于核对接收器程序。编译参数见 [build.sh](build.sh)。
 
 两种来源均需取回 [MiAir Plus 的原始 AirPort 协议文件](https://raw.githubusercontent.com/BearHero520/miair-plus/78b830eb9e62003dfe1fe615a04c93cef807c2ae/internal/airplay/airport.go)。其中包含[上游说明](UPSTREAM-MIAIR.md)列出的公开互操作常量。首次构建由 [restore.py](restore.py) 自动下载，校验后保存在本机。文件已加入 Git 忽略列表。
 
@@ -52,12 +52,12 @@ go run -mod=vendor ./receiver -mode check-all
 
 ```sh
 work=/path/to/downloads
-tar -xzf "$work/HeyPlay-1.0.0-runtime-sources.tar.gz" -C "$work"
-audio="$work/HeyPlay-1.0.0-runtime-sources"
+tar -xzf "$work/HeyPlay-1.0.1-runtime-sources.tar.gz" -C "$work"
+audio="$work/HeyPlay-1.0.1-runtime-sources"
 python3 "$audio/restore.py" "$work/miair-plus-2.2.0-x86.fpk" "$work/runtime"
 HEYPLAY_BUILD=debug bash packaging/receiver/build.sh ./heyplay-receiver-linux-amd64 "$work/runtime"
-python3 packaging/receiver/verify.py dist/heyplay-1.0.0-x86-debug.fpk
-python3 "$audio/check-fpk.py" dist/heyplay-1.0.0-x86-debug.fpk
+python3 packaging/receiver/verify.py dist/heyplay-1.0.1-x86-debug.fpk
+python3 "$audio/check-fpk.py" dist/heyplay-1.0.1-x86-debug.fpk
 ```
 
 此处调用的是音频运行库归档中的 `restore.py`。它核对原始 FPK 的摘要，提取运行库并补齐许可文件，目标目录须尚不存在。要从源码编译音频库，请按该归档内的 README 操作。上述未签名 FPK 仅用于本地调试，请勿分发或上架。

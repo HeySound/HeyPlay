@@ -128,6 +128,11 @@ func FFmpegSupportsALSA(ffmpegPath string) bool {
 			}
 		}
 	}
+	// A failed launch or timeout is transient, especially during NAS boot.
+	// Allow the next restore attempt to probe the same executable again.
+	if err != nil {
+		return false
+	}
 	backendCacheMu.Lock()
 	backendCache[ffmpegPath] = supported
 	backendCacheMu.Unlock()
