@@ -48,6 +48,15 @@ HeyPlay is a native wireless audio receiver for fnOS. It runs without Docker and
 
 The Bluetooth panel checks hardware and system services only. Pairing and A2DP playback are unavailable.
 
+## Roadmap · TODO
+
+- [ ] **Multiple outputs** — Use several USB speakers, a mix of USB and 3.5 mm, or several independent 3.5 mm outputs.
+- [ ] **Independent zones** — Cast different tracks to different rooms over the same or different protocols, with separate volume controls.
+- [ ] **Synchronized playback** — Cast once to multiple speakers with latency compensation and continuous clock correction.
+- [ ] **ARM64 support** — Verify installation, casting and physical playback on an ARM NAS running fnOS.
+
+These features are under evaluation. Separate analog zones require independent outputs. A passive splitter duplicates a single signal.
+
 ## Local packaging
 
 Download the **fnpack project** and its **SHA-256** file into the same directory. Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Verify the archive before extracting it. On Linux, replace `shasum -a 256` with `sha256sum`.
