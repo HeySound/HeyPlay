@@ -1,46 +1,78 @@
-<p align="center"><img src="packaging/receiver/icons/ICON_256.PNG" width="88" alt="HeyPlay"></p>
+<p align="center"><img src="packaging/receiver/icons/ICON_256.PNG" alt="HeyPlay" width="112"></p>
+<h1 align="center">HeyPlay</h1>
+<p align="center"><strong>音箱接飞牛，手机点歌。</strong></p>
+<p align="center">把飞牛 NAS 变成无线音频接收器，支持经典 AirPlay、DLNA 和小米妙播（实验性）。</p>
+<p align="center"><a href="https://heysound.github.io/">HeySound</a> · <a href="README_EN.md">English</a> · <a href="https://www.bilibili.com/video/BV1CW2jz9EDE/">42 秒演示</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases">版本记录</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/issues">问题反馈</a></p>
 
-# HeyPlay 1.0
+## 下载
 
-把 USB 音箱、USB DAC 或 3.5 mm 有源音箱接到飞牛 NAS，手机就能通过局域网投送音乐。HeyPlay 是一款独立的 fnOS 原生应用，支持经典 AirPlay、DLNA 和实验性小米妙播。
+**HeyPlay 1.0.0 社区版**适用于飞牛 fnOS x86_64（Intel / AMD）。需在 macOS 或 Linux 上用 fnpack 本地打包，暂未提供可直接安装的 FPK 或 ARM 版本。
 
-**[下载 1.0.0 社区版](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)** · [42 秒操作演示](https://www.bilibili.com/video/BV1CW2jz9EDE/) · [本地打包](docs/local-build.md) · [从源码编译](BUILD.md) · [反馈问题](https://github.com/HeySound/HeyPlay-Releases/issues)
+<table width="100%">
+  <tr><th>下载</th><th>内容</th><th>指南与校验</th></tr>
+  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz">HeyPlay 打包工程</a></strong></td><td>已编译的接收器和音频库</td><td><a href="docs/local-build.md">本地打包</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">接收器源码</a></td><td>接收器、控制面板和 Go 依赖</td><td><a href="BUILD.md">从源码编译</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">音频库源码</a></td><td>FFmpeg、ALSA、<a href="https://lame.sourceforge.io/">LAME</a> 和 OpenSSL</td><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">全部校验值</a></td></tr>
+</table>
 
-本次面向 x86-64 飞牛，提供源码和预编译的 fnpack 工程。尚无商店签名安装包。开发者可在 macOS 或 Linux 上用官方 fnpack 打包。ARM 设备请暂缓。
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
+  <source media="(max-width: 600px)" srcset="docs/images/phone-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-dark.png">
+  <img src="docs/images/desktop-light.png" alt="HeyPlay 飞牛无线音频接收器控制面板，三种协议同时待机，音频输出选中 USB 音箱" width="100%">
+</picture>
 
-![HeyPlay 桌面面板](docs/images/desktop-dark.png)
+<details>
+<summary>查看飞牛手机 App 界面与音箱选择（示例设备）</summary>
 
-## 三步开始投送
+<table width="100%">
+  <tr><th width="360">浅色模式</th><th width="360">深色模式</th><th width="360">音频输出</th></tr>
+  <tr>
+    <td><img src="docs/images/phone-light.png" alt="手机端开启 AirPlay、DLNA 和小米妙播" width="100%"></td>
+    <td><img src="docs/images/phone-dark.png" alt="深色模式下的服务和协议开关" width="100%"></td>
+    <td><img src="docs/images/choice-light.png" alt="选择 USB 音箱、USB DAC 或 3.5 mm 模拟输出" width="100%"></td>
+  </tr>
+</table>
+</details>
 
-1. 用飞牛管理员账号打开 HeyPlay。选中实际接线的音频输出，以及与手机同网的网卡。
-2. 点「开启服务」让三种协议一起待机，也可以单独点开一种。请只在可信局域网开启，同网设备可以发起投送。
-3. 在手机或电脑的投送列表中选择 **HeyPlay**。第一次播放前请先调低音箱音量。
+## 支持范围
 
-| 使用场景 | 投送入口 | 支持范围 |
+HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以连接 USB 音箱、USB DAC 或 3.5 mm 有源音箱。三种协议可同时待机，共用一个输出，每次播放一路。
+
+| 播放设备 | 投送入口 | 支持范围 |
 | --- | --- | --- |
-| iPhone 或 Mac | 控制中心 → 隔空播放 | 经典 AirPlay，不支持 AirPlay 2 和多房间同步 |
-| 带 DLNA 投放功能的音乐应用 | 播放页 → 设备投放 | 取决于应用版本、网络权限和曲目，未承诺 QPlay 或会员加密曲目兼容 |
-| 部分小米手机和平板 | 控制中心 → 小米妙播 | 实验性，需设备与系统版本支持 |
+| iPhone、iPad、Mac | 控制中心 → 隔空播放 | 经典 AirPlay（RAOP），不支持 AirPlay 2 或多房间同步 |
+| 网易云音乐、QQ 音乐等 | 播放页 → 设备投放 → DLNA | UPnP AV MediaRenderer，取决于应用版本、网络权限和曲目 |
+| 部分小米手机、平板 | 控制中心 → 小米妙播 | Xiaomi MiPlay 实验性支持，取决于机型和系统版本 |
 
-三种协议共用一个输出，每次播放一路。切换协议、网卡或音箱可能短暂中断。开启自动恢复后，应用重启时会尝试恢复上次接收设置。手动停止后保持关闭。蓝牙入口只检查接收条件，暂不提供配对或 A2DP 播放。
+蓝牙入口仅检测硬件和系统服务，暂不支持配对或 A2DP 音频接收。
 
-<p>
-<img src="docs/images/phone-light.png" width="31%" alt="手机浅色模式">
-<img src="docs/images/phone-dark.png" width="31%" alt="手机深色模式">
-<img src="docs/images/choice-light.png" width="31%" alt="选择 USB 或 3.5 mm 音频输出">
-</p>
+## 开始投送
 
-以上为 1.0 实际界面搭配示例设备。无需安装单独的兼容性检查应用。
+1. **选音箱。** 安装后，以管理员身份从飞牛桌面或手机 App 打开 HeyPlay。选择实际接线的音频输出，以及与手机同网的网卡。
+2. **开服务。** 点「开启服务」让三种协议一起待机，也可以只打开其中一项。同网设备都能发起投送，请仅在可信局域网使用。
+3. **选 HeyPlay。** 先调低音箱音量，再从手机或电脑的投送列表选择 **HeyPlay**，播放一首歌。
 
-## 没有声音或搜不到
+打开「自动恢复」后，应用重启时会尝试恢复上次的接收设置。手动停止后保持关闭。切换协议、音箱或网卡可能短暂中断播放。
 
-- **搜不到**　先检查手机的本地网络权限、所选网卡、访客 Wi-Fi 隔离和组播。若只缺一个入口，查看对应开关及端口占用提示。
-- **已连接但无声**　USB 供电不一定支持 USB 音频。检查输入模式和实体音量，确认没有其他程序独占声卡。软件音量上限为 30%。
-- **DLNA 无法播放**　先用能直接投放的普通音频排查。为保护本机管理服务，HeyPlay 不拉取指向 NAS 本机地址的媒体链接。可以尝试手机或同网其他设备提供的媒体。
-- **反馈时**　请说明 NAS 架构、fnOS 版本、音频接口、手机型号、应用、协议和发生故障的步骤。发图前请遮住地址、账号和设备标识，切勿发送登录凭据或带授权参数的音频网址。
+## 常见问题
 
-## 版本与许可
+**手机搜不到 HeyPlay？** 检查手机的本地网络权限、所选网卡和路由器的访客隔离与组播设置。若只缺一种协议，检查对应开关和端口占用提示。
 
-早期 0.4.x 版本在 Intel 飞牛上做过升级和设置恢复测试。1.0.0 已通过本地竞态检查、三协议回环、桌面和模拟手机界面检查。实际声卡与手机组合仍需验证。
+**连接成功却没有声音？** 先确认音箱的 USB 口能传输音频。只有供电功能的 USB 口还需要配合音频线。检查音箱输入模式、实体音量和声卡是否被其他程序独占。软件音量上限为 30%。
 
-接收器基于 [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/78b830eb9e62003dfe1fe615a04c93cef807c2ae) 修改，感谢上游贡献者。HeyPlay 独立维护，与其他飞牛隔空播放应用无升级关联。接收器采用 [GNU GPL v3](COPYING)。详见[上游说明](UPSTREAM-MIAIR.md)、[Go 依赖许可](THIRD-PARTY-GO.txt)、[界面](packaging/receiver/LICENSE.ios27)和[图标](packaging/receiver/LICENSE.material)许可。FFmpeg、ALSA、[LAME](https://lame.sourceforge.io/) 和 OpenSSL 的对应源码及许可见同版发布附件。
+**网易云音乐或 QQ 音乐投不了？** 先确认播放页提供 DLNA 投送入口，再用允许外部播放的普通曲目测试。仅有 QPlay 入口或受保护的曲目可能无法播放。为保护管理服务，HeyPlay 不拉取指向 NAS 本机地址的 DLNA 媒体链接，可改用手机或同网其他设备提供的媒体。
+
+## 开发与反馈
+
+[1.0.0 发布说明](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0) · [本地打包](docs/local-build.md) · [编译接收器](BUILD.md) · [提交问题](https://github.com/HeySound/HeyPlay-Releases/issues/new)
+
+1.0.0 已通过本地竞态检查、三协议回环和桌面及模拟手机界面检查。Intel 飞牛上的原位升级和设置恢复验证截至 0.4.4。截图采用 1.0 界面和示例设备。
+
+反馈时请附 NAS 架构、fnOS 版本、音频接口、手机型号、应用版本、投送协议和复现步骤。请隐去地址、账号和设备标识，勿发送登录凭据或带授权参数的媒体链接。
+
+## 许可与致谢
+
+接收器基于 [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/78b830eb9e62003dfe1fe615a04c93cef807c2ae) 修改，采用 [GNU GPL v3](COPYING)。感谢上游贡献者。HeyPlay 由 HeySound 独立维护，与其他飞牛隔空播放应用无升级关联。
+
+[上游变更说明](UPSTREAM-MIAIR.md) · [Go 依赖许可](THIRD-PARTY-GO.txt) · [界面许可](packaging/receiver/LICENSE.ios27) · [图标许可](packaging/receiver/LICENSE.material) · [音频库源码与许可](https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz)
