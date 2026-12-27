@@ -1,12 +1,51 @@
-<p align="center"><img src="packaging/receiver/icons/ICON_256.PNG" width="92" alt="HeyPlay"></p>
+<p align="center"><img src="packaging/receiver/icons/ICON_256.PNG" alt="HeyPlay" width="112"></p>
+<h1 align="center">HeyPlay</h1>
+<p align="center"><strong>音箱接飞牛，手机点歌。</strong></p>
+<p align="center">把飞牛 NAS 变成无线音频接收器，支持经典 AirPlay、DLNA 和小米妙播（实验性）。</p>
+<p align="center"><a href="https://heysound.github.io/">HeySound</a> · <a href="https://github.com/HeySound/HeyPlay-Releases">社区版主页</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/blob/main/README_EN.md">English</a> · <a href="https://www.bilibili.com/video/BV1CW2jz9EDE/">42 秒演示</a> · <a href="docs/development.md">开发记录</a></p>
 
-# HeyPlay
+## 下载
 
-让接在飞牛 NAS 上的有源音箱也能接收手机投送。这是一个原生 fnOS 应用，可独立开关经典 AirPlay、DLNA 和小米妙播。三种协议共用一个选定的输出，可选主板 3.5 mm、USB 音箱或 USB DAC。
+**HeyPlay 1.0.0 社区版**适用于飞牛 fnOS x86_64（Intel / AMD）。在 macOS 或 Linux 上使用 fnpack 本地打包，暂未提供可直接安装的 FPK 或 ARM 版本。
 
-**[HeyPlay 1.0.0 社区版](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)** · [本地打包](docs/local-build.md) · [源码编译](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/BUILD.md)
+<table width="100%">
+  <tr><th>下载</th><th>内容</th><th>指南与校验</th></tr>
+  <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz">HeyPlay 打包工程</a></strong></td><td>已编译的接收器和音频库</td><td><a href="docs/local-build.md">本地打包</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">接收器源码</a></td><td>接收器、控制面板和 Go 依赖</td><td><a href="https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/BUILD.md">从源码编译</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">音频库源码</a></td><td>FFmpeg、ALSA、<a href="https://lame.sourceforge.io/">LAME</a> 和 OpenSSL</td><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">全部校验值</a></td></tr>
+</table>
 
-本次发布 x86-64 接收器源码、带预编译程序的 fnpack 开发者工程和对应音频库源码。尚无商店签名安装包。0.4.4 已在 Intel 飞牛完成原位升级和三协议设置恢复。1.0.0 本地验证见[发布记录](docs/development.md#heyplay-100)。小米妙播为实验性功能。本版仅支持经典 AirPlay，不支持 AirPlay 2。网易云音乐和 QQ 音乐请按具体发送端版本与曲目验证。
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/mobile-dark.png">
+  <source media="(max-width: 600px)" srcset="docs/images/mobile-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-dark.png">
+  <img src="docs/images/desktop-light.png" alt="HeyPlay 飞牛无线音频接收器控制面板，三种协议同时待机，音频输出选中 USB 音箱" width="100%">
+</picture>
+
+<details>
+<summary>查看飞牛手机 App 界面与音箱选择（示例设备）</summary>
+
+<table width="100%">
+  <tr><th width="360">浅色模式</th><th width="360">深色模式</th><th width="360">音频输出</th></tr>
+  <tr>
+    <td><img src="docs/images/mobile-light.png" alt="手机端开启 AirPlay、DLNA 和小米妙播" width="100%"></td>
+    <td><img src="docs/images/mobile-dark.png" alt="深色模式下的服务和协议开关" width="100%"></td>
+    <td><img src="docs/images/choice-light.png" alt="选择 USB 音箱、USB DAC 或 3.5 mm 模拟输出" width="100%"></td>
+  </tr>
+</table>
+</details>
+
+## 支持范围
+
+HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以连接 USB 音箱、USB DAC 或 3.5 mm 有源音箱。三种协议可同时待机，共用一个输出，每次播放一路。
+
+| 播放设备 | 投送入口 | 支持范围 |
+| --- | --- | --- |
+| iPhone、iPad、Mac | 控制中心 → 隔空播放 | 经典 AirPlay（RAOP），不支持 AirPlay 2 或多房间同步 |
+| 网易云音乐、QQ 音乐等 | 播放页 → 设备投放 → DLNA | UPnP AV MediaRenderer，取决于应用版本、网络权限和曲目 |
+| 部分小米手机、平板 | 控制中心 → 小米妙播 | Xiaomi MiPlay 实验性支持，取决于机型和系统版本 |
+
+## 使用与验证
 
 用管理员账号从飞牛桌面或手机 App 打开 **HeyPlay**，选好音箱和与手机同网的网卡。点「开启服务」启动三种局域网协议，或直接打开其中一项。点整行即生效。切换协议或设备可能短暂中断接收，单独修改自动恢复保持会话。手动停止后保持关闭。只在可信局域网使用。
 
@@ -14,15 +53,7 @@
 
 **接收实验** · [蓝牙音箱与配对流程](docs/bluetooth.md) · [华为 HiPlay 源码调查](docs/hiplay.md) · [本地验证方法](lab/README.md#外部接收端与蓝牙实验)。当前安装包可检查蓝牙硬件和服务，尚不支持蓝牙配对、A2DP 播放或 HiPlay。
 
-## 界面预览
-
-以下是本地模拟面板，使用示例网卡和音箱。[查看桌面版](docs/images/desktop-light.png)
-
-<p>
-  <img src="docs/images/mobile-light.png" width="31%" alt="手机浅色主面板">
-  <img src="docs/images/mobile-dark.png" width="31%" alt="手机深色主面板">
-  <img src="docs/images/choice-light.png" width="31%" alt="手机音频输出选项">
-</p>
+0.4.4 已在 Intel 飞牛完成原位升级和三协议设置恢复。1.0.0 本地验证见[发布记录](docs/development.md#heyplay-100)。
 
 ## 为什么这样做
 
