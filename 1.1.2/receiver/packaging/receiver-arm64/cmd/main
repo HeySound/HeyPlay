@@ -1,0 +1,61 @@
+#!/bin/sh
+set -eu
+umask 077
+fail() {
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then printf '%s\n' "$1" >> "$TRIM_TEMP_LOGFILE"; fi
+    printf '%s\n' "$1" >&2
+    exit 1
+}
+
+for dir in "${TRIM_APPDEST:-}" "${TRIM_PKGTMP:-}" "${TRIM_PKGVAR:-}"; do
+    case "$dir" in /*) [ "$dir" != / ] && [ -d "$dir" ] || fail "应用目录不可用" ;; *) fail "未获得应用目录" ;; esac
+done
+bin="$TRIM_APPDEST/heyplay"
+pidfile="$TRIM_PKGTMP/heyplay.pid"
+running() {
+    [ -r "$pidfile" ] && read -r pid < "$pidfile" || return 1
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$pid" -gt 1 ] && [ "/proc/$pid/exe" -ef "$bin" ] && kill -0 "$pid" 2>/dev/null
+}
+ready() { running && "$bin" status; }
+case "${1:-}" in
+    status) ready && exit 0; exit 3 ;;
+    start|stop) ;;
+    *) exit 1 ;;
+esac
+
+command -v flock >/dev/null || fail "需要系统提供 flock"
+exec 9>"$TRIM_PKGTMP/heyplay.lock"
+flock -w 10 9 || fail "操作仍在进行，请稍后重试"
+case "$1" in
+    start)
+        if running; then ready && exit 0; fail "已有进程，网关套接字未就绪"; fi
+        [ -x "$bin" ] || fail "缺少 HeyPlay 主程序"
+        [ -x "$TRIM_APPDEST/runtime/bin/ffmpeg" ] || fail "缺少音频运行组件"
+        [ -w "$TRIM_PKGVAR" ] || fail "无权写入应用私有目录"
+        "$bin" </dev/null >/dev/null 2>&1 9>&- &
+        child=$!
+        printf '%s\n' "$child" > "$pidfile"
+        i=0
+        while [ "$i" -lt 60 ]; do
+            ready && exit 0
+            kill -0 "$child" 2>/dev/null || break
+            i=$((i+1))
+            sleep 0.1
+        done
+        if running && [ "$pid" = "$child" ]; then kill -TERM "$child" 2>/dev/null || :; fi
+        fail "HeyPlay 未就绪，请核对应用身份、私有目录和网关套接字"
+        ;;
+    stop)
+        if running; then
+            kill -TERM "$pid" || fail "无法停止 HeyPlay"
+            i=0
+            while running; do
+                [ "$i" -lt 80 ] || fail "HeyPlay 未按时退出"
+                i=$((i+1))
+                sleep 0.1
+            done
+        fi
+        rm -f "$pidfile"
+        ;;
+esac

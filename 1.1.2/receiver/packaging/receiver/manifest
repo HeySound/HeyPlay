@@ -1,0 +1,13 @@
+appname=heyplay
+version=1.1.2
+display_name=HeyPlay
+desc=让经典 AirPlay、DLNA 和小米妙播（实验性）分别投到连接 NAS 的 USB 或 3.5 mm 音箱。仅限可信局域网。
+platform=x86
+source=thirdparty
+maintainer=HeySound
+maintainer_url=https://github.com/HeySound
+desktop_uidir=ui
+desktop_applaunchname=heyplay.main
+ctl_stop=true
+checkport=false
+disable_authorization_path=true
