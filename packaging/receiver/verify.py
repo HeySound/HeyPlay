@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Inspect a native x86 HeyPlay build without executing its payload."""
 import argparse
+import hashlib
 import io
 import json
 import re
@@ -9,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-DEFAULT = ROOT / "dist/heyplay-0.4.4-x86-debug.fpk"
+DEFAULT = ROOT / "dist/heyplay-1.0.0-x86-debug.fpk"
 HOOKS = {"cmd/main"} | {
     f"cmd/{action}_{phase}"
     for action in ("config", "install", "uninstall", "upgrade")
@@ -50,7 +51,7 @@ def inspect(name, data, mode):
     if elf or name == "heyplay" or ".so." in name or name.endswith((".so", ".real")):
         check(data[:6] == b"\x7fELF\x02\x01" and data[18:20] == b"\x3e\x00",
               f"expected x86-64 ELF in {name}")
-    if name == "heyplay" or name == "runtime/bin/ffmpeg":
+    if name in {"heyplay", "runtime/bin/ffmpeg", "runtime/bin/ffmpeg.real"}:
         check(mode & 0o111, f"{name} is not executable")
     if name == "runtime/bin/ffmpeg":
         check(elf or data.startswith((b"#!/bin/sh", b"#!/usr/bin/env sh", b"#!/bin/bash")),
@@ -95,7 +96,7 @@ def config(archive):
           "unexpected package permissions")
 
 
-def verify(path):
+def verify(path, compare=None):
     with tarfile.open(path) as outer:
         check(members(outer) == OUTER, "unexpected FPK contents")
         for name in HOOKS:
@@ -107,18 +108,30 @@ def verify(path):
         manifest = dict(map(str.strip, line.split("=", 1)) for line in lines)
         check(len(manifest) == len(lines), "duplicate manifest keys")
         # fnpack aligns keys, adds whitespace and writes the payload checksum.
-        check(bool(manifest.pop("checksum", None)), "missing package checksum")
+        payload = read(outer, "app.tgz")
+        # The fnpack payload checksum detects corruption, not publisher identity.
+        check(manifest.pop("checksum", "") == hashlib.md5(payload, usedforsecurity=False).hexdigest(),
+              "incorrect package checksum")
         expected = dict(line.split("=", 1) for line in (HERE / "manifest").read_text().splitlines())
         check(manifest == expected, "changed manifest")
         check((manifest["appname"], manifest["version"], manifest["platform"],
                manifest["display_name"], manifest["desktop_applaunchname"]) ==
-              ("heyplay", "0.4.4", "x86", "HeyPlay", "heyplay.main"), "manifest")
+              ("heyplay", "1.0.0", "x86", "HeyPlay", "heyplay.main"), "manifest")
         check("service_port" not in manifest, "management service port not permitted")
         config(outer)
-        with tarfile.open(fileobj=io.BytesIO(read(outer, "app.tgz")), mode="r:gz") as app:
+        with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as app:
             names = members(app)
             check({n for n in names if not n.startswith("runtime/")} == APP, "unexpected app files")
-            check("runtime/bin/ffmpeg" in names, "missing FFmpeg")
+            required = {"runtime/bin/ffmpeg", "runtime/bin/ffmpeg.real",
+                        "runtime/share/alsa/alsa.conf", "runtime/lib/libasound.so.2"}
+            check(required <= names, "missing runtime files")
+            if compare:
+                binary, runtime = compare
+                reference = {"runtime/" + f.relative_to(runtime).as_posix(): f
+                             for f in runtime.rglob("*") if f.is_file()}
+                check(names == APP | set(reference), "runtime inventory mismatch")
+                for name, source in [("heyplay", binary), *reference.items()]:
+                    check(read(app, name) == source.read_bytes(), f"payload mismatch for {name}")
             for name in names:
                 inspect(name, read(app, name), app.getmember(name).mode)
             config(app)
@@ -137,18 +150,19 @@ def verify(path):
                   and ui["control"]["accessPerm"] == "readonly", "mobile admin entry")
             for size, icon in ((64, "ICON.PNG"), (256, "ICON_256.PNG")):
                 logo = HERE / "icons" / icon
-                if logo.is_file():
-                    check(read(outer, icon) == read(app, f"ui/images/icon_{size}.png")
+                check(logo.is_file(), f"missing reference icon for {size}")
+                check(read(outer, icon) == read(app, f"ui/images/icon_{size}.png")
                           == logo.read_bytes(), f"icon mismatch for {size}")
-    print(path.name, "verified x86-64 native debug package")
+    print(path.name, "verified x86-64 native package contents")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--inputs", type=Path, nargs=2, metavar=("PROGRAM", "RUNTIME"))
     parser.add_argument("fpk", type=Path, nargs="?", default=DEFAULT)
+    parser.add_argument("--compare", type=Path, nargs=2, metavar=("PROGRAM", "RUNTIME"))
     args = parser.parse_args()
     if args.inputs:
         inputs(*args.inputs)
     else:
-        verify(args.fpk)
+        verify(args.fpk, args.compare)

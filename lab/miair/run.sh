@@ -80,7 +80,8 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     go run -race ./receiver -mode check-all
     dest="$root/../../dist"
     mkdir -p "$dest"
-    GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$dest/$out" ./receiver
+    go mod vendor
+    GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -mod=vendor -trimpath -buildvcs=false -ldflags="-s -w" -o "$dest/$out" ./receiver
     file "$dest/$out"
     exit 0
   fi

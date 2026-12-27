@@ -1,7 +1,7 @@
 appname=heyplay
-version=0.4.4
+version=1.0.0
 display_name=HeyPlay
-desc=局域网音频接收器测试版，支持选择 NAS 本机音频输出。协议兼容性和实际播放效果需在目标设备上验证。
+desc=让接在 NAS 上的 USB 音箱或 3.5 mm 有源音箱接收手机投送。支持经典 AirPlay、DLNA 和小米妙播（实验性），仅限可信局域网。
 platform=x86
 source=thirdparty
 maintainer=HeySound

@@ -432,7 +432,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>软件音量上限 30%</span>
-  <span>HeyPlay 0.4.4</span>
+  <span>HeyPlay 1.0.0</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -459,9 +459,10 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
   <p style="border:0;padding:0">将手机或电脑接入 NAS 所在的可信局域网。点击「开启服务」会开启全部协议，也可以直接点开单项。在下列入口中选择 <strong>HeyPlay</strong>。</p>
   <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。本版使用经典 AirPlay。</p></div></div>
-  <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在网易云音乐或 QQ 音乐播放页选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
-  <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>下拉小米手机控制中心，打开「小米妙播」选择音频设备。</p></div></div>
+  <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在支持 DLNA 的音乐应用中选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
+  <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>在支持妙播的小米设备上，从控制中心选择音频设备。此功能仍在实验中。</p></div></div>
   <p>没有声音时，请检查音箱是否切到 USB 声卡输入，以及其他应用是否正在使用声卡。手动停止服务后，应用重启也会保持关闭。</p>
+  <p>接收核心基于 MiAir Plus。音频组件使用 FFmpeg（GPLv3）、ALSA、LAME（lame.sourceforge.io）和 OpenSSL。许可与对应源码见同版发布页。</p>
 </dialog>
 <script nonce="{{.Nonce}}">
 (function(){
@@ -502,7 +503,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     el.textContent=content;
     return el;
   }
-  function choose(select){
+  // Keep the requested action in this picker only. Closing it cancels the
+  // intent, so a later change to a device cannot silently start a service.
+  function choose(select, intent=null){
     const list=$('#options'), audio=select.id==='device';
     $('#choice-title').textContent=select.getAttribute('aria-label');
     $('#advice').textContent=(audio?'选择音箱实际连接的输出。':'选择与手机同网的网卡。')+(mode==='on'?'切换将短暂中断接收。':'');
@@ -531,6 +534,18 @@ main.wait #working{display:flex;align-items:center;gap:9px}
         chooser.close();
         if(item.selected)return;
         select.value=item.value;
+        if(intent){
+          sync();
+          if(posting||stale)return;
+          const next=missing();
+          if(next){
+            if(!next.disabled)choose(next,intent);
+            return;
+          }
+          if(intent!==power)intent.checked=true;
+          submit(intent===power?'start-all':'quick');
+          return;
+        }
         select.dispatchEvent(new Event('change',{bubbles:true}));
       };
       list.append(button);
@@ -589,7 +604,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       sync();
       if(!next.disabled){
         setWarning(next.id==='device'?'请先选择音频输出':'请选择与手机同网的网络接口');
-        if(dialogs)choose(next);
+        if(dialogs)choose(next,protocol&&mode==='off'?field:null);
       }
       return;
     }
@@ -601,7 +616,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const btn=e.submitter;
     if(btn&&btn.value==='start-all'&&missing()){
       e.preventDefault();
-      if(dialogs&&!missing().disabled)choose(missing());
+      if(dialogs&&!missing().disabled)choose(missing(),power);
       return;
     }
     posting=true;
@@ -772,6 +787,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       }
       failures=0;
     }catch(e){
+      if(posting||stale||revision!==settings.elements.rev.value)return;
       if(++failures>=2)setWarning('状态暂时无法更新，请检查网络或重新打开 HeyPlay');
     }finally{checking=false}
   }

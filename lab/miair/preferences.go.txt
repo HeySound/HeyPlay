@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,9 +93,16 @@ func (p *panel) load() {
 		return
 	}
 	defer f.Close()
+	const maxSettings = 8192
+	if st, e := f.Stat(); e != nil || !st.Mode().IsRegular() || st.Size() > maxSettings {
+		p.fail("上次设置无效，请重新选择")
+		return
+	}
+	// A valid prefix of a damaged file must never authorize auto-start.
+	raw, err := io.ReadAll(io.LimitReader(f, maxSettings+1))
 	var v preferences
-	if st, e := f.Stat(); e != nil || !st.Mode().IsRegular() || st.Size() > 8192 ||
-		json.NewDecoder(f).Decode(&v) != nil || (v.Enabled && !(v.MiPlay || v.AirPlay || v.DLNA)) || v.Host == "" || v.Device == "" {
+	if err != nil || len(raw) > maxSettings || json.Unmarshal(raw, &v) != nil ||
+		(v.Enabled && !(v.MiPlay || v.AirPlay || v.DLNA)) || v.Host == "" || v.Device == "" {
 		p.fail("上次设置无效，请重新选择")
 		return
 	}

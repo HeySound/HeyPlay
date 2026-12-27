@@ -11,14 +11,14 @@
  	s := r.Snapshot()
  	id := s.UDN
 -	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>MiAir Plus</manufacturer><manufacturerURL>https://github.com/BearHero520/miair-plus</manufacturerURL><modelDescription>Xiaomi Audio Bridge</modelDescription><modelName>MiAir Plus</modelName><modelNumber>2.0</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><qq:X_QPlay_SoftwareCapability xmlns:qq="http://www.tencent.com">QPlay:2</qq:X_QPlay_SoftwareCapability><serviceList>`
-+	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>HeySound</manufacturer><manufacturerURL>https://github.com/HeySound</manufacturerURL><modelDescription>HeyPlay Audio Receiver</modelDescription><modelName>HeyPlay</modelName><modelNumber>0.4.1</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><serviceList>`
++	body := `<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0" xmlns:dlna="urn:schemas-dlna-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>` + esc(s.DLNAName) + `</friendlyName><manufacturer>HeySound</manufacturer><manufacturerURL>https://github.com/HeySound</manufacturerURL><modelDescription>HeyPlay Audio Receiver</modelDescription><modelName>HeyPlay</modelName><modelNumber>1.0.0</modelNumber><UDN>uuid:` + id + `</UDN><dlna:X_DLNADOC>DMR-1.50</dlna:X_DLNADOC><serviceList>`
  	for _, service := range []string{"AVTransport", "RenderingControl", "ConnectionManager"} {
  		prefix := "/dlna/" + id + "/" + service
 @@ -87,5 +87,5 @@
  		return
  	}
 -	w.Header().Set("Server", "Linux/3 UPnP/1.0 MiAirPlus/2.0")
-+	w.Header().Set("Server", "Linux/3 UPnP/1.0 HeyPlay/0.4.1")
++	w.Header().Set("Server", "Linux/3 UPnP/1.0 HeyPlay/1.0.0")
  	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
  	if req.Method == "GET" && parts[2] == "description.xml" {
 --- a/internal/dlna/ssdp.go
@@ -27,7 +27,7 @@
  	for id, location := range d.targets {
  		for _, t := range types(id) {
 -			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 MiAirPlus/2.0\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
-+			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/0.4.1\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
++			out = append(out, fmt.Sprintf("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\nLOCATION: %s\r\nNT: %s\r\nNTS: ssdp:%s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.0\r\nUSN: %s\r\n\r\n", location, t, kind, usn(id, t)))
  		}
  	}
 @@ -170,8 +170,8 @@
@@ -38,7 +38,7 @@
  						continue
  					}
 -					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 MiAirPlus/2.0\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
-+					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/0.4.1\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
++					p := fmt.Sprintf("HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=1800\r\nEXT:\r\nLOCATION: %s\r\nSERVER: Linux/3 UPnP/1.0 HeyPlay/1.0.0\r\nST: %s\r\nUSN: %s\r\n\r\n", location, kind, usn(id, kind))
  					_, _ = d.conn.WriteToUDP([]byte(p), addr)
  				}
 --- a/internal/dlna/renderer.go
@@ -93,10 +93,33 @@
 +		}
  		opt.CustomWriter = w
  	}
-@@ -378,4 +388,7 @@
+@@ -264,5 +274,10 @@
+ 	decArgs := []string{
+ 		"-hide_banner", "-loglevel", "error", "-nostdin",
+-		"-protocol_whitelist", "http,https,tcp,tls,crypto,file,pipe",
++		// Only the loopback proxy resolves sources and follows redirects.
++		// Decode single media streams, never nested playlists or files.
++		"-protocol_whitelist", "http,tcp",
++		"-format_whitelist", "aac,flac,mov,mp4,m4a,3gp,3g2,mj2,mp3,ogg,s16be,s16le,wav",
++		"-rw_timeout", "20000000",
++		"-http_proxy", "",
+ 		"-i", targetURL,
+ 	}
+@@ -329,7 +344,8 @@
+ 	go func() {
+ 		defer close(sess.done)
++		wait := sync.OnceValue(decCmd.Wait)
+ 		defer func() {
+ 			cancel()
+ 			_ = decOut.Close()
+-			_ = decCmd.Wait()
++			_ = wait()
+ 			sink.Close()
+@@ -378,4 +394,8 @@
  				}
  				if rerr == io.EOF {
-+					if input, ok := opt.CustomWriter.(interface{ MarkEOF() }); ok && playCtx.Err() == nil {
++					// A failed decoder also closes stdout. Only a clean exit advances the queue.
++					if input, ok := opt.CustomWriter.(interface{ MarkEOF() }); ok && wait() == nil && playCtx.Err() == nil {
 +						input.MarkEOF()
 +					}
  					_ = sink.Flush()
@@ -107,7 +130,7 @@
  	for attempt := 0; attempt < 2; attempt++ {
  		req, _ := http.NewRequestWithContext(ctx, method, e.URL, nil)
 -		req.Header.Set("User-Agent", "MiAirPlus/2.0")
-+		req.Header.Set("User-Agent", "HeyPlay/0.4.1")
++		req.Header.Set("User-Agent", "HeyPlay/1.0.0")
  		for _, k := range []string{"Range", "If-Range"} {
  			if v := r.Header.Get(k); v != "" {
 @@ -213,4 +213,7 @@
@@ -118,3 +141,33 @@
 +	}
  	w.WriteHeader(resp.StatusCode)
  	if r.Method == "HEAD" {
+@@ -635,2 +638,18 @@
++// CanDialAudioIP allows media servers on the LAN but not the NAS itself.
++// Check actual resolved IPs on each new connection, including redirects.
++func CanDialAudioIP(ip net.IP, local []net.Addr) bool {
++	if !ip.IsGlobalUnicast() {
++		return false
++	}
++	for _, addr := range local {
++		if iface, ok := addr.(*net.IPNet); ok && ip.Equal(iface.IP) {
++			return false
++		}
++	}
++	return true
++}
++
+ func safeDial(ctx context.Context, network, address string) (net.Conn, error) {
++	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
++	defer cancel()
+ 	host, port, err := net.SplitHostPort(address)
+@@ -644,5 +663,9 @@
++	local, err := net.InterfaceAddrs()
++	if err != nil {
++		return nil, err
++	}
+ 	dialer := net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
+ 	for _, ip := range ips {
+-		if ip.IP.IsLoopback() || ip.IP.IsUnspecified() || ip.IP.IsLinkLocalUnicast() || ip.IP.IsMulticast() {
++		if !CanDialAudioIP(ip.IP, local) {
+ 			return nil, errors.New("audio source resolves to a prohibited address")
+ 		}

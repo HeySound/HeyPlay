@@ -86,8 +86,19 @@ async page=>{
     await click(page.locator('.option').first());
     await page.locator('#choice-title').getByText('网络接口').waitFor({timeout:2000});
     await click(page.locator('.option').first());await ready();
+    assert(await active()===all,'initial selection starts all');
+    await page.goto(base+'?state=idle');
+    await press('[name=dlna]');
+    await click(page.locator('.option').first());
+    await click(page.locator('.option').first());await ready();
+    assert(await active()==='dlna auto','initial selection starts DLNA only');
+    await page.goto(base+'?state=idle');
     await press('.power');
-    assert(await active()===all,'initial selection');
+    await click(page.locator('.option').first());
+    await click(page.getByRole('button',{name:'取消选择'}));
+    await click(pickers.nth(1));
+    await click(page.locator('.option').first());await ready();
+    assert(await active()==='auto','cancelled start must stay off');
     return {touch,layouts:sizes.length,operations:posts.length,reloadsDuringControls:0};
   }finally{
     page.off('request',record);

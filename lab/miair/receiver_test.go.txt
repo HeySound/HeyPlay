@@ -80,6 +80,18 @@ func TestMiPlayHandoff(t *testing.T) {
 	}
 }
 
+func TestFailedDLNAStartup(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	s := &stack{cancel: cancel, bus: newBus(ctx, nil)}
+	defer s.close()
+	if err := s.startDLNA(ctx, setup{host: "::1", quiet: true}, config.Speaker{}); err == nil {
+		t.Fatal("IPv6 address accepted for a tcp4-only listener")
+	}
+	if s.music != nil || s.renderer != nil || s.web != "" || len(s.stop) != 0 {
+		t.Fatal("failed DLNA start left active components behind")
+	}
+}
+
 func TestOccupiedMiPlayPort(t *testing.T) {
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -257,6 +269,16 @@ func TestPanelAutoRestore(t *testing.T) {
 		t.Fatal("manual stop failed to override reboot")
 	}
 	v := reboot.saved
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p.settingsFile(), append(raw, []byte("\n{}")...), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if invalid := fresh(); invalid.pending || invalid.problem == "" {
+		t.Fatal("accepted trailing settings and scheduled an automatic start")
+	}
 	if v.matches([]choice{{v.Host, "other", true}}, []choice{{dev, "DAC", true}}) || v.matches([]choice{{v.Host, v.Network, true}}, []choice{{dev, "Another speaker", true}}) {
 		t.Fatal("accepted changed endpoint")
 	}

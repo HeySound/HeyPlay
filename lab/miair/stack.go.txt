@@ -48,8 +48,11 @@ func (s *stack) close() {
 		s.stop[i]()
 	}
 }
-func (s *stack) listen(ln net.Listener, handler http.Handler) {
-	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 4 * time.Second, IdleTimeout: 20 * time.Second, MaxHeaderBytes: 32 << 10}
+func (s *stack) listen(ln net.Listener, handler http.Handler, writeTimeout time.Duration) {
+	srv := &http.Server{
+		Handler: handler, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 12 * time.Second,
+		WriteTimeout: writeTimeout, IdleTimeout: 20 * time.Second, MaxHeaderBytes: 32 << 10,
+	}
 	s.stop = append(s.stop, func() { srv.Close(); ln.Close() })
 	go srv.Serve(ln)
 }
@@ -58,10 +61,32 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 	if err != nil {
 		return err
 	}
+	// Reserve both sockets and start discovery before publishing anything
+	// to the stack. Other protocols can keep running if DLNA fails.
+	ln, err := net.Listen("tcp4", net.JoinHostPort(c.host, "0"))
+	if err != nil {
+		proxyLn.Close()
+		return err
+	}
+	id := dlna.UUID(sp.DID)
+	if !c.quiet {
+		disc := dlna.NewDiscovery(c.host, ln.Addr().(*net.TCPAddr).Port)
+		disc.Set([]string{id})
+		if err := disc.Start(ctx); err != nil {
+			ln.Close()
+			proxyLn.Close()
+			return err
+		}
+		s.stop = append(s.stop, disc.Stop)
+	}
 	proxy := media.NewProxy("http://"+proxyLn.Addr().String(), rand.Text())
+	// Preserve access to the underlying transport for idle connection cleanup.
+	if tr, ok := proxy.Client.Transport.(*http.Transport); ok {
+		s.stop = append(s.stop, tr.CloseIdleConnections)
+	}
 	s.music = &musicTransport{next: proxy.Client.Transport}
 	proxy.Client.Transport = s.music
-	s.listen(proxyLn, proxy)
+	s.listen(proxyLn, proxy, 0) // Long-lived, loopback-only media stream.
 	ctrl := limited{localaudio.NewController(func() string { return c.ffmpeg }, func() string { return c.runtime }, nil, nil, func() int { return initialVolume })}
 	ctrl.SetOutput(func(o localaudio.SinkOptions) (io.WriteCloser, error) { return s.bus.begin(ctx, "DLNA"), nil })
 	s.stop = append(s.stop, ctrl.CloseAll)
@@ -69,7 +94,6 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 	s.stop = append(s.stop, renderer.Close)
 	events := dlna.NewEvents(ctx)
 	renderer.Notify = func() { events.Changed(renderer) }
-	id := dlna.UUID(sp.DID)
 	h := &dlna.HTTPHandler{Lookup: func(key string) *dlna.Renderer {
 		if key == id {
 			return renderer
@@ -78,24 +102,11 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 	}, Events: events}
 	mux := http.NewServeMux()
 	mux.Handle("/dlna/", h)
-	ln, err := net.Listen("tcp4", net.JoinHostPort(c.host, "0"))
-	if err != nil {
-		return err
-	}
-	if !c.quiet {
-		disc := dlna.NewDiscovery(c.host, ln.Addr().(*net.TCPAddr).Port)
-		disc.Set([]string{id})
-		if err := disc.Start(ctx); err != nil {
-			ln.Close()
-			return err
-		}
-		s.stop = append(s.stop, disc.Stop)
-	}
 	s.renderer = renderer
 	go renderer.ObserveLocal(ctx, s.bus.endedNormally)
 	s.dlnaID = id
 	s.web = ln.Addr().String()
-	s.listen(ln, mux)
+	s.listen(ln, mux, 25*time.Second)
 	return nil
 }
 

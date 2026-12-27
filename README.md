@@ -4,7 +4,9 @@
 
 让接在飞牛 NAS 上的有源音箱也能接收手机投送。这是一个原生 fnOS 应用，可独立开关经典 AirPlay、DLNA 和小米妙播。三种协议共用一个选定的输出，可选主板 3.5 mm、USB 音箱或 USB DAC。
 
-**Intel 调试版 0.4.4 已在飞牛上运行。** 从 0.4.3 升级后，经典 AirPlay、DLNA、小米妙播已自动恢复，原 USB 输出和有线网卡保持不变。蓝牙检测位于三项开关下方，独立于接收服务总开关。手机界面仍保留音箱状态卡片。网易云音乐和 QQ 音乐的手机发现与实际出声仍待验证。当前未启用 AirPlay 2，尚未正式发布。
+**[HeyPlay 1.0.0 社区版](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)** · [本地打包](docs/local-build.md) · [源码编译](https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/BUILD.md)
+
+本次发布 x86-64 接收器源码、带预编译程序的 fnpack 开发者工程和对应音频库源码。尚无商店签名安装包。0.4.4 已在 Intel 飞牛完成原位升级和三协议设置恢复。1.0.0 本地验证见[发布记录](docs/development.md#heyplay-100)。小米妙播为实验性功能。本版仅支持经典 AirPlay，不支持 AirPlay 2。网易云音乐和 QQ 音乐请按具体发送端版本与曲目验证。
 
 用管理员账号从飞牛桌面或手机 App 打开 **HeyPlay**，选好音箱和与手机同网的网卡。点「开启服务」启动三种局域网协议，或直接打开其中一项。点整行即生效。切换协议或设备可能短暂中断接收，单独修改自动恢复保持会话。手动停止后保持关闭。只在可信局域网使用。
 
@@ -24,7 +26,7 @@
 
 ## 为什么这样做
 
-首选基于 MiAir Plus 的接收模块做精简实验。HeyPlay 维护[每个输出的写入控制](internal/output/port.go)、声卡选择、诊断与飞牛权限。FusionPlay 用作另一套引擎的对照。两套上游补丁均单独保存，基础检查包不含接收器，0.2.0 调试包单独构建。
+本版在 MiAir Plus v2.2.0 接收模块上开发，接收器按 [GNU GPL v3](lab/miair/COPYING) 发布。HeyPlay 维护[每个输出的写入控制](internal/output/port.go)、声卡选择、诊断与飞牛权限。FusionPlay 用作另一套引擎的对照。两套上游补丁均单独保存，基础检查包不含接收器，0.2.0 调试包单独构建。
 
 - [源码评估和实测数据](docs/source-review.md) · 两个版本能做什么、复现了哪些问题、为什么这样取舍
 - [实验与复现步骤](lab/README.md) · 原版、回归测试、补丁、精简构建和共用输出实验
