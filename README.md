@@ -9,10 +9,10 @@
 **HeyPlay 1.0.0 社区版**适用于飞牛 fnOS x86_64（Intel / AMD）。在 macOS 或 Linux 上使用 fnpack 本地打包，暂未提供可直接安装的 FPK 或 ARM 版本。
 
 <table width="100%">
-  <tr><th width="235">下载</th><th width="845">内容与指南</th></tr>
+  <tr><th width="365">下载</th><th width="715">内容与指南</th></tr>
   <tr><td><strong><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz">打包工程</a></strong></td><td>预编译接收器和音频库 · <a href="docs/local-build.md">本地打包</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256">SHA-256</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">接收器源码</a></td><td>接收器、控制面板和 Go 依赖 · <a href="https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/BUILD.md">从源码编译</a></td></tr>
-  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">音频库源码</a></td><td>FFmpeg、ALSA、<a href="https://lame.sourceforge.io/">LAME</a> 和 OpenSSL · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">全部校验值</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-source.tar.gz">应用源码</a></td><td>接收器、控制面板和 Go 依赖 · <a href="https://github.com/HeySound/HeyPlay-Releases/blob/v1.0.0/BUILD.md">从源码编译</a></td></tr>
+  <tr><td><a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/HeyPlay-1.0.0-runtime-sources.tar.gz">依赖源码</a></td><td>FFmpeg、ALSA、<a href="https://lame.sourceforge.io/">LAME</a> 和 OpenSSL · <a href="https://github.com/HeySound/HeyPlay-Releases/releases/download/v1.0.0/SHA256SUMS">全部校验值</a></td></tr>
 </table>
 
 <picture>
@@ -40,7 +40,7 @@
 HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以连接 USB 音箱、USB DAC 或 3.5 mm 有源音箱。三种协议可同时待机，共用一个输出，每次播放一路。
 
 <table width="100%">
-  <tr><th width="235">协议</th><th width="845">投送入口与支持范围</th></tr>
+  <tr><th width="365">协议</th><th width="715">投送入口与支持范围</th></tr>
   <tr><td>AirPlay</td><td>iPhone、iPad 或 Mac → 控制中心 → 隔空播放。支持经典 AirPlay（RAOP），不支持 AirPlay 2 或多房间同步。</td></tr>
   <tr><td>DLNA</td><td>网易云音乐、QQ 音乐等 → 播放页 → 设备投放。支持 UPnP AV MediaRenderer，能否投送取决于应用版本、网络权限和曲目。</td></tr>
   <tr><td>小米妙播</td><td>小米手机或平板 → 控制中心 → 小米妙播。Xiaomi MiPlay 为实验性功能，需机型和系统版本支持。</td></tr>
