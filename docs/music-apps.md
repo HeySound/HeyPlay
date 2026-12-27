@@ -16,6 +16,11 @@
 
 [华为音箱支持表](https://consumer.huawei.com/cn/support/content/zh-cn00977484/)列出 Android 与 iOS 的网易云音乐及 QQ 音乐，鸿蒙 5 及以上列出 QQ 音乐，未列网易云。[小米音箱手册](https://ics-resources.xiaomi.com/ics-resources/articles/6066c6ebe4801400d6db9c70.html)对其设备的 iOS 支持说明不同。这些是相关音箱的兼容记录，不能据此保证特定客户端在 HeyPlay 上可用。
 
+## 华为手机的对照测试
+
+- 先播放普通曲目，在华为音乐或 QQ 音乐的应用内投播列表中搜索 HeyPlay。网易云音乐单独记录是否有投放入口。用面板显示的音源核对 DLNA，避免把名称相同的接收路径混在一起。华为对[支持 HiPlay 的音箱](https://consumer.huawei.com/cn/support/content/zh-cn16092129/)另有标识说明，HeyPlay 0.4.1 没有 HiPlay 接收器。
+- 若 HarmonyOS 7.0.0.105 及以上手机找不到 DLNA，先检查局域网与权限。有对应选项时，可以记下手机原设置，临时关闭「设置 → 多设备协同 → HUAWEI HiPlay」再比较设备列表，结束后恢复。[华为排查说明](https://consumer.huawei.com/cn/support/content/zh-cn16116598/)针对相关智能音箱，尚未证实 HeyPlay 也受此行为影响。
+
 ## 三个品牌的专项检查
 
 每款手机在同一可信局域网中使用同一音箱。点「开启服务」后检查 DLNA 已亮起。用普通在线音质分别测试网易云音乐、QQ 音乐。下表是待执行用例，依据见[品牌能力核对](protocols.md#oppo-vivo-与荣耀)。

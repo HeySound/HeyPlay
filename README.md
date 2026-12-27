@@ -8,6 +8,8 @@
 
 **[桌面与手机操作指南](docs/interface.md)** · [网易云音乐和 QQ 音乐测试](docs/music-apps.md) · [OPPO、vivo 与荣耀](docs/protocols.md#oppo-vivo-与荣耀) · [协议兼容性](docs/protocols.md) · [实机验证记录](docs/development.md#intel-接收器-041)
 
+**接收实验** · [蓝牙音箱与配对流程](docs/bluetooth.md) · [华为 HiPlay 源码调查](docs/hiplay.md) · [本地验证方法](lab/README.md#外部接收端与蓝牙实验)。这两项均未加入 0.4.1。
+
 ## 为什么这样做
 
 首选基于 MiAir Plus 的接收模块做精简实验。HeyPlay 维护[每个输出的写入控制](internal/output/port.go)、声卡选择、诊断与飞牛权限。FusionPlay 用作另一套引擎的对照。两套上游补丁均单独保存，基础检查包不含接收器，0.2.0 调试包单独构建。

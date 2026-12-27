@@ -1,0 +1,241 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+)
+
+// Only D-Bus replies are simulated. Open transfers two real pipe descriptors
+// to the receiver, just as it would transfer ownership of received Unix FDs.
+type fakeBlueALSA struct {
+	t                           *testing.T
+	bluez, alsa                 blueObjects
+	device, pcm                 blueProps
+	data, control, writer, peer *os.File
+	opened                      bool
+	afterOpen                   func()
+	revoked                     bool
+}
+
+func newFakeBlueALSA(t *testing.T) *fakeBlueALSA {
+	pipe := func() (*os.File, *os.File) {
+		r, w, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { r.Close(); w.Close() })
+		return r, w
+	}
+	m := &fakeBlueALSA{t: t, alsa: blueObjects{}, bluez: blueObjects{
+		"/org/bluez/hci0": {"org.bluez.Adapter1": {
+			"Powered": dbus.MakeVariant(true),
+			"UUIDs":   dbus.MakeVariant([]string{"0000110b-0000-1000-8000-00805f9b34fb"}),
+		}},
+	}}
+	m.data, m.writer = pipe()
+	m.control, m.peer = pipe()
+	m.device, m.pcm = m.addPhone(1)
+	return m
+}
+
+func (m *fakeBlueALSA) approved(device dbus.ObjectPath) bool {
+	return !m.revoked && m.bluez[device]["org.bluez.Device1"] != nil
+}
+
+func (m *fakeBlueALSA) addPhone(n int) (blueProps, blueProps) {
+	addr := fmt.Sprintf("02:00:00:00:00:%02X", n)
+	id := "/hci0/dev_" + strings.ReplaceAll(addr, ":", "_")
+	dev := dbus.ObjectPath("/org/bluez" + id)
+	device := blueProps{
+		"Adapter": dbus.MakeVariant(dbus.ObjectPath("/org/bluez/hci0")), "Address": dbus.MakeVariant(addr),
+		"Paired": dbus.MakeVariant(true), "Connected": dbus.MakeVariant(true), "Blocked": dbus.MakeVariant(false),
+	}
+	pcm := blueProps{
+		"Device": dbus.MakeVariant(dev), "Transport": dbus.MakeVariant("A2DP-sink"),
+		"Mode": dbus.MakeVariant("source"), "Running": dbus.MakeVariant(true),
+		"Format": dbus.MakeVariant(uint16(0x8210)), "Channels": dbus.MakeVariant(byte(2)), "Rate": dbus.MakeVariant(uint32(44100)),
+	}
+	m.bluez[dev] = map[string]blueProps{"org.bluez.Device1": device}
+	m.alsa[dbus.ObjectPath("/org/bluealsa"+id+"/a2dpsnk/source")] = map[string]blueProps{"org.bluealsa.PCM1": pcm}
+	return device, pcm
+}
+
+func (m *fakeBlueALSA) call(_ context.Context, service string, path dbus.ObjectPath, method string, args []any, dest ...any) error {
+	const list = "org.freedesktop.DBus.ObjectManager.GetManagedObjects"
+	switch {
+	case service == "org.bluez" && path == "/" && method == list && len(args) == 0:
+		return dbus.Store([]any{m.bluez}, dest...)
+	case service == "org.bluealsa" && path == "/org/bluealsa" && method == "org.freedesktop.DBus.Properties.GetAll" && len(args) == 1 && args[0] == "org.bluealsa.Manager1":
+		return dbus.Store([]any{blueProps{"Adapters": dbus.MakeVariant([]string{"hci0"}), "Profiles": dbus.MakeVariant([]string{"A2DP-sink"})}}, dest...)
+	case service == "org.bluealsa" && path == "/org/bluealsa" && method == list && len(args) == 0:
+		return dbus.Store([]any{m.alsa}, dest...)
+	case service == "org.bluealsa" && m.alsa[path] != nil && method == "org.bluealsa.PCM1.Open" && len(args) == 0 && !m.opened:
+		m.opened = true
+		if m.afterOpen != nil {
+			m.afterOpen()
+		}
+		data, err := syscall.Dup(int(m.data.Fd()))
+		if err != nil {
+			return err
+		}
+		ctrl, err := syscall.Dup(int(m.control.Fd()))
+		if err != nil {
+			syscall.Close(data)
+			return err
+		}
+		m.data.Close()
+		m.control.Close()
+		if err = dbus.Store([]any{dbus.UnixFD(data), dbus.UnixFD(ctrl)}, dest...); err != nil {
+			syscall.Close(data)
+			syscall.Close(ctrl)
+		}
+		return err
+	default:
+		m.t.Errorf("unexpected request: %s %s %s", service, path, method)
+		return errors.New("unexpected request")
+	}
+}
+
+// Test the peer, never inspect or close potentially recycled descriptor numbers.
+func (m *fakeBlueALSA) released(w *os.File) {
+	m.t.Helper()
+	if _, err := w.Write([]byte{0}); !errors.Is(err, syscall.EPIPE) {
+		m.t.Fatalf("pipe still open: %v", err)
+	}
+}
+
+func TestBlueALSAReceive(t *testing.T) {
+	for _, key := range []string{"Rate", "Sampling"} {
+		t.Run(key, func(t *testing.T) {
+			_, target, samples, ffmpeg := pcmInputFixture(t)
+			m := newFakeBlueALSA(t)
+			if key == "Sampling" {
+				m.pcm[key] = m.pcm["Rate"]
+				delete(m.pcm, "Rate")
+			}
+			if err := target.SetVolume(t.Context(), 100); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := m.writer.Write(pcmInputConstants(16, 1)); err != nil {
+				t.Fatal(err)
+			}
+			m.writer.Close()
+			if err := target.receiveA2DP(t.Context(), m.call, m.approved, ffmpeg); err != nil {
+				t.Fatal(err)
+			}
+			m.released(m.peer)
+			if samples.Len() != 4 {
+				t.Fatalf("expected a single stereo frame, got %d bytes", samples.Len())
+			}
+			for i, v := range []float64{16384, -8192} {
+				got := int16(binary.LittleEndian.Uint16(samples.Bytes()[2*i:]))
+				if float64(got) != math.Round(v*math.Pow(0.30, 1.8)) {
+					t.Fatalf("channel %d escaped shared gain: %d", i, got)
+				}
+			}
+		})
+	}
+}
+
+func TestBlueALSARejectWithoutHandoff(t *testing.T) {
+	for name, change := range map[string]func(*fakeBlueALSA){
+		"opposite-transport": func(m *fakeBlueALSA) { m.pcm["Transport"] = dbus.MakeVariant("A2DP-source") },
+		"opposite-mode":      func(m *fakeBlueALSA) { m.pcm["Mode"] = dbus.MakeVariant("sink") },
+		"unpaired":           func(m *fakeBlueALSA) { m.device["Paired"] = dbus.MakeVariant(false) },
+		"blocked":            func(m *fakeBlueALSA) { m.device["Blocked"] = dbus.MakeVariant(true) },
+		"disconnected":       func(m *fakeBlueALSA) { m.device["Connected"] = dbus.MakeVariant(false) },
+		"idle":               func(m *fakeBlueALSA) { m.pcm["Running"] = dbus.MakeVariant(false) },
+		"two-phones":         func(m *fakeBlueALSA) { m.addPhone(2) },
+		"bad-format":         func(m *fakeBlueALSA) { m.pcm["Format"] = dbus.MakeVariant(uint16(0xffff)) },
+		"powered-off": func(m *fakeBlueALSA) {
+			m.bluez["/org/bluez/hci0"]["org.bluez.Adapter1"]["Powered"] = dbus.MakeVariant(false)
+		},
+		"padded-24":           func(m *fakeBlueALSA) { m.pcm["Format"] = dbus.MakeVariant(uint16(0x8418)) },
+		"mono":                func(m *fakeBlueALSA) { m.pcm["Channels"] = dbus.MakeVariant(byte(1)) },
+		"bad-rate":            func(m *fakeBlueALSA) { m.pcm["Rate"] = dbus.MakeVariant(uint32(0)) },
+		"not-approved":        func(m *fakeBlueALSA) { m.revoked = true },
+		"revoked-after-open":  func(m *fakeBlueALSA) { m.afterOpen = func() { m.revoked = true } },
+		"unpaired-after-open": func(m *fakeBlueALSA) { m.afterOpen = func() { m.device["Paired"] = dbus.MakeVariant(false) } },
+		"stream-changed":      func(m *fakeBlueALSA) { m.afterOpen = func() { m.pcm["Sequence"] = dbus.MakeVariant(uint32(2)) } },
+	} {
+		t.Run(name, func(t *testing.T) {
+			b, target, samples, ffmpeg := pcmInputFixture(t)
+			previous := b.begin(t.Context(), "DLNA")
+			defer previous.Close()
+			frame := pcmInputConstants(16, 1)
+			if _, err := previous.Write(frame); err != nil {
+				t.Fatal(err)
+			}
+			m := newFakeBlueALSA(t)
+			change(m)
+			if _, err := m.writer.Write(frame); err != nil {
+				t.Fatal(err)
+			}
+			m.writer.Close()
+			if err := target.receiveA2DP(t.Context(), m.call, m.approved, ffmpeg); err == nil || m.opened != (m.afterOpen != nil) {
+				t.Fatalf("invalid endpoint accepted or wrong Open sequence: opened=%v, error=%v", m.opened, err)
+			}
+			if m.opened {
+				m.released(m.peer)
+			}
+			if b.active() != "DLNA" || !bytes.Equal(samples.Bytes(), frame) {
+				t.Fatal("rejected input disturbed DLNA")
+			}
+		})
+	}
+}
+
+func TestBlueALSAHandoffWhileSilent(t *testing.T) {
+	b, target, _, ffmpeg := pcmInputFixture(t)
+	m := newFakeBlueALSA(t)
+	old := b.begin(t.Context(), "DLNA")
+	defer old.Close()
+	frame := pcmInputConstants(16, 1)
+	if _, err := old.Write(frame); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.writer.Write(frame); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- target.receiveA2DP(t.Context(), m.call, m.approved, ffmpeg) }()
+	select {
+	case <-old.Done():
+	case err := <-done:
+		t.Fatal("ended before takeover:", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("Bluetooth never acquired the output")
+	}
+	if b.active() != target.label {
+		t.Fatal("missing Bluetooth source")
+	}
+	if _, err := m.peer.Write([]byte{0}); err != nil {
+		t.Fatal("controller released during playback:", err)
+	}
+	next := b.begin(t.Context(), "经典 AirPlay")
+	defer next.Close()
+	if _, err := next.Write(frame); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("replacement did not interrupt blocked PCM read")
+	}
+	m.released(m.writer)
+	m.released(m.peer)
+	if _, err := next.Write(frame); err != nil || b.active() != "经典 AirPlay" {
+		t.Fatal("Bluetooth teardown interrupted new owner")
+	}
+}

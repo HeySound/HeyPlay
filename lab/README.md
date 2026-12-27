@@ -42,6 +42,21 @@ git clone --depth=1 --branch v1.7.18 https://github.com/youyoudezhuzhu/FusionPla
 
 [实验入口](miair/receiver.go.txt)在临时精简树中编译，默认仅在本机检查经典 AirPlay RTSP 和 DLNA，禁止解码。开发机构建时先以竞态检测运行该模式，再生成 `dist/heyplay-lab-linux-amd64`。独立的命令行模式允许在专用 Linux 环境列出端点或指定单个局域网地址和声卡。该路径使用带补丁的本地输出控制器，尚未切换为共享物理写入端。真实接收需外部 FFmpeg、ALSA 后端，AirPlay 2 还需独立的原生运行库与时钟权限。局域网监听、音量上限和热插拔未做硬件验收，禁止对公网开放。自测包的桌面入口仅运行回环。
 
+### 外部接收端与蓝牙实验
+
+使用上面的 MiAir Plus 克隆和本机 FFmpeg。在仓库根目录运行以下命令。预览只写到指定的本地文件，可以用浏览器直接打开。
+
+```sh
+go test -race -count=1 ./internal/pairing
+./lab/miair/run.sh "$work/miair" pcm-input
+go run scripts/preview-pairing.go > "$work/HeyPlay-Bluetooth.html"
+```
+
+- [配对窗口](../internal/pairing/window.go)与[模拟界面](bluetooth/pairing.html)分别验证策略和操作，界面无网络请求。点「连接新设备」后可点「模拟手机请求」体验确认和拒绝。演示设备、配对码和系统成功事件均为模拟。详见[操作和接入限制](../docs/bluetooth.md)。
+- `pcm-input` 只在临时树增加 [godbus v5.2.4](https://github.com/godbus/dbus/tree/v5.2.4)、配对策略和这两组实验代码。执行 go vet 和三轮竞态测试，再交叉编译 Linux amd64 测试程序，结束后删除临时树。不会启动蓝牙、访问系统总线、打开声卡或修改调试包。
+- [BlueALSA 接收测试](miair/bluealsa_test.go.txt)模拟 D-Bus，使用操作系统管道。19 个场景覆盖新旧采样率字段、授权与配对复核、启动后序号变化、多个手机、错误方向和格式、阻塞读取、音量限制及 DLNA → 蓝牙 → AirPlay 换源。
+- [PCM 实验](miair/pcm_input_test.go.txt)以合成样本和内存输出验证 44.1、48、88.2、96、176.4、192 kHz 的双声道有符号小端 PCM，每个采样率分别测试 16、紧凑 24 和 32 位。输出统一为 44.1 kHz 双声道 16 位。另测空输入、截断、分块、跨协议接管和取消。实验不包含[华为 HiPlay](../docs/hiplay.md) 的无线发现、认证和媒体会话。
+
 ### Intel 接收器 0.4.1
 
 在仓库根目录运行，使用本页开头创建的 `$work` 和上游克隆。另需 GitHub CLI、fnpack 及支持 lavfi、AAC、FLAC、libmp3lame 编码和 FLV 封装的本机 FFmpeg。输出目录须为空或不存在。

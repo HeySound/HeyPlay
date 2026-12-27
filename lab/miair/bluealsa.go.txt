@@ -1,0 +1,165 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+
+	"github.com/BearHero520/miair-plus/internal/pairing"
+)
+
+// One explicit playback session using an already configured system bus.
+// BlueZ controls pairing. BlueALSA owns the local A2DP Sink and decoder.
+// Only the shared HeyPlay audio bus may open the user's ALSA output.
+type blueProps = map[string]dbus.Variant
+type blueObjects = map[dbus.ObjectPath]map[string]blueProps
+type blueCall func(context.Context, string, dbus.ObjectPath, string, []any, ...any) error
+
+// The caller supplies the current local approval for a BlueZ device and
+// cancels the session if the device is removed or approval is revoked.
+type blueApproval func(dbus.ObjectPath) bool
+
+func (b *audioBus) playBluetooth(ctx context.Context, conn *dbus.Conn, allowed blueApproval, ffmpeg string) error {
+	if conn == nil || !conn.SupportsUnixFDs() {
+		return errors.New("系统总线无法传递音频句柄")
+	}
+	call := func(ctx context.Context, service string, path dbus.ObjectPath, method string, args []any, dest ...any) error {
+		return conn.Object(service, path).CallWithContext(ctx, method, dbus.FlagNoAutoStart, args...).Store(dest...)
+	}
+	return targetFor(b, "蓝牙").receiveA2DP(ctx, call, allowed, ffmpeg)
+}
+
+const (
+	blueManager  = "org.freedesktop.DBus.ObjectManager.GetManagedObjects"
+	blueSinkUUID = "0000110b-0000-1000-8000-00805f9b34fb"
+)
+
+var (
+	hciPath  = regexp.MustCompile("^/org/bluez/hci[0-9]+$")
+	blueAddr = regexp.MustCompile("^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
+)
+
+func blueHas(props blueProps, key, value string) bool {
+	list, _ := props[key].Value().([]string)
+	return slices.ContainsFunc(list, func(s string) bool { return strings.EqualFold(s, value) })
+}
+
+// Require the same controller, device and direction in both services.
+// Neither a paired phone on another adapter nor an HFP microphone qualifies.
+func pairedSource(z blueObjects, mgr, pcm blueProps, path dbus.ObjectPath, allowed blueApproval) bool {
+	if pcm["Transport"].Value() != "A2DP-sink" || pcm["Mode"].Value() != "source" || pcm["Running"].Value() != true {
+		return false
+	}
+	device, _ := pcm["Device"].Value().(dbus.ObjectPath)
+	d := z[device]["org.bluez.Device1"]
+	if d["Connected"].Value() != true || d["Blocked"].Value() != false {
+		return false
+	}
+	adapter, _ := d["Adapter"].Value().(dbus.ObjectPath)
+	a := z[adapter]["org.bluez.Adapter1"]
+	if !hciPath.MatchString(string(adapter)) || a["Powered"].Value() != true ||
+		!blueHas(a, "UUIDs", blueSinkUUID) || !blueHas(mgr, "Adapters", strings.TrimPrefix(string(adapter), "/org/bluez/")) {
+		return false
+	}
+	address, _ := d["Address"].Value().(string)
+	address = strings.ToUpper(address)
+	if !blueAddr.MatchString(address) || address == "00:00:00:00:00:00" || address == "FF:FF:FF:FF:FF:FF" {
+		return false
+	}
+	if string(device) != string(adapter)+"/dev_"+strings.ReplaceAll(address, ":", "_") {
+		return false
+	}
+	if string(path) != "/org/bluealsa/"+strings.TrimPrefix(string(device), "/org/bluez/")+"/a2dpsnk/source" {
+		return false
+	}
+	return pairing.AllowReconnect(d["Paired"].Value() == true, allowed != nil && allowed(device))
+}
+
+type blueStream struct {
+	path       dbus.ObjectPath
+	rate, bits int
+	sequence   uint32
+}
+
+func selectA2DP(ctx context.Context, call blueCall, allowed blueApproval) (blueStream, error) {
+	var z, items blueObjects
+	var mgr blueProps
+	var stream blueStream
+	if call(ctx, "org.bluez", "/", blueManager, nil, &z) != nil {
+		return stream, errors.New("无法访问 BlueZ，请检查服务及系统总线权限")
+	}
+	if call(ctx, "org.bluealsa", "/org/bluealsa", "org.freedesktop.DBus.Properties.GetAll",
+		[]any{"org.bluealsa.Manager1"}, &mgr) != nil || !blueHas(mgr, "Profiles", "A2DP-sink") {
+		return stream, errors.New("无法使用 BlueALSA 的 A2DP 接收服务")
+	}
+	if call(ctx, "org.bluealsa", "/org/bluealsa", blueManager, nil, &items) != nil {
+		return stream, errors.New("无法读取蓝牙音频列表")
+	}
+	for path, obj := range items {
+		p := obj["org.bluealsa.PCM1"]
+		if !pairedSource(z, mgr, p, path, allowed) {
+			continue
+		}
+		if stream.path != "" {
+			return blueStream{}, errors.New("检测到多路蓝牙音频，请只保留一台手机播放")
+		}
+		rate, ok := p["Rate"]
+		if !ok {
+			rate = p["Sampling"]
+		} // BlueALSA 4
+		hz, _ := rate.Value().(uint32)
+		format, _ := p["Format"].Value().(uint16)
+		// Signed LE, byte count in bits 8..13. Reject padded 24-in-32.
+		bits := map[uint16]int{0x8210: 16, 0x8318: 24, 0x8420: 32}[format]
+		if bits == 0 || p["Channels"].Value() != byte(2) || !pcmRateSupported(int(hz)) {
+			return blueStream{}, errors.New("蓝牙音频格式暂不支持")
+		}
+		seq, _ := p["Sequence"].Value().(uint32)
+		stream = blueStream{path, int(hz), bits, seq}
+	}
+	if stream.path == "" {
+		return stream, errors.New("未发现已授权且正在传输媒体音频的蓝牙设备")
+	}
+	return stream, nil
+}
+
+func (t *inputTarget) receiveA2DP(ctx context.Context, call blueCall, allowed blueApproval, ffmpeg string) error {
+	setup, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	stream, err := selectA2DP(setup, call, allowed)
+	if err != nil {
+		return err
+	}
+	var audio, control dbus.UnixFD = -1, -1
+	err = call(setup, "org.bluealsa", stream.path, "org.bluealsa.PCM1.Open", nil, &audio, &control)
+	// The controller socket must stay open while consuming the audio pipe.
+	if control >= 0 && control != audio {
+		syscall.CloseOnExec(int(control))
+		defer syscall.Close(int(control))
+	}
+	if audio < 0 {
+		return errors.New("无法打开蓝牙音频流")
+	}
+	fd := int(audio)
+	syscall.CloseOnExec(fd)
+	if err != nil || control < 0 || audio == control || syscall.SetNonblock(fd, true) != nil {
+		syscall.Close(fd)
+		return errors.New("蓝牙音频流不可用")
+	}
+	// Go's poller lets Close interrupt a blocked read during a handoff.
+	src := os.NewFile(uintptr(fd), "bluealsa-pcm")
+	current, err := selectA2DP(setup, call, allowed)
+	if err != nil || current != stream || setup.Err() != nil {
+		src.Close()
+		return errors.New("蓝牙设备或格式已变更，请重新连接")
+	}
+	cancel()
+	return t.receivePCM(ctx, src, stream.rate, stream.bits, ffmpeg)
+}

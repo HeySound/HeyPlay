@@ -46,11 +46,11 @@ USB 声卡输出、主板模拟插孔和主板小喇叭是不同的端点。USB 
 | vivo / iQOO | [TWS 5 Pro 的 Wi-Fi 音频](https://www.vivo.com.cn/vivo/vivotws5pro/)使用适配手机和耳机之间的点对点链路，列表含网易云和 QQ 音乐。[智慧投屏](https://bbs.vivo.com.cn/newbbs/thread/38014538)以大屏和电脑为目标 | 专用耳机链路没有提供通用 NAS 接收方式。[部分旧机型的 DLNA 共享](https://www.vivo.com.cn/instructions/index?modelName=PD1709&pageId=24960)也不能证明当前手机支持全系统音频投放。分别测试 OriginOS 上的音乐应用入口 |
 | 荣耀 / MagicOS | [应用接续](https://www.honor.com/cn/support/content/zh-cn15891263/)依赖支持的同账号设备和应用。[音频分享](https://www.honor.com/cn/support/content/zh-cn15894614/)使用蓝牙 Auracast。[官方指引](https://www.honor.com/cn/support/content/zh-cn15384529/)区分系统与应用内 DLNA | 优先用应用内投放。区分 QQ 音乐的 QPlay 和普通 DLNA，额外检查返回桌面及锁屏后的连续播放 |
 
-[互传联盟的文件传输实现](https://github.com/est/mtapy)、[荣耀跨端服务示例](https://github.com/HONORDevelopers/ServiceSharing-Kit-demo)和 [MiracleCast](https://github.com/albfan/miraclecast) 分别处理文件、服务调用和屏幕镜像，均未作为音箱协议引入。要扩大手机系统音频覆盖，可另评估 [BlueALSA 的 A2DP 播放](https://github.com/arkq/bluez-alsa/blob/master/doc/bluealsa-aplay.1.rst)，前提是 NAS 具有可用的蓝牙适配器、BlueZ 服务和受控配对方式。当前未启用蓝牙。
+[互传联盟的文件传输实现](https://github.com/est/mtapy)、[荣耀跨端服务示例](https://github.com/HONORDevelopers/ServiceSharing-Kit-demo)和 [MiracleCast](https://github.com/albfan/miraclecast) 分别处理文件、服务调用和屏幕镜像，均未作为音箱协议引入。跨品牌的系统媒体播放另见[蓝牙音箱接收实验](bluetooth.md)。当前未启用蓝牙。
 
 ## 鸿蒙和星闪
 
-[HUAWEI HiPlay](https://consumer.huawei.com/cn/phones/hiplay/) 是华为无线流媒体技术，官网列出 HarmonyOS 6.0 及以上手机和平板、兼容音响以及直连方式。[华为开发者 FAQ](https://developer.huawei.com/consumer/cn/doc/harmonyOS-faqs/faqs-avsession-27/) 将 Cast+ 的 PCM 模式对应到 HiPlay，并说明第三方设备可以实现 DLNA 接收。手机应用的投播选择器 SDK 不能直接用作 NAS 接收器。本次未找到可集成并分发的公开 Linux x86_64 HiPlay 接收端 SDK，保留厂商合作和后续适配选项。
+[HUAWEI HiPlay](https://consumer.huawei.com/cn/phones/hiplay/) 是华为无线流媒体技术，官网列出 HarmonyOS 6.0 及以上手机和平板、兼容音响以及直连方式。[华为开发者 FAQ](https://developer.huawei.com/consumer/cn/doc/harmonyOS-faqs/faqs-avsession-27/) 将 Cast+ 的 PCM 模式对应到 HiPlay，并说明第三方设备可以实现 DLNA 接收。手机应用的投播选择器 SDK 不能直接用作 NAS 接收器。本次未找到可集成并分发的公开 Linux x86_64 HiPlay 接收端 SDK，详见[开源代码核对、商用 SDK 与接收端验证](hiplay.md)。
 
 先测华为音乐的 DLNA 路径。根据[华为操作说明](https://consumer.huawei.com/cn/support/content/zh-cn00977484/)，HarmonyOS 5.0 及以上在播放页左下角选择「投播设备」。这是应用内投播，能否发现 HeyPlay、能否播特定曲目均待核实。不要把它标成 HiPlay 或全系统音频转发。
 
@@ -58,7 +58,7 @@ USB 声卡输出、主板模拟插孔和主板小喇叭是不同的端点。USB 
 
 ## 其他候选
 
-1. [蓝牙 A2DP Sink](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/bluetooth.html) 可补充手机系统音频。先核查蓝牙适配器、BlueZ、配对授权与音频服务，避免与 NAS 系统服务争用硬件。
+1. [蓝牙 A2DP Sink](https://pipewire.pages.freedesktop.org/wireplumber/daemon/configuration/bluetooth.html) 可补充手机系统音频。已在本地模拟新设备配对与 BlueALSA 收流，实机仍须检查硬件、系统总线权限和音频后端。
 2. [Spotify Connect](https://developer.spotify.com/business/documentation/commercial-hardware/onboarding) 面向 Spotify 播放，正式产品需评估其合作与准入流程。
 3. [Google Cast](https://developers.google.com/cast/docs/overview) 提供接收应用开发方式，但公开的 Web Receiver / Android TV 接收应用依赖相应的 Cast 平台。尚不能据此让任意 Linux NAS 成为原生接收器。
 

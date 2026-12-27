@@ -1,0 +1,194 @@
+package main
+
+import (
+	"context"
+	"encoding/binary"
+	"errors"
+	"io"
+	"os/exec"
+	"path/filepath"
+	"sync"
+
+	"github.com/BearHero520/miair-plus/internal/localaudio"
+)
+
+func pcmRateSupported(rate int) bool {
+	switch rate {
+	case 44100, 48000, 88200, 96000, 176400, 192000:
+		return true
+	}
+	return false
+}
+
+// receivePCM is the local side of a receiver integration, not a wireless
+// protocol. Call once per playback session with decoded, interleaved stereo
+// signed little-endian samples (24-bit samples occupy three bytes).
+// Ownership transfers to this method. Close must unblock a pending Read.
+// A vendor adapter is responsible for establishing the session and reporting
+// its actual format. No URLs, remote command lines or broadcast listeners.
+func (t *inputTarget) receivePCM(parent context.Context, src io.ReadCloser, rate, bits int, ffmpeg string) error {
+	if src == nil {
+		return errors.New("missing PCM input")
+	}
+	closeInput := sync.OnceFunc(func() { _ = src.Close() })
+	defer closeInput()
+	if !pcmRateSupported(rate) {
+		return errors.New("unsupported PCM sample rate")
+	}
+	if bits != 16 && bits != 24 && bits != 32 {
+		return errors.New("unsupported PCM sample size")
+	}
+	direct := rate == 44100 && bits == 16
+	if !direct && !filepath.IsAbs(ffmpeg) {
+		return errors.New("missing local PCM converter")
+	}
+	if err := parent.Err(); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(parent)
+	defer cancel()
+	out := t.bus.begin(ctx, t.label)
+	defer out.Close()
+	// A different protocol can take the output even while this input is
+	// blocked waiting for its next chunk. Stop both the reader and FFmpeg.
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
+		select {
+		case <-out.Done():
+		case <-t.bus.ctx.Done():
+		case <-ctx.Done():
+		}
+		cancel()
+		closeInput()
+	}()
+	defer func() { cancel(); <-closed }()
+	sink, err := localaudio.OpenPCMSink(ctx, localaudio.SinkOptions{
+		Source: "local-pcm", SampleRate: 44100, Channels: 2, Volume: &t.gain, CustomWriter: out,
+	})
+	if err != nil {
+		return err
+	}
+	defer sink.Close()
+	if direct {
+		err = copyPCMFrames(src, 4, sink.WritePCM16LE)
+	} else {
+		err = convertPCM(ctx, ffmpeg, src, closeInput, rate, bits, sink.WritePCM16LE)
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}
+
+// Do not discard the tail of a pipe read. A read may split a sample or a
+// stereo frame. Emit complete frames promptly, with bounded memory.
+func copyPCMFrames(r io.Reader, width int, emit func([]byte) error) error {
+	block := make([]byte, 8192)
+	used, empty := 0, 0
+	wrote := false
+	for {
+		n, err := r.Read(block[used:])
+		if n > 0 {
+			empty = 0
+			used += n
+			if size := used - used%width; size > 0 {
+				if e := emit(block[:size]); e != nil {
+					return e
+				}
+				wrote = true
+				used = copy(block, block[size:used])
+			}
+		} else if err == nil {
+			empty++
+			if empty >= 100 {
+				return io.ErrNoProgress
+			}
+		}
+		if err != nil {
+			if err != io.EOF {
+				return err
+			}
+			if used != 0 || !wrote {
+				return io.ErrUnexpectedEOF
+			}
+			return nil
+		}
+	}
+}
+
+// The minimal x86 FFmpeg includes WAV, not all raw PCM demuxers. Supply a
+// local lengthless WAV header from validated numeric parameters. Only PCM
+// bytes follow it, and the converter can access only stdin and stdout.
+func pcmHeader(rate, bits int) []byte {
+	b := make([]byte, 44)
+	copy(b, "RIFF")
+	copy(b[8:], "WAVEfmt ")
+	copy(b[36:], "data")
+	le := binary.LittleEndian
+	le.PutUint32(b[4:], 0xffffffff)
+	le.PutUint32(b[16:], 16)
+	le.PutUint16(b[20:], 1)
+	le.PutUint16(b[22:], 2)
+	le.PutUint32(b[24:], uint32(rate))
+	le.PutUint32(b[28:], uint32(rate*bits/4))
+	le.PutUint16(b[32:], uint16(bits/4))
+	le.PutUint16(b[34:], uint16(bits))
+	le.PutUint32(b[40:], 0xffffffff)
+	return b
+}
+
+func convertPCM(parent context.Context, bin string, src io.Reader, closeInput func(), rate, bits int, write func([]byte) error) error {
+	ctx, cancel := context.WithCancel(parent)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, "-nostdin", "-v", "error", "-f", "wav",
+		"-protocol_whitelist", "pipe", "-ignore_length", "1", "-probesize", "32", "-analyzeduration", "1",
+		"-i", "pipe:0", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", "-f", "s16le", "-flush_packets", "1", "pipe:1")
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+	if err = cmd.Start(); err != nil {
+		return err
+	}
+	sent := make(chan error, 1)
+	go func() {
+		send := func(data []byte) error {
+			n, e := in.Write(data)
+			if e == nil && n != len(data) {
+				return io.ErrShortWrite
+			}
+			return e
+		}
+		e := send(pcmHeader(rate, bits))
+		if e == nil {
+			e = copyPCMFrames(src, bits/4, send)
+		}
+		_ = in.Close()
+		sent <- e
+	}()
+	readErr := copyPCMFrames(out, 4, write)
+	if readErr != nil {
+		cancel()
+	}
+	// If the converter exits while the source is silent, unblock the sender.
+	closeInput()
+	waitErr := cmd.Wait()
+	sendErr := <-sent
+	if readErr != nil && !errors.Is(readErr, io.ErrUnexpectedEOF) {
+		return readErr
+	}
+	if sendErr != nil {
+		return sendErr
+	}
+	if waitErr != nil {
+		return waitErr
+	}
+	return readErr
+}

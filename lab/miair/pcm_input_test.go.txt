@@ -1,0 +1,245 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"fmt"
+	"io"
+	"math"
+	"os/exec"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/BearHero520/miair-plus/internal/localaudio"
+)
+
+// Use the real gain and handoff path. Only the physical device is replaced.
+func pcmInputFixture(t *testing.T) (*audioBus, *inputTarget, *sampleWriter, string) {
+	t.Helper()
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	samples := new(sampleWriter)
+	b := newBus(t.Context(), func(ctx context.Context) (*localaudio.PCMSink, error) {
+		return localaudio.OpenPCMSink(ctx, localaudio.SinkOptions{
+			SampleRate: 44100, Channels: 2, CustomWriter: samples,
+		})
+	})
+	t.Cleanup(b.close)
+	return b, targetFor(b, "外部接收器"), samples, ffmpeg
+}
+
+type pcmInputSource struct {
+	io.ReadCloser
+	closed atomic.Bool
+}
+
+func (s *pcmInputSource) Close() error {
+	s.closed.Store(true)
+	return s.ReadCloser.Close()
+}
+
+// Deliberately split frames and samples, including packed 24-bit samples.
+type pcmInputChunks struct {
+	r io.Reader
+	i int
+}
+
+func (c *pcmInputChunks) Read(p []byte) (int, error) {
+	chunks := [...]int{1, 2, 7, 103, 257}
+	n := chunks[c.i%len(chunks)]
+	c.i++
+	return c.r.Read(p[:min(n, len(p))])
+}
+
+// Unequal, opposite-signed constants expose swapped channels, byte order
+// errors and accidental mono conversion without generating any music.
+func pcmInputConstants(bits, frames int) []byte {
+	var frame []byte
+	for _, v := range []int32{16384, -8192} {
+		packed := binary.LittleEndian.AppendUint32(nil, uint32(v)<<(bits-16))
+		frame = append(frame, packed[:bits/8]...)
+	}
+	return bytes.Repeat(frame, frames)
+}
+
+func TestPCMInputNormalize(t *testing.T) {
+	for _, rate := range []int{44100, 48000, 88200, 96000, 176400, 192000} {
+		for _, bits := range []int{16, 24, 32} {
+			t.Run(fmt.Sprintf("%dHz-%dbit", rate, bits), func(t *testing.T) {
+				_, target, samples, ffmpeg := pcmInputFixture(t)
+				if err := target.SetVolume(t.Context(), 100); err != nil {
+					t.Fatal(err)
+				}
+				in := pcmInputConstants(bits, rate/10)
+				src := &pcmInputSource{ReadCloser: io.NopCloser(&pcmInputChunks{r: bytes.NewReader(in)})}
+				if err := target.receivePCM(t.Context(), src, rate, bits, ffmpeg); err != nil {
+					t.Fatal(err)
+				}
+				if !src.closed.Load() {
+					t.Fatal("source left open after EOF")
+				}
+				// Exactly 100 ms at each rate, including the resampler's tail.
+				const frames = 4410
+				out := samples.Bytes()
+				if len(out) != frames*4 {
+					t.Fatalf("got %d bytes, want %d stereo S16LE frames", len(out), frames)
+				}
+				// PCMSink uses a perceptual volume curve. Ignore filter edges
+				// and allow a few quantization units for integer resampling.
+				gain := math.Pow(0.30, 1.8)
+				for i := 64; i < frames-64; i++ {
+					for ch, v := range []float64{16384, -8192} {
+						x := int16(binary.LittleEndian.Uint16(out[4*i+2*ch:]))
+						if math.Abs(float64(x)-v*gain) > 3 {
+							t.Fatalf("frame %d channel %d at 30%% cap: got %d, want %.0f", i, ch, x, v*gain)
+						}
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestPCMInputRejectBeforeHandoff(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		rate, bits, size int
+	}{
+		{"empty", 44100, 16, 0},
+		{"incomplete16", 44100, 16, 3},
+		{"incomplete24", 48000, 24, 5},
+		{"incomplete32", 192000, 32, 7},
+		{"invalid-bits", 44100, 20, 4096},
+		{"invalid-rate", 0, 16, 4096},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b, target, samples, ffmpeg := pcmInputFixture(t)
+			previous := b.begin(t.Context(), "DLNA")
+			defer previous.Close()
+			frame := pcmInputConstants(16, 1)
+			if _, err := previous.Write(frame); err != nil {
+				t.Fatal(err)
+			}
+			src := &pcmInputSource{ReadCloser: io.NopCloser(bytes.NewReader(make([]byte, tc.size)))}
+			if err := target.receivePCM(t.Context(), src, tc.rate, tc.bits, ffmpeg); err == nil {
+				t.Fatal("malformed source reported success")
+			}
+			if !src.closed.Load() || b.active() != "DLNA" || !bytes.Equal(samples.Bytes(), frame) {
+				t.Fatal("invalid input leaked, wrote audio or replaced the previous session")
+			}
+			if _, err := previous.Write(frame); err != nil {
+				t.Fatal("previous source can no longer write:", err)
+			}
+		})
+	}
+}
+
+func TestPCMInputTruncatedTail(t *testing.T) {
+	for _, rate := range []int{44100, 48000} {
+		t.Run(fmt.Sprint(rate), func(t *testing.T) {
+			_, target, _, ffmpeg := pcmInputFixture(t)
+			in := append(pcmInputConstants(16, rate/10), 0x11, 0x22, 0x33)
+			src := &pcmInputSource{ReadCloser: io.NopCloser(bytes.NewReader(in))}
+			if err := target.receivePCM(t.Context(), src, rate, 16, ffmpeg); err == nil || !src.closed.Load() {
+				t.Fatal("truncated final frame must report an error and release the source")
+			}
+		})
+	}
+}
+
+func TestPCMInputLiveHandoff(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		rate, bits int
+		cancel     bool
+	}{
+		{"replace-direct", 44100, 16, false},
+		{"replace-resampled", 48000, 24, false},
+		{"cancel-resampled", 96000, 32, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b, target, _, ffmpeg := pcmInputFixture(t)
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			old := b.begin(t.Context(), "DLNA")
+			defer old.Close()
+			frame := pcmInputConstants(16, 1)
+			if _, err := old.Write(frame); err != nil {
+				t.Fatal(err)
+			}
+			pr, pw := io.Pipe()
+			defer pr.Close()
+			defer pw.Close()
+			src := &pcmInputSource{ReadCloser: pr}
+			done := make(chan error, 1)
+			go func() { done <- target.receivePCM(ctx, src, tc.rate, tc.bits, ffmpeg) }()
+			// Leave the writer open. Neither handoff nor cancellation may
+			// depend on the sender closing a pipe that has gone quiet.
+			write := func(p []byte) {
+				t.Helper()
+				wrote := make(chan error, 1)
+				go func() { _, err := pw.Write(p); wrote <- err }()
+				select {
+				case err := <-wrote:
+					if err != nil {
+						t.Fatal(err)
+					}
+				case <-time.After(5 * time.Second):
+					t.Fatal("adapter did not consume live input")
+				}
+			}
+			// A direct source hands off on exactly one complete frame.
+			// For FFmpeg, include enough data to fill the resampling filter.
+			frames := tc.rate / 2
+			if tc.rate == 44100 && tc.bits == 16 {
+				frames = 1
+			}
+			in := pcmInputConstants(tc.bits, frames)
+			split := tc.bits/4 - 1
+			write(in[:split])
+			if b.active() != "DLNA" {
+				t.Fatal("partial first frame interrupted previous session")
+			}
+			write(in[split:])
+			select {
+			case <-old.Done():
+			case err := <-done:
+				t.Fatal("adapter returned before handoff:", err)
+			case <-time.After(5 * time.Second):
+				t.Fatal("no live handoff before EOF")
+			}
+			if b.active() != "外部接收器" {
+				t.Fatal("first audio did not take ownership")
+			}
+			var next *stream
+			if tc.cancel {
+				cancel()
+			} else {
+				next = b.begin(t.Context(), "经典 AirPlay")
+				defer next.Close()
+				if _, err := next.Write(frame); err != nil {
+					t.Fatal(err)
+				}
+			}
+			select {
+			case <-done:
+			case <-time.After(3 * time.Second):
+				t.Fatal("blocked source was not interrupted")
+			}
+			if !src.closed.Load() {
+				t.Fatal("reader not closed on interruption")
+			}
+			if next != nil {
+				if _, err := next.Write(frame); err != nil || b.active() != "经典 AirPlay" {
+					t.Fatal("old cleanup stopped successor")
+				}
+			} else if b.active() != "" {
+				t.Fatal("canceled source is still active")
+			}
+		})
+	}
+}

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HeyPlay · 蓝牙配对预览</title>
+<style>
+{{.}}
+main{max-width:888px;display:block}
+header{margin:0 4px 16px}
+header b{font-size:23px;letter-spacing:-.8px}
+header span,.note{font-size:13px;color:var(--sub)}
+.note{line-height:1.55;margin:10px 5px 0}
+.bt{background:linear-gradient(145deg,#54b6ff,#1754e6)}
+.row button{font-size:14px;color:var(--accent);padding-inline:9px;min-height:44px}
+.row .primary{color:#fff;padding-inline:16px}
+#open,#end{min-width:104px}
+#end,.danger{color:#e24c43}
+#end,.secondary{background:var(--paper)}
+.duration{display:flex;padding:3px;background:var(--paper);border-radius:18px;gap:2px;width:100%}
+.duration button{flex:1;padding:0 4px;color:var(--sub);font-size:13px;border-radius:16px}
+.duration [aria-pressed=true]{background:var(--panel);color:var(--accent);box-shadow:var(--rim)}
+#timebox{padding:14px 0 16px;border-top:1px solid var(--line)}
+#timebox b{display:block;font-size:13px;font-weight:550;color:var(--sub);margin:0 0 9px 4px}
+#status,#expiry{font-variant-numeric:tabular-nums}
+#status{white-space:normal}
+#simulate{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto;padding:0 16px;color:var(--accent)}
+#empty{padding:20px 0;display:flex;align-items:center;gap:13px;color:var(--sub);font-size:14px}
+#empty p{line-height:1.6}
+#empty svg{color:var(--sub)}
+#devices .label small{white-space:normal}
+#devices .tile{background:linear-gradient(155deg,#8ca4c6,#4c6182)}
+.dialog-hero{display:grid;place-items:center;margin:4px auto 16px;width:56px;height:56px;border-radius:19px}
+.dialog-hero svg{width:34px;height:34px}
+dialog{text-align:center}
+dialog h2{font-size:21px;color:var(--ink);font-weight:660}
+dialog .detail{font-size:14px;line-height:1.6;color:var(--sub);margin:0 auto 12px}
+#code{display:block;letter-spacing:.14em;padding-left:.14em;font-size:34px;font-weight:650;font-variant-numeric:tabular-nums;margin:16px auto;background:var(--paper);padding-block:12px;border-radius:18px}
+.actions{display:flex;gap:12px;margin-top:19px}
+.actions button{flex:1;padding:0 9px;min-height:47px}
+#feedback{color:var(--accent)}
+@media(min-width:721px){.panels{grid-template-columns:1.25fr 1fr}.group{padding-inline:16px}.row{gap:10px}.row .primary{padding-inline:12px}}
+@media(max-width:720px){
+ main{padding-top:10px}header{margin:0 3px 10px}header b{font-size:19px}header span{font-size:12px}
+ .panels{gap:16px;margin-top:18px}.row{min-height:74px;gap:10px}.note{font-size:12px}
+ .row .primary{padding-inline:12px}#timebox{padding:12px 0 14px}#timebox b{margin-bottom:6px}
+ #simulate{margin:9px auto 0}.duration button{font-size:13px}
+ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:24px 20px max(22px,env(safe-area-inset-bottom))}
+}
+@media(max-width:359px){.row{gap:7px}#open,#end{min-width:88px;font-size:13px;padding-inline:9px}.duration button{font-size:12px}.row .label b{font-size:14px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="bluetooth" viewBox="0 0 24 24"><path d="M6 6l11 11-5 4V3l5 4L6 18"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></symbol>
+</defs></svg>
+<main data-mode="on">
+<header><b>HeyPlay</b><span>蓝牙配对预览 · 不连接 NAS</span></header>
+<section class="hero" aria-label="接收状态">
+{{template "speaker"}}
+<div class="hero-inner">
+<div class="status"><i></i><span id="service">服务已开启</span></div>
+<h1 id="active">等待投送</h1>
+<p id="helptext">音频输出 · USB 音箱</p>
+<button id="power" class="power glass stop">{{template "power"}}<span>停止服务</span></button>
+</div>
+</section>
+<div class="panels">
+<section>
+<h2>蓝牙接收</h2>
+<div class="group">
+<div class="row">
+<span class="tile bt"><svg aria-hidden="true"><use href="#bluetooth"/></svg></span>
+<div class="label"><b>HeyPlay</b><small id="status">仅已配对设备可回连</small></div>
+<button id="open" class="primary">连接新设备</button>
+<button id="end" hidden>结束配对</button>
+</div>
+<div id="timebox">
+<b>新设备可发现时长</b>
+<div class="duration" role="group" aria-label="新设备可发现时长">
+<button data-duration="120" aria-pressed="true">2 分钟</button>
+<button data-duration="180" aria-pressed="false">3 分钟</button>
+<button data-duration="300" aria-pressed="false">5 分钟</button>
+<button data-duration="0" aria-pressed="false">持续</button>
+</div>
+</div>
+</div>
+<p class="note" id="hint">首次配对需要你确认。配对成功或倒计时结束后，HeyPlay 将对新设备隐藏。</p>
+<p class="note" role="status" id="feedback" hidden></p>
+<button class="glass" id="simulate" hidden><svg width="18" height="18" aria-hidden="true"><use href="#phone"/></svg>模拟手机请求</button>
+</section>
+<section>
+<h2>已配对设备</h2>
+<div class="group" id="devices">
+<div id="empty"><svg width="30" height="30" aria-hidden="true"><use href="#phone"/></svg><p>还没有配对的手机<br>点「连接新设备」开始配对</p></div>
+</div>
+<p class="note">已配对的手机可以在蓝牙列表里直接选择 HeyPlay。连接后，播放媒体才会切换音源。</p>
+</section>
+</div>
+</main>
+<dialog id="request" aria-labelledby="request-title" aria-describedby="check">
+<div class="tile bt dialog-hero"><svg aria-hidden="true"><use href="#bluetooth"/></svg></div>
+<h2 id="request-title"></h2>
+<div class="detail" id="check">请核对手机上的配对码。号码不同或不认识这台设备，请拒绝。</div>
+<output id="code"></output>
+<div class="detail" id="expiry"></div>
+<div class="actions"><button id="deny" class="secondary danger" autofocus>拒绝</button><button id="allow" class="primary">确认配对</button></div>
+</dialog>
+<dialog id="continuous" aria-labelledby="continuous-title">
+<h2 id="continuous-title">持续对附近设备可见？</h2>
+<div class="detail">新设备需要逐台确认。手动结束配对或停止服务后恢复为 2 分钟。</div>
+<div class="actions"><button id="cancel" class="secondary" autofocus>取消</button><button id="proceed" class="primary">持续可发现</button></div>
+</dialog>
+<script>
+'use strict';
+// Self-contained interaction model. No phone, radio, network or storage access.
+const $ = s => document.querySelector(s);
+const modes = [...document.querySelectorAll('[data-duration]')];
+let running = true, duration = 120, until = 0, pending = null;
+let connected = '', serial = 0;
+const request = $('#request'), continuous = $('#continuous'), phones = [];
+const format = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const timeLeft = t => Math.max(0, Math.ceil((t-Date.now())/1000));
+function feedback(s) {
+  $('#feedback').textContent=s;
+  $('#feedback').hidden=!s;
+}
+function clearRequest(){
+  pending=null;
+  request.close();
+}
+function end(s){
+  until=0;
+  if(!duration)duration=120;
+  clearRequest();
+  continuous.close();
+  feedback(s);
+  draw();
+}
+function updateTime(){
+  if(until && until<=Date.now()){
+    end('配对时间已到。已连接的手机仍可播放。');
+    return;
+  }
+  if(pending){
+    if(pending.expires<=Date.now()){
+      clearRequest();
+      feedback('请求已超时，未允许连接。');
+      draw();
+      return;
+    }
+    $('#expiry').textContent=timeLeft(pending.expires)+' 秒后自动拒绝';
+  }
+  $('#status').textContent=!running?'服务已关闭':!until?'仅已配对设备可回连':
+    duration?'可发现 · '+format(timeLeft(until)):'持续可发现';
+}
+function draw(){
+  $('main').dataset.mode=running?'on':'off';
+  $('#power').className=running?'power glass stop':'power primary';
+  $('#power span').textContent=running?'停止服务':'开启服务';
+  $('#service').textContent=running?'服务已开启':'服务已关闭';
+  $('#active').textContent=!running?'蓝牙已关闭':connected?'蓝牙已连接':'等待投送';
+  $('#helptext').textContent=connected||'音频输出 · USB 音箱';
+  $('#open').hidden=!!until;
+  $('#open').disabled=!running;
+  $('#end').hidden=!until;
+  $('#simulate').hidden=!until;
+  $('#timebox').hidden=!!until;
+  for(const el of modes){
+    el.disabled=!running;
+    el.setAttribute('aria-pressed', Number(el.dataset.duration)===duration);
+  }
+  $('#hint').textContent=!running?'开启服务后才可配对和回连。':
+    until?'在手机的「设置 → 蓝牙」里选择 HeyPlay，回到这里确认。'+(duration?'':'持续可发现期间仍需逐台确认。'):
+    duration?'首次配对需要你确认。配对成功或倒计时结束后，HeyPlay 将对新设备隐藏。':'持续对附近设备可见，每台新设备都要你确认。';
+  $('#empty').hidden=phones.length>0;
+  for(const device of phones){
+    const active=device.name===connected;
+    device.row.querySelector('small').textContent=active?'已连接 · 等待播放':'已配对';
+    const toggle=device.row.querySelector('button');
+    toggle.textContent=active?'模拟断开':'模拟回连';
+    toggle.disabled=!running;
+  }
+  updateTime();
+}
+function addPhone(name) {
+  const row=document.createElement('div');
+  row.className='row';
+  row.innerHTML='<span class="tile"><svg aria-hidden="true"><use href="#phone"/></svg></span><div class="label"><b></b><small></small></div><button></button>';
+  row.querySelector('b').textContent=name;
+  row.querySelector('button').onclick=()=>{
+    connected=connected===name?'':name;
+    feedback(connected?'已回连，无需重新配对。':'已断开，保留配对记录。');
+    draw();
+  };
+  phones.push({name,row});
+  connected=name;
+  $('#devices').append(row);
+}
+for(const el of modes)el.onclick=()=>{
+  if(!running || until)return;
+  duration=Number(el.dataset.duration);
+  feedback('');
+  draw();
+};
+$('#power').onclick=()=>{
+  running=!running;
+  connected='';
+  end('');
+};
+function start(){
+  if(!running || until)return;
+  until=duration?Date.now()+1000*duration:Infinity;
+  feedback('');
+  draw();
+}
+$('#open').onclick=()=>duration?start():continuous.showModal();
+$('#cancel').onclick=()=>continuous.close();
+$('#proceed').onclick=()=>{continuous.close();start()};
+$('#end').onclick=()=>end('已停止接收新配对。');
+$('#simulate').onclick=()=>{
+  updateTime();
+  if(!until || pending)return;
+  const name=['HUAWEI Mate','iPhone','小米手机'][serial]||('手机 '+(serial+1));
+  pending={name,expires:Math.min(until,Date.now()+30000)};
+  $('#request-title').textContent='允许「'+name+'」配对？';
+  $('#code').textContent=String(326085+serial*137).slice(-6);
+  feedback('');
+  updateTime();
+  if(pending)request.showModal();
+};
+function decide(allow){
+  updateTime();
+  if(!pending)return;
+  if(!allow){
+    clearRequest();
+    feedback('已拒绝，可继续等待其他手机。');
+    draw();
+    return;
+  }
+  // Simulate a successful pairing event from the OS.
+  addPhone(pending.name);
+  serial++;
+  clearRequest();
+  if(duration)end('已配对，已自动结束新设备配对。');
+  else{feedback('已配对，其他新设备仍需确认。');draw()}
+}
+$('#deny').onclick=()=>decide(false);
+$('#allow').onclick=()=>decide(true);
+request.oncancel=e=>{e.preventDefault();decide(false)};
+document.addEventListener('visibilitychange',updateTime);
+setInterval(updateTime,250);
+draw();
+</script>
+</body>
+</html>

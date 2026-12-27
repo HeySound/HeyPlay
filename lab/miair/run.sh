@@ -5,7 +5,11 @@ root="$(cd "$(dirname "$0")" && pwd)"
 src=${1:?Pass a local miair-plus git checkout containing v2.2.0}
 mode=${2:-patched}
 out=heyplay-lab-linux-amd64
-if [[ "$mode" == app-x86 ]]; then
+pcm_lab=false
+if [[ "$mode" == pcm-input ]]; then
+  pcm_lab=true
+  mode=receiver-x86
+elif [[ "$mode" == app-x86 ]]; then
   out=heyplay-receiver-linux-amd64
   mode=receiver-x86
 fi
@@ -47,10 +51,27 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     for patch in miplay position music; do git apply "$root/$patch.patch"; done
     cp "$root/local_test.go.txt" internal/localaudio/heyplay_test.go
     cp "$root/position_test.go.txt" internal/localaudio/heyplay_position_test.go
-    go test -race -count=1 -timeout 40s -run '^TestHeyPlayPlayFrom' ./internal/localaudio
     cp "$root/receiver.go.txt" receiver/main.go
     cp "$root/receiver_test.go.txt" receiver/main_test.go
     cp "$root/music_test.go.txt" receiver/music_test.go
+    # Keep the external audio experiments and D-Bus client out of both FPKs.
+    if [[ "$pcm_lab" == true ]]; then
+      mkdir internal/pairing
+      cp "$root/../../internal/pairing/window.go" internal/pairing/
+      go mod edit -require=github.com/godbus/dbus/v5@v5.2.4
+      go mod download github.com/godbus/dbus/v5
+      go mod verify
+      for f in pcm_input bluealsa; do
+        cp "$root/$f.go.txt" "receiver/$f.go"
+        cp "$root/${f}_test.go.txt" "receiver/${f}_test.go"
+      done
+      go vet ./receiver
+      go test -race -count=3 -timeout=90s -v -run '^Test(PCMInput|BlueALSA)' ./receiver
+      GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go test -c -o "$work/pcm-input.test" ./receiver
+      file "$work/pcm-input.test"
+      exit 0
+    fi
+    go test -race -count=1 -timeout 40s -run '^TestHeyPlayPlayFrom' ./internal/localaudio
     go vet ./receiver
     go test -race -count=3 -timeout 60s ./receiver
     cp "$root/mi_bridge_test.go.txt" internal/miplay/heyplay_test.go
