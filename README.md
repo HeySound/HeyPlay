@@ -4,7 +4,9 @@
 <p align="center">飞牛 NAS 无线音频接收器，支持经典 AirPlay、DLNA 和小米妙播（实验性）。</p>
 <p align="center"><a href="https://heysound.github.io/">HeySound</a> · <a href="https://github.com/HeySound/HeyPlay-Releases">社区版主页</a> · <a href="https://github.com/HeySound/HeyPlay-Releases/blob/main/README_EN.md">English</a> · <a href="https://www.bilibili.com/video/BV1CW2jz9EDE/">42 秒演示</a> · <a href="docs/development.md">开发记录</a></p>
 
-**本地测试版 1.1.0** 支持[按协议分配音箱](docs/interface.md#按协议分配音箱)。三种协议最多对应三路独立输出。下方下载仍是已发布的 1.0.1 单输出社区版。
+**当前源码为 1.1.0 测试版**，支持[按协议分配音箱](docs/interface.md#按协议分配音箱)，最多三路独立输出。[从源码构建测试版](lab/README.md#intel-接收器-110-测试版) · [Intel 飞牛双路实测](docs/development.md#intel-飞牛双路实测)
+
+下方提供 **1.0.1 正式社区版** 下载。该版本的三种协议共用一个输出。
 
 ## 下载
 
@@ -39,7 +41,7 @@
 
 ## 支持范围
 
-HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以连接 USB 音箱、USB DAC 或 3.5 mm 有源音箱。三种协议可同时待机，共用一个输出，每次播放一路。
+HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以连接 USB 音箱、USB DAC 或 3.5 mm 有源音箱。三种协议可同时待机。1.1.0 默认共用一个输出，也可将 AirPlay 分配到 USB 音箱、DLNA 分配到 3.5 mm 模拟口，分别播放。每个输出一次接收一路音频。
 
 <table width="100%">
   <tr><th width="365">协议</th><th width="715">投送入口与支持范围</th></tr>
@@ -50,12 +52,13 @@ HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以�
 
 ## 开发计划 · TODO
 
-- [ ] **多路输出**　同时使用多只 USB 音箱、USB 与 3.5 mm，或多个独立的 3.5 mm 输出。
-- [ ] **分区播放**　不同设备通过不同协议或同一协议分别投送，每个房间独立控制音乐和音量。
+- [x] **按协议分配输出**　1.1.0 测试版已在 Intel 飞牛上通过 USB 与 3.5 mm 并发静音写入检查。
+- [ ] **多路实机试听**　验证多只 USB 音箱、USB 与 3.5 mm、多个独立模拟输出的同时播放。
+- [ ] **同协议多设备**　多部手机通过同一协议分别投送，每个房间独立控制音乐和音量。
 - [ ] **同曲同步**　一次投送，多只音箱一起播放，自动补偿延迟并持续校正时钟偏差。
 - [ ] **ARM64 适配**　在 ARM 飞牛上验证安装、投送和真实音频输出。
 
-以上为开发计划。多个 3.5 mm 接口需要声卡提供独立输出，一分二线只能复制同一路声音。
+多个 3.5 mm 接口需要声卡提供独立输出，一分二线只能复制同一路声音。
 
 ## 使用与验证
 
