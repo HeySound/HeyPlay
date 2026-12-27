@@ -49,10 +49,11 @@ git clone --depth=1 --branch v1.7.18 https://github.com/youyoudezhuzhu/FusionPla
 ```sh
 go test -race -count=1 ./internal/pairing
 ./lab/miair/run.sh "$work/miair" pcm-input
-go run scripts/preview-pairing.go > "$work/HeyPlay-Bluetooth.html"
+go run scripts/preview-pairing.go > "$work/HeyPlay.html"
 ```
 
-- [配对窗口](../internal/pairing/window.go)与[模拟界面](bluetooth/pairing.html)分别验证策略和操作，界面无网络请求。点「连接新设备」后可点「模拟手机请求」体验确认和拒绝。演示设备、配对码和系统成功事件均为模拟。详见[操作和接入限制](../docs/bluetooth.md)。
+- [配对窗口](../internal/pairing/window.go)与[完整面板中的蓝牙入口](bluetooth/pairing.html)分别验证策略和操作，界面无网络请求。保留原有三项开关和设备选择。从「蓝牙接收 → 配对与管理」点「连接新设备」后可点「模拟手机请求」体验确认和拒绝。演示设备、配对码和系统成功事件均为模拟。详见[操作和接入限制](../docs/bluetooth.md)。
+- [面板联动回归](bluetooth/check-panel.js)需通过 Playwright CLI 运行。将生成的 HeyPlay.html 单独放入空的预览目录，使用仅监听 127.0.0.1 的静态服务器。打开该页后在临时输出目录运行 `playwright-cli run-code --filename=/绝对路径/heyplay/repo/lab/bluetooth/check-panel.js`。脚本仅接受本机预览页，验证九种视口、原三协议、总开关、投送指南、两个设备选择器、自动恢复，以及配对前后设置保持。截图输出到运行目录。
 - `pcm-input` 只在临时树增加 [godbus v5.2.4](https://github.com/godbus/dbus/tree/v5.2.4)、配对策略和这两组实验代码。执行 go vet 和三轮竞态测试，再交叉编译 Linux amd64 测试程序，结束后删除临时树。不会启动蓝牙、访问系统总线、打开声卡或修改调试包。
 - [BlueALSA 接收测试](miair/bluealsa_test.go.txt)模拟 D-Bus，使用操作系统管道。19 个场景覆盖新旧采样率字段、授权与配对复核、启动后序号变化、多个手机、错误方向和格式、阻塞读取、音量限制及 DLNA → 蓝牙 → AirPlay 换源。
 - [PCM 实验](miair/pcm_input_test.go.txt)以合成样本和内存输出验证 44.1、48、88.2、96、176.4、192 kHz 的双声道有符号小端 PCM，每个采样率分别测试 16、紧凑 24 和 32 位。输出统一为 44.1 kHz 双声道 16 位。另测空输入、截断、分块、跨协议接管和取消。实验不包含[华为 HiPlay](../docs/hiplay.md) 的无线发现、认证和媒体会话。

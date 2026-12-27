@@ -1,22 +1,23 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>HeyPlay · 蓝牙配对预览</title>
+{{define "bt-style"}}
 <style>
-{{.}}
-main{max-width:888px;display:block}
-header{margin:0 4px 16px}
-header b{font-size:23px;letter-spacing:-.8px}
-header span,.note{font-size:13px;color:var(--sub)}
-.note{line-height:1.55;margin:10px 5px 0}
 .bt{background:linear-gradient(145deg,#54b6ff,#1754e6)}
-.row button{font-size:14px;color:var(--accent);padding-inline:9px;min-height:44px}
-.row .primary{color:#fff;padding-inline:16px}
+#bluetooth-button{width:100%;text-align:left;justify-content:flex-start;border-radius:12px}
+#bluetooth-button .chevron{color:var(--muted);margin-right:3px}
+#bluetooth-button .manage{font-size:14px;color:var(--accent)}
+#bt-summary{font-variant-numeric:tabular-nums}
+#bt-panel{width:min(94%,450px);padding:20px;background:var(--paper)}
+#bt-panel .dialog-top{z-index:1;background:var(--paper);top:-20px;margin:-20px -20px 8px;padding:12px 20px 8px}
+#bt-panel .dialog-top .round{background:var(--panel)}
+#bt-panel .dialog-top h2{color:var(--ink);font-size:21px}
+#bt-panel .row{min-height:70px;gap:10px}
+#bt-panel .row button{font-size:14px;color:var(--accent);padding-inline:9px;min-height:44px}
+#bt-panel .row .primary{color:#fff;padding-inline:14px}
+#bt-panel .note{font-size:13px;color:var(--sub);line-height:1.55;margin:10px 5px 0}
+#bt-panel>h2{margin-top:20px}
+#bt-panel>p.note{padding:0;border:0}
+#bt-panel #feedback{color:var(--accent)}
 #open,#end{min-width:104px}
-#end,.danger{color:#e24c43}
+#bt-panel #end,.danger{color:#dc3b34}
 #end,.secondary{background:var(--paper)}
 .duration{display:flex;padding:3px;background:var(--paper);border-radius:18px;gap:2px;width:100%}
 .duration button{flex:1;padding:0 4px;color:var(--sub);font-size:13px;border-radius:16px}
@@ -33,43 +34,72 @@ header span,.note{font-size:13px;color:var(--sub)}
 #devices .tile{background:linear-gradient(155deg,#8ca4c6,#4c6182)}
 .dialog-hero{display:grid;place-items:center;margin:4px auto 16px;width:56px;height:56px;border-radius:19px}
 .dialog-hero svg{width:34px;height:34px}
-dialog{text-align:center}
-dialog h2{font-size:21px;color:var(--ink);font-weight:660}
-dialog .detail{font-size:14px;line-height:1.6;color:var(--sub);margin:0 auto 12px}
+.bt-prompt{text-align:center}
+.bt-prompt h2{font-size:21px;color:var(--ink);font-weight:660}
+.bt-prompt .detail{font-size:14px;line-height:1.6;color:var(--sub);margin:0 auto 12px}
 #code{display:block;letter-spacing:.14em;padding-left:.14em;font-size:34px;font-weight:650;font-variant-numeric:tabular-nums;margin:16px auto;background:var(--paper);padding-block:12px;border-radius:18px}
 .actions{display:flex;gap:12px;margin-top:19px}
 .actions button{flex:1;padding:0 9px;min-height:47px}
-#feedback{color:var(--accent)}
-@media(min-width:721px){.panels{grid-template-columns:1.25fr 1fr}.group{padding-inline:16px}.row{gap:10px}.row .primary{padding-inline:12px}}
-@media(max-width:720px){
- main{padding-top:10px}header{margin:0 3px 10px}header b{font-size:19px}header span{font-size:12px}
- .panels{gap:16px;margin-top:18px}.row{min-height:74px;gap:10px}.note{font-size:12px}
- .row .primary{padding-inline:12px}#timebox{padding:12px 0 14px}#timebox b{margin-bottom:6px}
- #simulate{margin:9px auto 0}.duration button{font-size:13px}
- dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:24px 20px max(22px,env(safe-area-inset-bottom))}
+@media(min-width:721px){
+ .panels section:first-child .row{min-height:66px;padding-block:9px}
+ .panels section:nth-child(2) .row{min-height:88px}
 }
-@media(max-width:359px){.row{gap:7px}#open,#end{min-width:88px;font-size:13px;padding-inline:9px}.duration button{font-size:12px}.row .label b{font-size:14px}}
+@media(min-width:721px) and (max-height:680px){
+ .panels section:first-child .row{min-height:57px;padding-block:5px}
+ .panels section:nth-child(2) .row{min-height:76px}
+}
+@media(max-width:720px){
+ #bluetooth-button .manage{font-size:13px}
+ #bt-panel,.bt-prompt{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(22px,env(safe-area-inset-bottom))}
+ #bt-panel .note{font-size:12px}
+ #bt-panel .dialog-top{margin-inline:-16px;padding-inline:16px}
+ #timebox{padding:12px 0 14px}
+ #timebox b{margin-bottom:6px}
+ #simulate{margin:9px auto 0}
+}
+@media(max-width:720px) and (min-height:621px){
+ .panels .row{min-height:clamp(46px,calc(11.3vh - 24px),64px);padding-block:4px}
+}
+@media(max-width:720px) and (min-height:544px) and (max-height:620px){
+ .panels .row{min-height:clamp(45px,calc(14vh - 36px),50px)}
+}
+@media(max-width:720px) and (min-height:544px) and (max-height:650px){
+ .panels .row{padding-block:3px}
+ .panels{gap:9px}
+}
+@media(max-width:720px) and (max-height:585px){
+ /* Keep both groups and accessible headings on short embedded screens. */
+ .panels h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+}
+@media(max-width:359px){
+ #bt-panel{padding-inline:12px}
+ #bt-panel .dialog-top{margin-inline:-12px;padding-inline:12px}
+ #bt-panel .row{gap:6px}
+ #bt-panel .row button{min-width:84px;font-size:13px;padding-inline:8px}
+ .duration button{font-size:12px}
+ #bluetooth-button .manage{display:none}
+}
 </style>
-</head>
-<body>
+{{end}}
+
+{{define "bt-row"}}
+<button id="bluetooth-button" type="button" class="row" aria-haspopup="dialog" aria-controls="bt-panel">
+  <span class="tile bt"><svg aria-hidden="true"><use href="#bluetooth"/></svg></span>
+  <span class="label"><b>蓝牙接收</b><small id="bt-summary">仅已配对设备可回连</small></span>
+  <span class="manage">配对与管理</span>{{template "chevron"}}
+</button>
+{{end}}
+
+{{define "bt-dialogs"}}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="bluetooth" viewBox="0 0 24 24"><path d="M6 6l11 11-5 4V3l5 4L6 18"/></symbol>
 <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></symbol>
 </defs></svg>
-<main data-mode="on">
-<header><b>HeyPlay</b><span>蓝牙配对预览 · 不连接 NAS</span></header>
-<section class="hero" aria-label="接收状态">
-{{template "speaker"}}
-<div class="hero-inner">
-<div class="status"><i></i><span id="service">服务已开启</span></div>
-<h1 id="active">等待投送</h1>
-<p id="helptext">音频输出 · USB 音箱</p>
-<button id="power" class="power glass stop">{{template "power"}}<span>停止服务</span></button>
+<dialog id="bt-panel" aria-labelledby="bt-title">
+<div class="dialog-top">
+  <h2 id="bt-title">蓝牙接收</h2>
+  <button type="button" class="round" id="bt-close" aria-label="返回主面板"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4"/></svg></button>
 </div>
-</section>
-<div class="panels">
-<section>
-<h2>蓝牙接收</h2>
 <div class="group">
 <div class="row">
 <span class="tile bt"><svg aria-hidden="true"><use href="#bluetooth"/></svg></span>
@@ -90,17 +120,14 @@ dialog .detail{font-size:14px;line-height:1.6;color:var(--sub);margin:0 auto 12p
 <p class="note" id="hint">首次配对需要你确认。配对成功或倒计时结束后，HeyPlay 将对新设备隐藏。</p>
 <p class="note" role="status" id="feedback" hidden></p>
 <button class="glass" id="simulate" hidden><svg width="18" height="18" aria-hidden="true"><use href="#phone"/></svg>模拟手机请求</button>
-</section>
-<section>
+
 <h2>已配对设备</h2>
 <div class="group" id="devices">
 <div id="empty"><svg width="30" height="30" aria-hidden="true"><use href="#phone"/></svg><p>还没有配对的手机<br>点「连接新设备」开始配对</p></div>
 </div>
 <p class="note">已配对的手机可以在蓝牙列表里直接选择 HeyPlay。连接后，播放媒体才会切换音源。</p>
-</section>
-</div>
-</main>
-<dialog id="request" aria-labelledby="request-title" aria-describedby="check">
+</dialog>
+<dialog class="bt-prompt" id="request" aria-labelledby="request-title" aria-describedby="check">
 <div class="tile bt dialog-hero"><svg aria-hidden="true"><use href="#bluetooth"/></svg></div>
 <h2 id="request-title"></h2>
 <div class="detail" id="check">请核对手机上的配对码。号码不同或不认识这台设备，请拒绝。</div>
@@ -108,17 +135,58 @@ dialog .detail{font-size:14px;line-height:1.6;color:var(--sub);margin:0 auto 12p
 <div class="detail" id="expiry"></div>
 <div class="actions"><button id="deny" class="secondary danger" autofocus>拒绝</button><button id="allow" class="primary">确认配对</button></div>
 </dialog>
-<dialog id="continuous" aria-labelledby="continuous-title">
+<dialog class="bt-prompt" id="continuous" aria-labelledby="continuous-title">
 <h2 id="continuous-title">持续对附近设备可见？</h2>
 <div class="detail">新设备需要逐台确认。手动结束配对或停止服务后恢复为 2 分钟。</div>
 <div class="actions"><button id="cancel" class="secondary" autofocus>取消</button><button id="proceed" class="primary">持续可发现</button></div>
 </dialog>
-<script>
+{{end}}
+
+{{define "local-form"}}
+  // Offline only. The normal form listeners already validated the selection.
+  // Keep settings and the pairing sheet alive across protocol changes.
+  const power=$('.power'),main=$('main'),statusDot=$('.status i');
+  document.addEventListener('submit',e=>{
+    if(e.defaultPrevented)return;
+    e.preventDefault();
+    const action=e.submitter?.value||commit.value;
+    if(action==='stop'||action==='start-all'){
+      for(const field of protocols)field.checked=action==='start-all';
+    }
+    const enabled=protocols.some(field=>field.checked);
+    mode=main.dataset.mode=enabled?'on':'off';
+    power.className=enabled?'power glass stop':'power primary';
+    power.value=enabled?'stop':'start-all';
+    power.lastChild.textContent=enabled?'停止服务':'开启服务';
+    statusDot.nextSibling.textContent=enabled?'服务已开启':'开启后接收三种协议';
+    $('#active').textContent=enabled?'等待投送':'服务已关闭';
+    $('#helptext').textContent=enabled?'在投送列表中选择 HeyPlay':'也可以直接打开下方的单个协议';
+    for(const field of fields)initial.set(field,field.type==='checkbox'?field.checked:field.value);
+    main.removeAttribute('aria-busy');
+    e.submitter?.removeAttribute('aria-busy');
+    posting=false;
+    sync();
+    main.dispatchEvent(new Event('receiver-change'));
+  });
+  $('a[aria-label="刷新状态"]').onclick=e=>{e.preventDefault();sync();main.dispatchEvent(new Event('receiver-change'))};
+{{end}}
+
+{{define "bt-demo"}}
+<script nonce="preview">
+(function(){
 'use strict';
 // Self-contained interaction model. No phone, radio, network or storage access.
 const $ = s => document.querySelector(s);
+const panel=$('#bt-panel');
+$('#bluetooth-button').onclick=()=>{draw();panel.showModal();panel.scrollTop=0};
+$('#bt-close').onclick=()=>panel.close();
+panel.addEventListener('click',e=>{
+  if(e.target!==panel)return;
+  const r=panel.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
+});
 const modes = [...document.querySelectorAll('[data-duration]')];
-let running = true, duration = 120, until = 0, pending = null;
+let running = $('main').dataset.mode==='on', duration = 120, until = 0, pending = null;
 let connected = '', serial = 0;
 const request = $('#request'), continuous = $('#continuous'), phones = [];
 const format = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -153,16 +221,13 @@ function updateTime(){
     }
     $('#expiry').textContent=timeLeft(pending.expires)+' 秒后自动拒绝';
   }
-  $('#status').textContent=!running?'服务已关闭':!until?'仅已配对设备可回连':
+  const status=!running?'服务已关闭':!until?'仅已配对设备可回连':
     duration?'可发现 · '+format(timeLeft(until)):'持续可发现';
+  if($('#status').textContent!==status)$('#status').textContent=status;
+  const summary=connected&&!until?connected+' · 已连接':status;
+  if($('#bt-summary').textContent!==summary)$('#bt-summary').textContent=summary;
 }
 function draw(){
-  $('main').dataset.mode=running?'on':'off';
-  $('#power').className=running?'power glass stop':'power primary';
-  $('#power span').textContent=running?'停止服务':'开启服务';
-  $('#service').textContent=running?'服务已开启':'服务已关闭';
-  $('#active').textContent=!running?'蓝牙已关闭':connected?'蓝牙已连接':'等待投送';
-  $('#helptext').textContent=connected||'音频输出 · USB 音箱';
   $('#open').hidden=!!until;
   $('#open').disabled=!running;
   $('#end').hidden=!until;
@@ -205,11 +270,13 @@ for(const el of modes)el.onclick=()=>{
   feedback('');
   draw();
 };
-$('#power').onclick=()=>{
-  running=!running;
-  connected='';
-  end('');
-};
+$('main').addEventListener('receiver-change',()=>{
+  running=$('main').dataset.mode==='on';
+  if(!running){
+    connected='';
+    end('');
+  }else draw();
+});
 function start(){
   if(!running || until)return;
   until=duration?Date.now()+1000*duration:Infinity;
@@ -251,8 +318,8 @@ $('#deny').onclick=()=>decide(false);
 $('#allow').onclick=()=>decide(true);
 request.oncancel=e=>{e.preventDefault();decide(false)};
 document.addEventListener('visibilitychange',updateTime);
-setInterval(updateTime,250);
+setInterval(()=>{if(until)updateTime()},250);
 draw();
+})();
 </script>
-</body>
-</html>
+{{end}}
