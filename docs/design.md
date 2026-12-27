@@ -1,6 +1,6 @@
 # 接收方案与实机验收
 
-2026-12-27 的技术建议，尚未集成音频引擎。当前可执行内容仅为[环境检查工具](development.md)。
+2026-12-27 更新。已在[隔离实验](../lab/README.md)接入真实解码与模拟输出。当前 FPK 仍只有[环境检查工具](development.md)。
 
 ## 用户实际会怎么用
 
@@ -21,7 +21,13 @@
 | 同一首歌同时送两只音箱 | 单独开关。优先用[多输出与延迟补偿](https://docs.pipewire.org/page_module_combine_stream.html)作对照。 | 两只 DAC 时钟会漂移，需跟踪缓冲、重采样和回声。不能以同时开始代替长期同步。 |
 | 同一声卡同时听两首不同的歌 | 仅做可选实验。多数场景优先切换。 | 可评估 PipeWire 或 [ALSA plug、dmix](https://www.alsa-project.org/alsa-doc/alsa-lib/pcm_plugins.html)，统一采样率，独立增益和限幅。需验证削波、延迟和抢占。 |
 
-## 推荐先验证的组合
+## 首选实现与对照
+
+根据[源码评估](source-review.md)，首选实验复用 MiAir Plus 的 Go 接收模块、DLNA 渲染器和本机输出适配，AirPlay 2 先对照其锁定的 Shairport Sync 与 NQPTP。暂不增加另一套 DLNA 常驻服务。重做飞牛管理、会话交接和声卡生命周期，保留独立引擎作为对照。
+
+[HeyPlay 输出控制原型](../internal/output/port.go)按物理端点创建一个 Port，两个输入共用已经打开的写入端。等待接管的请求可以被更新的请求替代。只有写入端完整接受第一块有效 PCM 后才撤销旧输入，空块、解码失败和过期的关闭回调都不能接管。写入失败无法撤回已被声卡接受的部分。当前原型约定 44.1 kHz 双声道 S16_LE，依赖可取消的写入端，未完成 ALSA 驱动适配、格式转换和延时校准。首个真实后端须验证阻塞写可中止，断开后能重新打开。
+
+### 独立引擎对照组
 
 | 模块 | 候选与依据 | 首个验证点 |
 | --- | --- | --- |
@@ -31,9 +37,9 @@
 | 输出 | ALSA。先用单一目标验证直接输出。再评估两路解码后统一送 PCM 给一个音频进程。 | 只用声卡数字下标会受枚举次序影响。优先匹配稳定的硬件标识、USB 拓扑和端点，冲突时让用户确认。保持实时线程与 UI 独立。 |
 | 管理 | Go 管理服务与飞牛统一网关。管理页面仅管理员可访问，协议监听仅面向选定的局域网接口。 | 单独检查每个服务的实际就绪状态。禁止在无声卡时悄悄退到空输出并显示播放成功。 |
 
-### 先跑通，再实现双向交接
+### 对照组如何验证交接
 
-第一步先在同一输出上分别验证音质和延迟。用 [Shairport Sync 的事件](https://github.com/mikebrady/shairport-sync/blob/5.9/ADVANCED%20TOPICS/Events.md)做单向实验。AirPlay 请求接管时暂停 MPD，使用 [close_on_pause](https://mpd.readthedocs.io/en/stable/plugins.html#alsa) 并核实设备确已释放。有活动的 AirPlay 会话时，DLNA 应明确提示忙。事件钩子要有超时，不能让任一服务无限等待。[默认 active_state_timeout 为 10 秒](https://github.com/mikebrady/shairport-sync/blob/5.9/scripts/shairport-sync.conf)，仅靠活动状态不能证明声卡已经空闲。
+对照组先在同一输出上分别验证音质和延迟。用 [Shairport Sync 的事件](https://github.com/mikebrady/shairport-sync/blob/5.9/ADVANCED%20TOPICS/Events.md)做单向实验。AirPlay 请求接管时暂停 MPD，使用 [close_on_pause](https://mpd.readthedocs.io/en/stable/plugins.html#alsa) 并核实设备确已释放。有活动的 AirPlay 会话时，DLNA 应明确提示忙。事件钩子要有超时，不能让任一服务无限等待。[默认 active_state_timeout 为 10 秒](https://github.com/mikebrady/shairport-sync/blob/5.9/scripts/shairport-sync.conf)，仅靠活动状态不能证明声卡已经空闲。
 
 双向切换建议用单一输出进程。两条输入先准备首批有效 PCM，再由控制器按输出授予当前会话写入权。收到迟到的旧事件时比较会话编号。若使用管道，要处理格式协商、背压、暂停后的残留、时钟反馈与额外缓冲。与 ALSA 直出对比测量延迟和丢帧，无法守住同步时保留显式切换。暂不承诺 Apple 家庭认证、多房间采样级同步、视频投屏或所有 App 可投。
 
@@ -65,5 +71,5 @@ DLNA 的媒体地址由外部控制器提供。只允许必要的 HTTP(S) 音频
 
 ## 分发前的核对
 
-- 逐个锁定二进制版本、构建选项、补丁和许可证，准备相应版权声明及必要的可重建源码。核对 [Shairport Sync 组件清单](https://github.com/mikebrady/shairport-sync/blob/5.9/LICENSES)、[NQPTP](https://github.com/mikebrady/nqptp/blob/1.2.9/nqptp.c#L1-L18)、[MPD](https://github.com/MusicPlayerDaemon/MPD/blob/v0.25.3/meson.build#L111)、upmpdcli、FFmpeg 及编解码插件。本仓库目前未引入上述播放器或复制同类应用代码。
+- 逐个锁定二进制版本、构建选项、补丁和许可证，准备相应版权声明及必要的可重建源码。核对 [Shairport Sync 组件清单](https://github.com/mikebrady/shairport-sync/blob/5.9/LICENSES)、[NQPTP](https://github.com/mikebrady/nqptp/blob/1.2.9/nqptp.c#L1-L18)、[MPD](https://github.com/MusicPlayerDaemon/MPD/blob/v0.25.3/meson.build#L111)、upmpdcli、FFmpeg 及编解码插件。实验目录包含上游补丁上下文、许可证和回归测试，未随检查工具分发。若采用任一实验实现，按[分发核对项](source-review.md#许可和交付)单独准备源码和声明。
 - [飞牛上架协议](https://developer.fnnas.com/app-publishing)要求开发者确保分发授权、第三方许可合规并持续维护。[Apple 的商标指引](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html)与 [MFi 计划](https://mfi.apple.com/en/how-it-works)需另行评估。兼容性测试无法证明认证或商业授权。产品采用独立名称和图标，发布前核实可使用的兼容描述。

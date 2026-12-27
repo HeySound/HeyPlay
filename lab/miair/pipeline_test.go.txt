@@ -1,0 +1,92 @@
+package localaudio
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/BearHero520/miair-plus/internal/dlna"
+	"github.com/BearHero520/miair-plus/internal/media"
+)
+
+// Replace just the proxy's upstream fetch. Signed URLs, proxy HTTP,
+// the decoder process, renderer and controller all run as normal.
+type fixtureTransport struct{ hits atomic.Int64 }
+
+func (p *fixtureTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.URL.Hostname() != "fixture.invalid" {
+		return nil, fmt.Errorf("unexpected source")
+	}
+	p.hits.Add(1)
+	status := http.StatusOK
+	data := fixtureWAV()
+	// A deterministic pattern distinguishes real samples from zero fill.
+	for i := 44; i < len(data); i += 2 {
+		binary.LittleEndian.PutUint16(data[i:], uint16(1000+i%200))
+	}
+	if r.URL.Path != "/valid.wav" {
+		status = http.StatusNotFound
+		data = nil
+	}
+	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"audio/wav"}, "Content-Length": {fmt.Sprint(len(data))}}, Body: io.NopCloser(bytes.NewReader(data)), ContentLength: int64(len(data)), Request: r}, nil
+}
+
+func TestHeyPlaySOAPToPCM(t *testing.T) {
+	for _, name := range []string{"valid", "missing"} {
+		t.Run(name, func(t *testing.T) {
+			c, w := decoderTest(t)
+			old, cleanup, err := c.OpenDirectPCM(t.Context(), card(), 44100, 2, "airplay2", false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer cleanup()
+			transport := new(fixtureTransport)
+			proxy := media.NewProxy("", "fixture")
+			proxy.Client = &http.Client{Transport: transport}
+			server := httptest.NewServer(proxy)
+			defer server.Close()
+			proxy.Base = server.URL
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			r := dlna.NewRenderer(ctx, card(), c, proxy, 40)
+			defer r.Close()
+			h := dlna.HTTPHandler{Lookup: func(string) *dlna.Renderer { return r }, Events: dlna.NewEvents(ctx)}
+			command := func(action, args string) int {
+				body := fmt.Sprintf(`<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:%s xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"><InstanceID>0</InstanceID>%s</u:%s></s:Body></s:Envelope>`, action, args, action)
+				req := httptest.NewRequestWithContext(ctx, "POST", "/dlna/dac/AVTransport/control", strings.NewReader(body))
+				req.Header.Set("SOAPAction", `"urn:schemas-upnp-org:service:AVTransport:1#`+action+`"`)
+				result := httptest.NewRecorder()
+				h.ServeHTTP(result, req)
+				return result.Code
+			}
+			if code := command("SetAVTransportURI", "<CurrentURI>https://fixture.invalid/"+name+".wav</CurrentURI><CurrentURIMetaData/>"); code != 200 {
+				t.Fatalf("SetAVTransportURI returned %d", code)
+			}
+			code := command("Play", "<Speed>1</Speed>")
+			deadline := time.Now().Add(4 * time.Second)
+			for !w.closed.Load() && time.Now().Before(deadline) {
+				time.Sleep(time.Millisecond * 5)
+			}
+			if transport.hits.Load() == 0 || !w.closed.Load() {
+				t.Fatal("incomplete proxy or output lifecycle")
+			}
+			writeErr := old.WritePCM16LE(make([]byte, 4))
+			t.Logf("SOAP Play %d, PCM %d bytes, nonzero=%t, previous writer error=%v", code, w.bytes.Load(), w.nonzero.Load(), writeErr)
+			if name == "missing" {
+				if code != 500 || writeErr != nil || w.bytes.Load() != 0 {
+					t.Error("failed fetch must report SOAP fault and keep original output")
+				}
+			} else if code != 200 || writeErr == nil || w.bytes.Load() != 17640 || !w.nonzero.Load() {
+				t.Error("expected successful handoff and 4410 complete non-silent frames")
+			}
+		})
+	}
+}

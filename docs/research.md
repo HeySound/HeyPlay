@@ -2,6 +2,8 @@
 
 核验日期为 2026-12-27。下文区分发布附件、源代码、作者测试记录和用户反馈。本轮没有在真实 NAS 上试听这些软件。
 
+[后续源码评估](source-review.md)比对了两个正式标签、发布包和测试结果。当前以该评估的复用建议和版本边界为准。
+
 ## 先回答要不要做
 
 **可实现，核心组合已有成品。** 在现有设备上尽快听到声音，可以先对照 FusionPlay 与 MiAir Plus。若两者在同一台机器上都正常，开发 HeyPlay 的价值主要来自更简单的安装、可信的故障提示和更可靠的交接。若它们都看不到声卡，应优先核实内核、虚拟机透传和应用权限。再打一个套件无法补齐缺失的驱动。
@@ -12,14 +14,14 @@
 
 | 项目与可用包 | 和目标重合的部分 | 需要留意 |
 | --- | --- | --- |
-| [FusionPlay v1.7.18](https://github.com/youyoudezhuzhu/FusionPlay/releases/tag/v1.7.18) · 12 月 10 日 | 该发布标签有 x86_64 和 ARM64 两个飞牛 FPK。原生 Rust 后端，AirPlay 2、DLNA、小米妙播，支持 ALSA 声卡、多输出和多接收实例。 | [飞牛目录](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/README.md)有自己的候选版本号，不能用仓库标签替代套件版本。AGPL-3.0-only。 |
+| [FusionPlay v1.7.18](https://github.com/youyoudezhuzhu/FusionPlay/releases/tag/v1.7.18) · 12 月 10 日 | 该发布标签有 x86_64 和 ARM64 两个飞牛 FPK。原生 Rust 后端，AirPlay 2、DLNA、小米妙播，支持选择 ALSA 声卡，当前为单实例、单一启用输出。 | [套件清单](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/package/manifest#L7-L11)为 1.7.18，旧文档里的多实例说明已经过时。AGPL-3.0-only。 |
 | [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0) · 12 月 23 日 | 发布页有 x86、arm、all 三种 FPK。板载、USB DAC 和 USB 声卡可免小米登录直出，支持经典 AirPlay、AirPlay 2 和 DLNA，有试音与权限诊断。 | [该版文档](https://github.com/BearHero520/miair-plus/blob/v2.2.0/README.md)将 AirPlay 2 标成可选预览，单接收实例选一个目标。依赖系统 Avahi、D-Bus 及可用的 PTP 端口。GPL-3.0。 |
 | [MiXPlay 隔空妙播](https://github.com/juneix/MiXPlay) · [v1.5.1](https://github.com/juneix/MiXPlay/releases/tag/v1.5.1) 12 月 14 日 | 支持 NAS 接有线音箱、AirPlay、DLNA、小米妙播。[v1.5.0](https://github.com/juneix/MiXPlay/releases/tag/v1.5.0) 增加 DLNA 接收。 | 作者将 AirPlay 2 接收列在「头号玩家」一栏。[产品页](https://5nav.eu.org/app/mixplay)标注闭源。README 有 12 月 6 日审核中的说明，未从 v1.5.1 发布附件找到公开 FPK，当前商店状态需另核对。 |
 | [声桥 DualCast v0.2.1](https://github.com/liuayueeryuan0313/dualcast-audio/releases/tag/v0.2.1) · 12 月 6 日 | [说明](https://github.com/liuayueeryuan0313/dualcast-audio)列有 AirPlay 2、DLNA、小米妙播共享声卡。 | 该版仅见 ARM64 FPK，运行依赖 Docker。部分内容有非商业许可限制。 |
 
 **哪些“同时”是真的？**
 
-- [FusionPlay 会话代码](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/backend/src/session.rs#L1-L8)规定一个虚拟接收器只有一个主音源。接管后旧会话暂停，队列清空。多实例可绑定不同声卡。[验证记录](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/VERIFICATION.md)包含真实网络发现和解码测试，pyatv 与 DLNA 可在不同房间并发，模拟音频输出不能证明 iPhone 与实体双卡同时发声。
+- FusionPlay v1.7.18 用[会话编号](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/backend/src/session.rs#L82-L123)区分主音源。[配置校验](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/backend/src/config.rs#L246-L255)仅保留第一个启用的设备，[新增实例接口](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/backend/src/http.rs#L317-L346)返回 410。[历史验证记录](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/VERIFICATION.md)里的分房间并发测试不代表这个版本仍能配置多实例。
 - [MiAir Plus 本地控制器](https://github.com/BearHero520/miair-plus/blob/v2.2.0/internal/localaudio/controller.go#L147-L166)和[直出代码](https://github.com/BearHero520/miair-plus/blob/v2.2.0/internal/localaudio/controller.go#L309-L316)按同一音箱先停旧会话。[作者测试](https://github.com/BearHero520/miair-plus/blob/v2.2.0/docs/COMPATIBILITY.md)覆盖了 Linux 双架构的时钟、广播和 RTSP。仍需实测具体手机、USB 设备和 App。
 - 两者已经覆盖“双协议接收 + 本地声卡”的核心需求。未找到可以直接证明同一声卡混合两路不同音乐、在目标 NAS 上长期稳定的实机材料。
 

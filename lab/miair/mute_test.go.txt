@@ -1,0 +1,28 @@
+package dlna
+
+import (
+	"context"
+	"testing"
+)
+
+func TestHeyPlayMuteSurvivesNewURI(t *testing.T) {
+	f := &fakeController{}
+	r := rendererForTest(f)
+	defer r.Close()
+	ctx := context.Background()
+	if err := r.SetMute(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.SetURI("https://example.invalid/next.wav", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Play(ctx); err != nil {
+		t.Fatal(err)
+	}
+	snap := r.Snapshot()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !snap.Mute || snap.Volume != 40 || len(f.volumes) == 0 || f.volumes[len(f.volumes)-1] != 0 {
+		t.Fatalf("mute=%v volume=%d sent=%v", snap.Mute, snap.Volume, f.volumes)
+	}
+}

@@ -1,0 +1,63 @@
+diff --git a/internal/server/manager.go b/internal/server/manager.go
+--- a/internal/server/manager.go
++++ b/internal/server/manager.go
+@@ -63,6 +63,7 @@
+ 	mpRunning   bool
+ 	mpStatus    *miplay.Receiver
+ 	live        map[string]*media.Live
++	seekTails   []context.CancelFunc
+ 	names       map[string]string
+ 	errors      map[string]string
+ 	proxy       *media.Proxy
+diff --git a/internal/server/transcode.go b/internal/server/transcode.go
+--- a/internal/server/transcode.go
++++ b/internal/server/transcode.go
+@@ -10,7 +10,7 @@
+ )
+
+ // Seek uses the signed proxy so FFmpeg cannot access arbitrary local protocols.
+-// Jobs expire with their reader; total transcoding concurrency is bounded.
++// Slots cover running jobs only, independently of completed stream retention.
+ var transcodeSlots = make(chan struct{}, 4)
+
+ func (m *Manager) seekURL(uri string, seconds float64) (string, error) {
+@@ -41,17 +41,33 @@
+ 		return "", err
+ 	}
+ 	go func() {
+-		defer cancel()
+-		defer func() { <-transcodeSlots }()
+ 		_ = cmd.Wait()
++		cancel()
++		empty := live.Size() == 0
++		if !empty {
++			m.retainSeekTail(remove)
++		}
++		<-transcodeSlots
+ 		live.Close()
+-		select {
+-		case <-m.ctx.Done():
+-		case <-time.After(time.Minute):
++		if empty {
++			remove()
+ 		}
+-		remove()
+ 	}()
+ 	return url, nil
+ }
+
++// Allow late readers to fetch the last few nonempty streams. Each ring is
++// 4 MiB. Evicting a URL leaves readers that already hold the stream intact.
++func (m *Manager) retainSeekTail(remove func()) {
++	m.mu.Lock()
++	defer m.mu.Unlock()
++	if len(m.seekTails) == cap(transcodeSlots) {
++		m.seekTails[0]()
++		m.seekTails = m.seekTails[1:]
++	}
++	ctx, cancel := context.WithTimeout(m.ctx, time.Minute)
++	context.AfterFunc(ctx, remove)
++	m.seekTails = append(m.seekTails, cancel)
++}
++
+ var _ http.Handler = (*media.Live)(nil)

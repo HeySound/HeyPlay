@@ -1,0 +1,174 @@
+diff --git a/fnos/backend/src/audio/engine.rs b/fnos/backend/src/audio/engine.rs
+--- a/fnos/backend/src/audio/engine.rs
++++ b/fnos/backend/src/audio/engine.rs
+@@ -431,6 +431,7 @@
+     retired: AtomicBool,
+     provider: Arc<dyn DeviceProvider>,
+     source_rate: Arc<AtomicU32>,
++    global_gain: Arc<AtomicU32>,
+     ring: Arc<DeviceRing>,
+     /// Gain of the last block pushed into the ring (curve * global attenuation).
+     /// `u32::MAX` means "uninitialised" so the first block does not ramp from 0.
+@@ -448,6 +449,7 @@
+         info: DeviceInfo,
+         provider: Arc<dyn DeviceProvider>,
+         source_rate: Arc<AtomicU32>,
++        global_gain: Arc<AtomicU32>,
+     ) -> Arc<Self> {
+         let rate = wanted_rate.max(1);
+         let ring = DeviceRing::new(MASTER_CHANNELS);
+@@ -467,6 +469,7 @@
+             retired: AtomicBool::new(false),
+             provider,
+             source_rate,
++            global_gain,
+             ring,
+             last_curve_gain: AtomicU32::new(u32::MAX),
+             control,
+@@ -721,7 +724,13 @@
+             .ok()
+             .and_then(|mut guard| guard.take());
+         if let Some(tone) = tone {
+-            play_tone(sink, worker, &tone, rate, bits_f32(worker.control.gain.load(Ordering::Relaxed)));
++            if let Err(error) = play_tone(sink, worker, &tone, rate) {
++                // As with media writes, the failed worker must exit for the
++                // hot-plug watchdog to open a fresh sink.
++                worker.fail(format!("设备 {} 测试音写入失败：{error:#}", worker.id));
++                sink.drain();
++                return;
++            }
+             continue;
+         }
+         let epoch = worker.control.reset_epoch.load(Ordering::Relaxed);
+@@ -941,18 +950,20 @@
+     worker: &Arc<DeviceWorker>,
+     tone: &ToneRequest,
+     rate: u32,
+-    gain: f32,
+-) {
++) -> Result<()> {
+     let duration_frames = frames_for_ms(tone.duration_ms as f32, rate).max(1);
+     let fade_frames = frames_for_ms(5.0, rate).max(1);
+     let frequency = tone.frequency_hz.clamp(20.0, (rate as f32 / 2.0) - 100.0).max(20.0);
+-    let amplitude = 0.2f32 * gain.clamp(0.0, 1.0);
+     let mut chunk: Vec<f32> = Vec::with_capacity(MAX_BATCH_FRAMES * MASTER_CHANNELS);
+     let mut frame = 0usize;
+     while frame < duration_frames {
+         if worker.control.stop.load(Ordering::Acquire) {
+-            return;
+-        }
++            return Ok(());
++        }
++        // Re-read on every batch so muting also takes effect mid-tone.
++        let gain = bits_f32(worker.control.gain.load(Ordering::Relaxed));
++        let master = bits_f32(worker.global_gain.load(Ordering::Acquire));
++        let amplitude = 0.2f32 * gain.clamp(0.0, 1.0) * master;
+         let take = (duration_frames - frame).min(MAX_BATCH_FRAMES);
+         chunk.clear();
+         let mut phase = 2.0f32 * std::f32::consts::PI * frequency * frame as f32 / rate as f32;
+@@ -971,16 +982,13 @@
+             chunk.push(value);
+             frame += 1;
+         }
+-        if let Err(error) = sink.write(&chunk) {
+-            worker.fail(format!("设备 {} 测试音写入失败：{error:#}", worker.id));
+-            sink.drain();
+-            return;
+-        }
++        sink.write(&chunk)?;
+         worker
+             .stats
+             .written_frames
+             .fetch_add(take as u64, Ordering::Relaxed);
+     }
++    Ok(())
+ }
+
+ struct RescanState {
+@@ -990,7 +998,7 @@
+ }
+
+ pub struct MultiDeviceBackend {
+-    settings: RwLock<Arc<AudioSettings>>,
++    global_gain: Arc<AtomicU32>,
+     workers: RwLock<Arc<Vec<Arc<DeviceWorker>>>>,
+     provider: Arc<dyn DeviceProvider>,
+     master_frames: AtomicU64,
+@@ -1016,7 +1024,7 @@
+     ) -> Result<Arc<Self>> {
+         validate_curves(settings)?;
+         let backend = Arc::new(Self {
+-            settings: RwLock::new(Arc::new(settings.clone())),
++            global_gain: Arc::new(AtomicU32::new(f32_bits(0.0))),
+             workers: RwLock::new(Arc::new(Vec::new())),
+             provider,
+             master_frames: AtomicU64::new(0),
+@@ -1072,11 +1080,13 @@
+
+     fn configure(&self, settings: &AudioSettings) -> Result<()> {
+         validate_curves(settings)?;
+-        // Publish the new master gain chain first: `write()` only takes a short
+-        // read lock on this Arc, so volume/mute/curve changes are immediate.
+-        if let Ok(mut guard) = self.settings.write() {
+-            *guard = Arc::new(settings.clone());
+-        }
++        // Publish the same master gain for media and the device test tone.
++        let gain = if settings.muted {
++            0.0
++        } else {
++            settings.global_attenuation_percent.clamp(0.0, 100.0) / 100.0
++        };
++        self.global_gain.store(f32_bits(gain), Ordering::Release);
+         self.source_rate
+             .store(settings.sample_rate.max(1), Ordering::Relaxed);
+         // Probe without holding any lock: `write()` keeps running against the
+@@ -1136,6 +1146,7 @@
+                     info,
+                     Arc::clone(&self.provider),
+                     Arc::clone(&self.source_rate),
++                    Arc::clone(&self.global_gain),
+                 );
+                 next.push(Arc::clone(&worker));
+                 start_list.push(worker);
+@@ -1247,15 +1258,7 @@
+         // Per-device gain chain: sender logical volume -> that device's curve
+         // -> global attenuation -> mute. Curves are evaluated once per block;
+         // the block-level ramp inside the ring smooths changes.
+-        let settings = match self.settings.read() {
+-            Ok(guard) => Arc::clone(&guard),
+-            Err(_) => return,
+-        };
+-        let global_gain = if settings.muted {
+-            0.0
+-        } else {
+-            settings.global_attenuation_percent.clamp(0.0, 100.0) / 100.0
+-        };
++        let global_gain = bits_f32(self.global_gain.load(Ordering::Acquire));
+         self.source.store(encode_source(source), Ordering::Relaxed);
+         if sample_rate > 0 {
+             self.source_rate.store(sample_rate, Ordering::Relaxed);
+@@ -1266,10 +1269,12 @@
+             Err(_) => return,
+         };
+         let mut dropped = 0u64;
++        let mut routed = false;
+         for worker in workers.iter() {
+             if !worker.accepts_audio() {
+                 continue;
+             }
++            routed = true;
+             let curve_gain = worker.setting().curve.apply(sender_gain);
+             let target = curve_gain * global_gain;
+             let last_bits = worker.last_curve_gain.load(Ordering::Relaxed);
+@@ -1282,6 +1287,11 @@
+                 .last_curve_gain
+                 .store(f32_bits(target), Ordering::Relaxed);
+             dropped += worker.ring.push_ramped(samples, from, target);
++        }
++        if !routed {
++            // master_frames counts ingress. Account once for each unrouted
++            // block even when multiple configured outputs are offline.
++            dropped += frames as u64;
+         }
+         if dropped > 0 {
+             self.dropped_frames.fetch_add(dropped, Ordering::Relaxed);

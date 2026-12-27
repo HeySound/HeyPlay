@@ -1,0 +1,18 @@
+[package]
+name = "fusionplay-fnos"
+version = "1.7.18"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.test]
+debug = 0
+opt-level = 1

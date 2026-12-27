@@ -1,0 +1,399 @@
+diff --git a/internal/localaudio/discover.go b/internal/localaudio/discover.go
+--- a/internal/localaudio/discover.go
++++ b/internal/localaudio/discover.go
+@@ -23,19 +23,20 @@
+
+ // Device describes a discoverable local ALSA playback endpoint.
+ type Device struct {
+-	DID         string `json:"did"`
+-	CardIndex   int    `json:"card_index"`
+-	CardID      string `json:"card_id"`
+-	DeviceIndex int    `json:"device_index"`
+-	ALSAName    string `json:"alsa_name"`
+-	Name        string `json:"name"`
+-	CardName    string `json:"card_name"`
+-	PCMName     string `json:"pcm_name"`
+-	Bus         string `json:"bus"` // "usb" | "hdmi" | "pci" | "other"
+-	IsUSB       bool   `json:"is_usb"`
+-	USBVendor   string `json:"usb_vendor,omitempty"`
+-	USBProduct  string `json:"usb_product,omitempty"`
+-	Hardware    string `json:"hardware"` // "LOCAL_USB" | "LOCAL_AUDIO"
++	PlaybackAccess string `json:"playback_access"`
++	DID            string `json:"did"`
++	CardIndex      int    `json:"card_index"`
++	CardID         string `json:"card_id"`
++	DeviceIndex    int    `json:"device_index"`
++	ALSAName       string `json:"alsa_name"`
++	Name           string `json:"name"`
++	CardName       string `json:"card_name"`
++	PCMName        string `json:"pcm_name"`
++	Bus            string `json:"bus"` // "usb" | "hdmi" | "pci" | "other"
++	IsUSB          bool   `json:"is_usb"`
++	USBVendor      string `json:"usb_vendor,omitempty"`
++	USBProduct     string `json:"usb_product,omitempty"`
++	Hardware       string `json:"hardware"` // "LOCAL_USB" | "LOCAL_AUDIO"
+ }
+
+ // Diagnostics summarizes host audio device visibility, permissions, and backend status.
+@@ -208,8 +209,21 @@
+ 	devices := parseProcPCM(filepath.Join(procRoot, "asound", "pcm"), cards, sysRoot)
+ 	diag.Devices = devices
+
++	ready, busy, missing := 0, 0, 0
+ 	if diag.DevSndExists {
+-		diag.DevSndAccessible = checkDevSndAccess(sndDir, devices, opts.ProbeOpen)
++		for i := range devices {
++			d := &devices[i]
++			d.PlaybackAccess = checkPCM(sndDir, *d, opts.ProbeOpen)
++			switch d.PlaybackAccess {
++			case "ready":
++				ready++
++			case "busy":
++				busy++
++			case "missing":
++				missing++
++			}
++		}
++		diag.DevSndAccessible = ready+busy > 0
+ 	}
+
+ 	switch {
+@@ -219,6 +233,12 @@
+ 	case len(diag.Devices) == 0:
+ 		diag.Status = "no_devices"
+ 		diag.Hint = "未检测到可用的播放声卡，请确认 USB 声卡或解码器已插紧并被系统识别"
++	case missing == len(devices):
++		diag.Status = "no_devices"
++		diag.Hint = "系统已列出声卡，但播放节点缺失。请检查 USB 连接与设备映射"
++	case ready == 0 && busy > 0:
++		diag.Status = "busy"
++		diag.Hint = "播放设备正在使用，可能由当前接收器占用"
+ 	case !diag.DevSndAccessible:
+ 		diag.Status = "no_permission"
+ 		diag.Hint = "已发现声卡，但当前进程缺少 /dev/snd 读写权限，请将运行账号加入 audio 组或升级最新 FPK 安装包"
+@@ -227,55 +247,37 @@
+ 		diag.Hint = "已发现声卡，但缺少 ALSA 播放组件（内置 FFmpeg 需启用 ALSA 输出，或系统安装 alsa-utils）"
+ 	default:
+ 		diag.Status = "ready"
+-		diag.Hint = fmt.Sprintf("已检测到 %d 个可用音频输出设备", len(diag.Devices))
++		diag.Hint = fmt.Sprintf("共 %d 个播放端点，%d 个通过节点检查", len(devices), ready)
+ 	}
+ 	return diag
+ }
+
+-func checkDevSndAccess(sndDir string, devices []Device, probe func(string) error) bool {
++// A control node cannot stand in for a playback endpoint. Never wait for
++// an exclusively held PCM during device enumeration.
++func checkPCM(dir string, d Device, probe func(string) error) string {
++	path := filepath.Join(dir, fmt.Sprintf("pcmC%dD%dp", d.CardIndex, d.DeviceIndex))
+ 	if probe == nil {
+-		probe = func(path string) error {
+-			f, err := os.OpenFile(path, os.O_RDWR, 0)
+-			if err != nil {
+-				return err
+-			}
+-			_ = f.Close()
+-			return nil
+-		}
+-	}
+-	candidates := make([]string, 0, len(devices)*2)
+-	for _, d := range devices {
+-		candidates = append(candidates,
+-			filepath.Join(sndDir, fmt.Sprintf("pcmC%dD%dp", d.CardIndex, d.DeviceIndex)),
+-			filepath.Join(sndDir, fmt.Sprintf("controlC%d", d.CardIndex)),
+-		)
+-	}
+-	if len(candidates) == 0 {
+-		if entries, err := os.ReadDir(sndDir); err == nil {
+-			for _, e := range entries {
+-				name := e.Name()
+-				if strings.HasPrefix(name, "pcmC") && strings.HasSuffix(name, "p") || strings.HasPrefix(name, "controlC") {
+-					candidates = append(candidates, filepath.Join(sndDir, name))
+-				}
+-			}
+-		}
+-	}
+-	if len(candidates) == 0 {
+-		return false
+-	}
+-	checked := 0
+-	for _, path := range candidates {
+-		err := probe(path)
+-		if err == nil || errors.Is(err, syscall.EBUSY) {
+-			return true
+-		}
+-		if os.IsNotExist(err) {
+-			continue
+-		}
+-		checked++
+-	}
+-	// If none of the device nodes existed yet (e.g. partial sysfs), treat as inaccessible.
+-	return checked == 0 && len(devices) > 0
++		probe = func(p string) error {
++			f, err := os.OpenFile(p, os.O_RDWR|syscall.O_NONBLOCK, 0)
++			if err == nil {
++				_ = f.Close()
++			}
++			return err
++		}
++	}
++	err := probe(path)
++	switch {
++	case err == nil:
++		return "ready"
++	case errors.Is(err, syscall.EBUSY):
++		return "busy"
++	case os.IsNotExist(err):
++		return "missing"
++	case os.IsPermission(err):
++		return "denied"
++	default:
++		return "unknown"
++	}
+ }
+
+ func parseProcCards(path string) map[int]cardInfo {
+diff --git a/internal/dlna/renderer.go b/internal/dlna/renderer.go
+--- a/internal/dlna/renderer.go
++++ b/internal/dlna/renderer.go
+@@ -297,14 +297,23 @@
+ 		r.mu.Lock()
+ 		already := r.state == "PLAYING"
+ 		volume := r.volume
++		muted := r.mute
+ 		r.mu.Unlock()
+ 		if already {
+ 			return nil
+ 		}
++		// Apply mute before decoding can emit even the first frame.
++		if muted {
++			if err := r.controller.Volume(ctx, s, 0); err != nil {
++				return err
++			}
++		}
+ 		if err := r.controller.Play(ctx, s, masterTarget); err != nil {
+ 			return err
+ 		}
+-		_ = r.controller.Volume(ctx, s, volume)
++		if !muted {
++			_ = r.controller.Volume(ctx, s, volume)
++		}
+ 		return nil
+ 	}, func() {
+ 		if r.state != "PLAYING" {
+diff --git a/internal/localaudio/controller.go b/internal/localaudio/controller.go
+--- a/internal/localaudio/controller.go
++++ b/internal/localaudio/controller.go
+@@ -1,6 +1,7 @@
+ package localaudio
+
+ import (
++	"bufio"
+ 	"context"
+ 	"errors"
+ 	"fmt"
+@@ -21,6 +22,7 @@
+ type Controller struct {
+ 	mu          sync.Mutex
+ 	sessions    map[string]*localSession
++	opening     map[string]*candidate
+ 	volumes     map[string]*atomic.Int32
+ 	ffmpegFn    func() string
+ 	runtimeFn   func() string
+@@ -70,6 +72,7 @@
+ ) *Controller {
+ 	return &Controller{
+ 		sessions:   map[string]*localSession{},
++		opening:    map[string]*candidate{},
+ 		volumes:    map[string]*atomic.Int32{},
+ 		ffmpegFn:   ffmpegFn,
+ 		runtimeFn:  runtimeFn,
+@@ -97,24 +100,54 @@
+ 	return v
+ }
+
+-func (c *Controller) stopLocked(did string) {
+-	if s := c.sessions[did]; s != nil {
+-		s.state.Store(0)
+-		s.cancel()
+-		delete(c.sessions, did)
+-		// Wait briefly without holding lock if needed by caller; Close is async-safe.
+-		go func(sess *localSession) {
+-			if sess.sink != nil {
+-				sess.sink.Close()
+-			}
+-			<-sess.done
+-		}(s)
+-	}
++// Newer requests supersede only other preparations. The current writer
++// stays live until a replacement is ready to take ownership of this DID.
++type candidate struct{ cancel context.CancelFunc }
++
++func (c *Controller) prepare(did string, cancel context.CancelFunc) *candidate {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	if prev := c.opening[did]; prev != nil {
++		prev.cancel()
++	}
++	p := &candidate{cancel}
++	c.opening[did] = p
++	return p
++}
++
++func (c *Controller) abandon(did string, p *candidate) {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	if c.opening[did] == p {
++		delete(c.opening, did)
++		p.cancel()
++	}
++}
++
++func (c *Controller) activate(ctx context.Context, did string, p *candidate, incoming *localSession) bool {
++	c.mu.Lock()
++	if ctx.Err() != nil || c.opening[did] != p {
++		c.mu.Unlock()
++		return false
++	}
++	delete(c.opening, did)
++	old := c.sessions[did]
++	c.sessions[did] = incoming
++	c.mu.Unlock()
++	if old != nil {
++		old.terminate()
++		<-old.done
++	}
++	return true
+ }
+
+ // Stop stops any active stream on the specified local speaker DID.
+ func (c *Controller) Stop(did string) {
+ 	c.mu.Lock()
++	if p := c.opening[did]; p != nil {
++		p.cancel()
++		delete(c.opening, did)
++	}
+ 	s := c.sessions[did]
+ 	if s != nil {
+ 		delete(c.sessions, did)
+@@ -129,6 +162,10 @@
+ // CloseAll terminates all active local audio sessions.
+ func (c *Controller) CloseAll() {
+ 	c.mu.Lock()
++	for did, p := range c.opening {
++		p.cancel()
++		delete(c.opening, did)
++	}
+ 	all := make([]*localSession, 0, len(c.sessions))
+ 	for did, s := range c.sessions {
+ 		all = append(all, s)
+@@ -163,8 +200,6 @@
+ 		runtimeDir = c.runtimeFn()
+ 	}
+
+-	c.Stop(sp.DID)
+-
+ 	vol := c.volumeAtom(sp.DID)
+ 	paused := &atomic.Bool{}
+ 	muted := &atomic.Bool{}
+@@ -178,6 +213,14 @@
+ 	}
+
+ 	playCtx, cancel := context.WithCancel(context.Background())
++	ticket := c.prepare(sp.DID, cancel)
++	defer c.abandon(sp.DID, ticket)
++	// The SOAP request controls startup only. A later HTTP disconnect
++	// after a successful Play must not kill the current song.
++	startup, finish := context.WithTimeout(ctx, 8*time.Second)
++	defer finish()
++	abort := context.AfterFunc(startup, cancel)
++	defer abort()
+ 	opt := SinkOptions{
+ 		ALSADevice:  sp.AudioDevice,
+ 		SampleRate:  44100,
+@@ -234,6 +277,22 @@
+ 		return fmt.Errorf("启动音频解码失败: %w", err)
+ 	}
+
++	// Starting a process does not prove that a URI can be decoded. Peek
++	// one complete stereo frame without discarding it or waiting for EOF.
++	reader := bufio.NewReader(decOut)
++	_, readErr := reader.Peek(4)
++	detached := abort()
++	if readErr != nil || !detached || startup.Err() != nil {
++		cancel()
++		_ = decOut.Close()
++		_ = decCmd.Wait()
++		sink.Close()
++		if startup.Err() != nil {
++			return startup.Err()
++		}
++		return errors.New("无法读取首帧音频，原输出未切换")
++	}
++
+ 	sess := &localSession{
+ 		cancel: cancel,
+ 		done:   make(chan struct{}),
+@@ -242,13 +301,19 @@
+ 	}
+ 	sess.state.Store(1)
+
+-	c.mu.Lock()
+-	c.sessions[sp.DID] = sess
+-	c.mu.Unlock()
++	if !c.activate(playCtx, sp.DID, ticket, sess) {
++		cancel()
++		_ = decOut.Close()
++		_ = decCmd.Wait()
++		sink.Close()
++		return context.Canceled
++	}
+
+ 	go func() {
+ 		defer close(sess.done)
+ 		defer func() {
++			cancel()
++			_ = decOut.Close()
+ 			_ = decCmd.Wait()
+ 			sink.Close()
+ 			sess.state.Store(0)
+@@ -269,7 +334,7 @@
+ 				case <-time.After(30 * time.Millisecond):
+ 				}
+ 			}
+-			n, rerr := decOut.Read(buf)
++			n, rerr := reader.Read(buf)
+ 			if n > 0 {
+ 				chunk := buf[:n]
+ 				if len(carry) > 0 {
+@@ -313,7 +378,6 @@
+ 	if err := ValidateALSADevice(sp.AudioDevice); err != nil {
+ 		return nil, nil, err
+ 	}
+-	c.Stop(sp.DID)
+
+ 	ffmpeg := ""
+ 	if c.ffmpegFn != nil {
+@@ -332,6 +396,8 @@
+ 	}
+
+ 	playCtx, cancel := context.WithCancel(parent)
++	ticket := c.prepare(sp.DID, cancel)
++	defer c.abandon(sp.DID, ticket)
+ 	opt := SinkOptions{
+ 		ALSADevice:  sp.AudioDevice,
+ 		SampleRate:  sampleRate,
+@@ -372,9 +438,10 @@
+ 	}
+ 	sess.state.Store(1)
+
+-	c.mu.Lock()
+-	c.sessions[sp.DID] = sess
+-	c.mu.Unlock()
++	if !c.activate(playCtx, sp.DID, ticket, sess) {
++		sess.terminate()
++		return nil, nil, context.Canceled
++	}
+
+ 	cleanup := func() {
+ 		sess.terminate()
