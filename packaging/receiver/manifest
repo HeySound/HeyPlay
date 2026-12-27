@@ -1,5 +1,5 @@
 appname=heyplay
-version=1.0.0
+version=1.0.1
 display_name=HeyPlay
 desc=让接在 NAS 上的 USB 音箱或 3.5 mm 有源音箱接收手机投送。支持经典 AirPlay、DLNA 和小米妙播（实验性），仅限可信局域网。
 platform=x86

@@ -35,7 +35,19 @@ diff --git a/internal/localaudio/discover.go b/internal/localaudio/discover.go
  }
 
  // Diagnostics summarizes host audio device visibility, permissions, and backend status.
-@@ -208,8 +209,21 @@
+@@ -127,6 +128,11 @@
+ 			}
+ 		}
+ 	}
++	// A failed launch or timeout is transient, especially during NAS boot.
++	// Allow the next restore attempt to probe the same executable again.
++	if err != nil {
++		return false
++	}
+ 	backendCacheMu.Lock()
+ 	backendCache[ffmpegPath] = supported
+ 	backendCacheMu.Unlock()
+@@ -208,8 +214,21 @@
  	devices := parseProcPCM(filepath.Join(procRoot, "asound", "pcm"), cards, sysRoot)
  	diag.Devices = devices
 
@@ -58,7 +70,7 @@ diff --git a/internal/localaudio/discover.go b/internal/localaudio/discover.go
  	}
 
  	switch {
-@@ -219,6 +233,12 @@
+@@ -219,6 +238,12 @@
  	case len(diag.Devices) == 0:
  		diag.Status = "no_devices"
  		diag.Hint = "未检测到可用的播放声卡，请确认 USB 声卡或解码器已插紧并被系统识别"
@@ -71,7 +83,7 @@ diff --git a/internal/localaudio/discover.go b/internal/localaudio/discover.go
  	case !diag.DevSndAccessible:
  		diag.Status = "no_permission"
  		diag.Hint = "已发现声卡，但当前进程缺少 /dev/snd 读写权限，请将运行账号加入 audio 组或升级最新 FPK 安装包"
-@@ -227,55 +247,37 @@
+@@ -227,55 +252,37 @@
  		diag.Hint = "已发现声卡，但缺少 ALSA 播放组件（内置 FFmpeg 需启用 ALSA 输出，或系统安装 alsa-utils）"
  	default:
  		diag.Status = "ready"

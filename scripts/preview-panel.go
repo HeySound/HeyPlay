@@ -140,6 +140,14 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action {
+	case "check-output":
+		if !m.Running || m.Active != "" {
+			http.Error(w, "not idle", 409)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]string{"result": "模拟检查通过，未访问实际声卡。"})
+		return
 	case "stop":
 		m.stop()
 	case "automatic":
@@ -186,6 +194,22 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" && r.URL.Path == panelPath+"/bluetooth" {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(`{"Summary":"未检测到蓝牙","Advice":"本机模拟预览，不查询实际硬件。","Checks":[{"Label":"蓝牙控制器","Detail":"系统未识别到蓝牙控制器","OK":false},{"Label":"BlueZ","Detail":"服务未运行","OK":false},{"Label":"音频接收端","Detail":"尚未确认","OK":false},{"Label":"BlueALSA","Detail":"服务未运行","OK":false}]}`))
+		return
+	}
+	if r.Method == "GET" && r.URL.Path == panelPath+"/diagnostics" {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		d := map[string]any{"Revision": p.m.Revision, "Source": "等待投送", "Signal": "未收到音频", "Output": "空闲", "CanCheck": p.m.Running && p.m.Active == "", "Advice": "确认手机已允许本地网络访问，且与所选网卡同网。"}
+		if !p.m.Running {
+			d["Source"] = "服务未开启"
+			d["Advice"] = "请先开启服务。"
+		}
+		if p.m.Active != "" {
+			d["Source"] = p.m.Active
+			d["Signal"] = "有音频信号"
+			d["Output"] = "已交给播放组件"
+			d["Advice"] = "如果没声音，请核对音箱的 USB 或线路输入、硬件静音和音量。软件音量上限为 30%。"
+		}
+		_ = json.NewEncoder(w).Encode(d)
 		return
 	}
 	if r.Method == "GET" && r.URL.Path == panelPath+"/state" {

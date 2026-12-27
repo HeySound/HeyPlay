@@ -99,7 +99,23 @@ async page=>{
     await click(pickers.nth(1));
     await click(page.locator('.option').first());await ready();
     assert(await active()==='auto','cancelled start must stay off');
-    return {touch,layouts:sizes.length,operations:posts.length,reloadsDuringControls:0};
+    const operations=posts.length;
+    for(const state of ['running','playing','idle']){
+      await page.goto(base+'?state='+state);
+      await press('#diagnose');
+      await page.waitForFunction(()=>document.querySelector('#diag-signal').innerText!=='—');
+      const test=page.locator('#output-check');
+      assert(posts.length===operations+(state==='running'?0:1),'passive dialog opened ALSA');
+      if(state==='running'){
+        await click(test);
+        await page.locator('#diag-result').getByText(/模拟检查通过/).waitFor({timeout:3000});
+        assert(posts.length===operations+1&&await active()===all,'probe changed settings');
+      }else{
+        assert(!await test.isEnabled(),'probe allowed during '+state);
+      }
+      await press('#diagnostics .round');
+    }
+    return {touch,layouts:sizes.length,operations,reloadsDuringControls:0,diagnosticStates:3};
   }finally{
     page.off('request',record);
   }

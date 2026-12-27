@@ -1,23 +1,23 @@
-# HeyPlay 1.0.0 · 飞牛 x86_64 本地打包
+# HeyPlay 1.0.1 · 飞牛 x86_64 本地打包
 
 这份开发者工程适合在 macOS 或 Linux 上给 **Intel / AMD x86_64 飞牛 NAS** 打包。它包含预编译的接收器和音频运行库，不含可直接安装的 FPK、fnpack 或开发者证书。使用 Apple 芯片的 Mac 也能打包，生成的应用只适用于 x86_64 NAS。
 
 ## 1. 下载和校验
 
-在 [HeyPlay 1.0.0 发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0) 下载 `HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz` 和同名的 `.sha256` 校验文件，放进同一个空目录。在该目录打开终端，执行以下命令。校验失败时停止，不要解压。
+在 [HeyPlay 1.0.1 发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.1) 下载 `HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz` 和同名的 `.sha256` 校验文件，放进同一个空目录。在该目录打开终端，执行以下命令。校验失败时停止，不要解压。
 
 ```sh
 # macOS
-shasum -a 256 -c HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256
+shasum -a 256 -c HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256
 # Linux 可改用
-# sha256sum -c HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz.sha256
+# sha256sum -c HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz.sha256
 ```
 
 确认输出 `OK` 后解压。需要 Python 3.8 或更新版本，只用标准库。
 
 ```sh
-tar -xzf HeyPlay-1.0.0-x86_64-fnpack-project.tar.gz
-cd HeyPlay-1.0.0-x86_64-fnpack-project
+tar -xzf HeyPlay-1.0.1-x86_64-fnpack-project.tar.gz
+cd HeyPlay-1.0.1-x86_64-fnpack-project
 ./build.py --check
 ```
 
@@ -34,7 +34,7 @@ fnpack cert status
 ./build.py
 ```
 
-成功后，`out/` 下会有 `HeyPlay-1.0.0-x86_64-signed.fpk` 和同名的 `.sha256` 文件。脚本使用官方 `fnpack build`，并在导出前检查签名材料是否齐全。签名失败时不会退回无签名模式。实际签名有效性、账号权限和应用归属仍须通过平台校验。
+成功后，`out/` 下会有 `HeyPlay-1.0.1-x86_64-signed.fpk` 和同名的 `.sha256` 文件。脚本使用官方 `fnpack build`，并在导出前检查签名材料是否齐全。签名失败时不会退回无签名模式。实际签名有效性、账号权限和应用归属仍须通过平台校验。
 
 **仅限本地开发调试。** 如需在自己的测试设备上验证，可按官方指南明确选择调试模式。
 
@@ -42,7 +42,7 @@ fnpack cert status
 ./build.py --debug
 ```
 
-此命令使用 `fnpack build --nosign`，在本机生成 `out/HeyPlay-1.0.0-x86_64-local-debug.fpk` 和校验文件。调试包不得分发或提交上架。仅在确认来源、权限和风险后，按飞牛应用中心的系统提示手动安装到测试设备。校验失败时先检查来源和签名配置。
+此命令使用 `fnpack build --nosign`，在本机生成 `out/HeyPlay-1.0.1-x86_64-local-debug.fpk` 和校验文件。调试包不得分发或提交上架。仅在确认来源、权限和风险后，按飞牛应用中心的系统提示手动安装到测试设备。校验失败时先检查来源和签名配置。
 
 ## 3. 验证和排错
 
@@ -55,4 +55,4 @@ fnpack cert status
 
 `heyplay/` 是待打包工程，包含 `manifest`、`cmd/`、`config/`、`wizard/`、图标和 `app/`。打包脚本只将校验通过的清单文件复制到临时目录，不修改源工程。工程有改动时应自行复核，使用官方工具重新打包。
 
-接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。如需从源码重新编译，请在[同版发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.0)获取 `HeyPlay-1.0.0-source.tar.gz` 和 `HeyPlay-1.0.0-runtime-sources.tar.gz`。
+接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。如需从源码重新编译，请在[同版发布页](https://github.com/HeySound/HeyPlay-Releases/releases/tag/v1.0.1)获取 `HeyPlay-1.0.1-source.tar.gz` 和 `HeyPlay-1.0.1-runtime-sources.tar.gz`。

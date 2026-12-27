@@ -66,6 +66,10 @@ HeyPlay 是飞牛 fnOS 原生无线音频接收器，无需 Docker。NAS 可以�
 - [音频设计与验收计划](docs/design.md) · 多协议交接、声卡权限、异常恢复和对照实验
 - [飞牛开发与本地验证](docs/development.md) · 构建、测试、签名准备和实机检查
 
+## 多设备播放
+
+[GitHub 待办](https://github.com/HeySound/HeyPlay-Releases/issues/1) · [开源实现与同步方案调研](docs/multiroom-research.md)
+
 ## 产品取舍
 
 同一个音箱在三类设备列表中都使用 HeyPlay 名称。不同协议可同时待机，音箱每次播放一路。新音源的第一块完整音频写入成功后接管，旧会话关闭时不能切断新会话。

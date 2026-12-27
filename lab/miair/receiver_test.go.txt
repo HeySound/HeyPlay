@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/BearHero520/miair-plus/internal/config"
 	"github.com/BearHero520/miair-plus/internal/localaudio"
@@ -582,4 +583,154 @@ func TestPanelMasterAndQuickControls(t *testing.T) {
 	check(fresh(), false, false, false)
 	post("start-all", 303)
 	check(p, true, true, true)
+}
+
+func TestRetryPlaybackProbe(t *testing.T) {
+	path := t.TempDir() + "/ffmpeg"
+	if err := os.WriteFile(path, []byte("#!/bin/sh\nexit 1\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if localaudio.FFmpegSupportsALSA(path) {
+		t.Fatal("failed launch considered ready")
+	}
+	if err := os.WriteFile(path, []byte("#!/bin/sh\necho ' E alsa ALSA output'\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if !localaudio.FFmpegSupportsALSA(path) {
+		t.Fatal("startup failure cached forever")
+	}
+}
+
+func TestPlaybackDiagnostics(t *testing.T) {
+	ctx := t.Context()
+	var opens int
+	w := new(sampleWriter)
+	b := newBus(ctx, func(c context.Context) (*localaudio.PCMSink, error) {
+		opens++
+		return localaudio.OpenPCMSink(c, localaudio.SinkOptions{CustomWriter: w, Channels: 2, SampleRate: 44100})
+	})
+	defer b.close()
+	if v := b.playback(); !v.CanCheck || v.Signal != "未收到音频" || opens != 0 {
+		t.Fatal(v)
+	}
+	if result := b.checkOutput(ctx); result != checkOK || opens != 1 || w.Len() != 6615*4 || !bytes.Equal(w.Bytes(), make([]byte, 6615*4)) || b.active() != "" || b.received != "" {
+		t.Fatalf("invalid silent probe: %s, %d", result, w.Len())
+	}
+	if b.checkOutput(ctx) == checkOK || opens != 1 {
+		t.Fatal("rate limit missing")
+	}
+	d := b.begin(ctx, "DLNA")
+	defer d.Close()
+	if _, err := d.Write([]byte{0, 1, 0, 0}); err != nil {
+		t.Fatal(err)
+	}
+	if v := b.playback(); v.CanCheck || v.Source != "DLNA" || v.Signal != "有音频信号" || b.checkOutput(ctx) != checkBusy || opens != 2 {
+		t.Fatal(v)
+	}
+	a := b.begin(ctx, "经典 AirPlay")
+	defer a.Close()
+	if _, err := a.Write(make([]byte, 4)); err != nil {
+		t.Fatal(err)
+	}
+	if v := b.playback(); v.Source != "经典 AirPlay" || v.Signal != "收到静音数据" || v.CanCheck {
+		t.Fatal(v)
+	}
+	a.Close()
+	if v := b.playback(); !strings.HasPrefix(v.Source, "上次") || v.CanCheck {
+		t.Fatal(v)
+	}
+}
+
+func TestPlaybackDiagnosticGateway(t *testing.T) {
+	ctx := t.Context()
+	const id = "plughw:CARD=USB,DEV=0"
+	opens := 0
+	b := newBus(ctx, func(context.Context) (*localaudio.PCMSink, error) {
+		opens++
+		return nil, errors.New("private driver message")
+	})
+	defer b.close()
+	available := true
+	p := &panel{parent: ctx, csrf: "csrf-check", revision: "v1", cfg: setup{device: id}, saved: preferences{Device: id, Output: "USB"}, stack: &stack{bus: b},
+		inputs: func(c setup) ([]choice, []choice) {
+			if !available {
+				return nil, nil
+			}
+			return nil, []choice{{id, "USB (hw:1,0)", true}}
+		}}
+	request := func(method, path, csrf, revision string, auth bool, code int) string {
+		t.Helper()
+		form := url.Values{"action": {"check-output"}, "csrf": {csrf}, "rev": {revision}, "device": {"other"}}
+		r := httptest.NewRequest(method, prefix+path, strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if auth {
+			r.Header.Set("X-Trim-Isadmin", "true")
+			r.Header.Set("X-Trim-Userid", "42")
+		}
+		w := httptest.NewRecorder()
+		p.ServeHTTP(w, r)
+		body := w.Body.String()
+		if w.Code != code || strings.Contains(body, "private driver") || strings.Contains(body, "csrf-check") || strings.Contains(body, id) {
+			t.Fatalf("diagnostic reply %d %s", w.Code, body)
+		}
+		return body
+	}
+	request("GET", "/diagnostics", "", "", false, 403)
+	request("POST", "/diagnostics", "", "", true, 405)
+	if !strings.Contains(request("GET", "/diagnostics", "", "", true, 200), "未收到音频") {
+		t.Fatal("missing signal")
+	}
+	request("POST", "/control", p.csrf, "v1", false, 403)
+	request("POST", "/control", "wrong", "v1", true, 403)
+	request("POST", "/control", p.csrf, "stale", true, 409)
+	available = false
+	if !strings.Contains(request("POST", "/control", p.csrf, "v1", true, 200), "重新选择") || opens != 0 {
+		t.Fatal("checked unverified route")
+	}
+	available = true
+	if !strings.Contains(request("POST", "/control", p.csrf, "v1", true, 200), checkFailed) || p.revision != "v1" || opens != 1 {
+		t.Fatal("probe failed or changed state")
+	}
+	d := b.begin(ctx, "DLNA")
+	defer d.Close()
+	if _, err := d.Write([]byte{1, 2, 3, 4}); err == nil {
+		t.Fatal("bad device worked")
+	}
+	if v := b.playback(); v.Output != "上次投送写入失败" || v.Signal != "有音频信号" {
+		t.Fatal(v)
+	}
+	p.stack = nil
+	request("POST", "/control", p.csrf, "v1", true, 409)
+}
+
+func TestLiveAudioPreemptsSilentCheck(t *testing.T) {
+	ctx := t.Context()
+	entered := make(chan struct{})
+	out := new(sampleWriter)
+	b := newBus(ctx, func(c context.Context) (*localaudio.PCMSink, error) {
+		select {
+		case <-entered:
+			return localaudio.OpenPCMSink(c, localaudio.SinkOptions{CustomWriter: out, Channels: 2, SampleRate: 44100})
+		default:
+			close(entered)
+			<-c.Done()
+			return nil, c.Err()
+		}
+	})
+	defer b.close()
+	check := make(chan string, 1)
+	go func() { check <- b.checkOutput(ctx) }()
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("check did not start")
+	}
+	s := b.begin(ctx, "DLNA")
+	defer s.Close()
+	if _, err := s.Write([]byte{5, 0, 5, 0}); err != nil {
+		t.Fatal(err)
+	}
+	if result := <-check; result != checkBusy || b.active() != "DLNA" || out.Len() != 4 {
+		t.Fatalf("probe blocked a real stream: %s", result)
+	}
 }
