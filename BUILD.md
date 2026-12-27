@@ -6,12 +6,18 @@
 
 ## 从源码编译 1.0.1
 
-下载[合并源码包](https://github.com/HeySound/HeyPlay/releases/download/v1.0.1/HeyPlay-1.0.1-sources.tar.gz)，在发布说明展开 SHA-256 核对文件。解压后按包内 README 操作。
+GitHub 在 Release 中自动提供 [v1.0.1 标签快照](https://github.com/HeySound/HeyPlay/tree/v1.0.1)。要重建两个架构的发行工程，请使用本仓库 [sources 分支的 1.0.1 目录](https://github.com/HeySound/HeyPlay/tree/sources/1.0.1)。
 
-- `receiver/` 包含 Go 接收器、面板、vendor 依赖和两种架构的打包脚本。首次构建会按固定提交获取并校验一个上游协议文件。
-- `runtime/` 包含音频库源码、补丁、许可证、两种架构各自的重建脚本和校验清单。
+```sh
+git clone --depth 1 --branch sources --single-branch https://github.com/HeySound/HeyPlay.git HeyPlay-sources
+cd HeyPlay-sources/1.0.1
+shasum -a 256 -c SHA256SUMS
+```
 
-GitHub 自动生成的 ZIP 和 tar.gz 是[原始标签快照](https://github.com/HeySound/HeyPlay/tree/v1.0.1)。复现两个架构请使用上面的合并源码包。
+Linux 可用 `sha256sum -c SHA256SUMS`。通过后按[构建说明](https://github.com/HeySound/HeyPlay/blob/sources/1.0.1/README.md)操作。
+
+- [receiver/](https://github.com/HeySound/HeyPlay/tree/sources/1.0.1/receiver) 包含接收器、面板、Go 依赖以及 x86_64 和 ARM64 打包脚本。首次构建会按固定提交取回并校验一个上游协议文件。
+- [runtime/](https://github.com/HeySound/HeyPlay/tree/sources/1.0.1/runtime) 包含音频库源码、Debian 补丁、许可证和两个架构的还原及重建脚本。
 
 ## 从 main 构建 1.1.0 测试版
 

@@ -57,4 +57,4 @@ fnpack cert status
 
 `heyplay/` 是待打包工程，包含 `manifest`、`cmd/`、`config/`、`wizard/`、图标和 `app/`。打包脚本只将校验通过的清单文件复制到临时目录，不修改源工程。工程有改动时应自行复核，使用官方工具重新打包。
 
-接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。如需从源码重新编译，请在[同版发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.0.1)获取 合并源码包 `HeyPlay-1.0.1-sources.tar.gz`，其中 `receiver/` 和 `runtime/` 分别对应接收器和音频库。
+接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。工程内旧说明提到的源码附件已保存在本仓库的 [sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.0.1)。重新编译请看[构建说明](../BUILD.md)。
