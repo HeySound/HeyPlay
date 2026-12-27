@@ -2,16 +2,16 @@
 <h1 align="center">HeyPlay</h1>
 <p align="center"><strong>音箱接飞牛，手机点歌。</strong></p>
 <p align="center">把 USB 音箱、USB DAC 或 3.5 mm 有源音箱接到飞牛 NAS，手机就能无线投送。原生运行，无需 Docker。</p>
-<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.1.1">发布说明</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
+<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2">发布说明</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
 
-## 下载 1.1.1 社区版
+## 下载 1.1.2 社区版
 
-- [HeyPlay-1.1.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.1/HeyPlay-1.1.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.1.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.1/HeyPlay-1.1.1-arm64-fnpack-project.tar.gz) · ARM64 (实验版)
+- [HeyPlay-1.1.2-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.2/HeyPlay-1.1.2-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.1.2-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.2/HeyPlay-1.1.2-arm64-fnpack-project.tar.gz) · ARM64 (实验版)
 
 按 NAS 处理器选择一个工程，[用 fnpack 生成 FPK](docs/local-build.md) 后安装。ARM64 尚未在飞牛真机上验证。
 
-**1.1.1 新增[音箱音量](docs/interface.md#调节音箱音量)和静音键。** 打开手机或桌面面板即可调节。也可以[按协议分配音箱](docs/interface.md#按协议分配音箱)，让 AirPlay 走 USB、DLNA 走 3.5 mm，同时播放不同的内容。
+**1.1.2 新增[音箱试音](docs/interface.md#播放诊断)。** 在「播放诊断」点「播放测试音」，飞牛会播放三声短音。接入麦克风后，还可让飞牛自动检查音箱是否出声。静音检查始终不收音。
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/mobile-dark.png">
@@ -24,7 +24,7 @@
 
 1. 让手机和 NAS 接入同一可信局域网。用管理员账号打开 HeyPlay，选择音箱和网卡。
 2. 点击「开启服务」让三种协议同时待机，也可以单独开启一项。
-3. 调低音箱音量，在手机或电脑的投送列表选择 **HeyPlay**。
+3. [调低音箱音量](docs/interface.md#调节音箱音量)，在手机或电脑的投送列表选择 **HeyPlay**。
 
 | 协议 | 投送入口 |
 | --- | --- |
@@ -36,7 +36,8 @@
 
 ## 开发计划 · TODO
 
-- [x] 按协议分配音箱，独立调节各路音量与静音
+- [x] 内置测试音和飞牛麦克风检测
+- [x] [按协议分配音箱](docs/interface.md#按协议分配音箱)，独立调节各路音量与静音
 - [ ] 实机试听多只 USB 音箱、USB 与 3.5 mm 组合、多个独立模拟输出
 - [ ] 多部手机通过同一协议分别投到不同音箱
 - [ ] 多只音箱同步播放同一首歌

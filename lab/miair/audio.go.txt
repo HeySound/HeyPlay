@@ -17,7 +17,7 @@ import (
 // Inputs routed to the same endpoint share a stream. The hardware handle
 // is lazy and drains after idle, so merely advertising never occupies ALSA.
 type audioBus struct {
-	// The first real frame cancels an in-progress silent probe before waiting
+	// The first real frame cancels an in-progress diagnostic probe before waiting
 	// for the device lock. A probe never participates in stream ownership.
 	probe                           atomic.Pointer[context.CancelFunc]
 	waiting                         atomic.Int32
@@ -263,7 +263,7 @@ func closed(done <-chan struct{}) bool {
 const (
 	checkBusy   = "正在播放或释放声卡，请停止投送后稍等几秒再检查。"
 	checkFailed = "静音写入失败，请核对音箱连接、声卡权限和设备占用。"
-	checkOK     = "静音写入通过。播放组件已正常退出，实际声音仍需投歌确认。"
+	checkOK     = "静音写入通过。播放组件已正常退出，可播放测试音确认实际出声。"
 )
 
 func (b *audioBus) checkOutput(parent context.Context) string {
@@ -274,14 +274,20 @@ func (b *audioBus) checkOutput(parent context.Context) string {
 // them before opening any device. A live frame on any bus cancels the whole
 // check before waiting for the lock. Probes never become playback sessions.
 func checkOutputs(parent context.Context, buses []*audioBus) string {
+	return withProbe(parent, buses, checkFailed, func(ctx context.Context) string {
+		return silentProbe(ctx, parent, buses)
+	})
+}
+
+func withProbe(parent context.Context, buses []*audioBus, failed string, run func(context.Context) string) string {
 	if len(buses) == 0 || parent.Err() != nil {
-		return checkFailed
+		return failed
 	}
 	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 	defer cancel()
 	for _, b := range buses {
 		if b == nil {
-			return checkFailed
+			return failed
 		}
 		if !b.probe.CompareAndSwap(nil, &cancel) {
 			return checkBusy
@@ -295,7 +301,7 @@ func checkOutputs(parent context.Context, buses []*audioBus) string {
 			return checkBusy
 		}
 		if b.ctx.Err() != nil || b.open == nil {
-			return checkFailed
+			return failed
 		}
 		if time.Since(b.checkedAt) < 3*time.Second {
 			return "刚刚检查过，请稍后再试。"
@@ -307,6 +313,10 @@ func checkOutputs(parent context.Context, buses []*audioBus) string {
 		b.checkedAt = now
 	}
 
+	return run(ctx)
+}
+
+func silentProbe(ctx, parent context.Context, buses []*audioBus) string {
 	// Barrier between stages: all players start before any stdin is fed,
 	// and all pipes receive their 150 ms of zeros before flushing together.
 	// Flush waits for the exit status, including delayed ALSA open errors.
@@ -379,5 +389,5 @@ func checkOutputs(parent context.Context, buses []*audioBus) string {
 	if len(buses) == 1 {
 		return checkOK
 	}
-	return fmt.Sprintf("%d 路并发静音写入通过。各播放组件均已正常退出，实际声音仍需投歌确认。", len(buses))
+	return fmt.Sprintf("%d 路并发静音写入通过。可逐路播放测试音确认实际出声。", len(buses))
 }

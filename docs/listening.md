@@ -1,4 +1,4 @@
-# HeyPlay 1.1.1 · 投送与排查
+# HeyPlay 1.1.2 · 投送与排查
 
 [返回下载页](../README.md) · [本地打包](local-build.md) · [English](#english)
 
@@ -35,7 +35,11 @@
 - **收到静音数据**　检查手机和播放器的静音、音量设置。
 - **有音频信号**　核对声卡、音箱输入模式与实体音量。仅供电的 USB 口还需音频线。检查 HeyPlay 的音箱音量和手机投送音量。
 
-停止投送几秒后，可点「静音检查输出」。它只写入 150 毫秒的静音，不会播放提示音。首次失败可稍等再试，若持续失败，请检查连接、声卡权限及其他播放器是否独占设备。
+**不用投歌，怎么确认音箱能响？** 停止投送几秒后，点「播放诊断」→「播放测试音」。飞牛会按当前音量（最高 30%）向所选音箱播放 1.2 秒的三声短音。静音时需先恢复音量。
+
+可选用接在飞牛上的麦克风。先在「飞牛麦克风」选中录音输入，再点「播放测试音」。播放成功且收音匹配时显示「测试正常」。麦克风默认关闭，每次最多收音 3 秒。音频只在飞牛内存中处理，不保存、不上传，不申请手机麦克风权限。[查看结果和排查方法](interface.md#播放诊断)。
+
+**不方便发声？** 点「静音检查输出」。它只写入 150 毫秒的静音，不会播放提示音或启用麦克风。首次失败可稍等再试，若持续失败，请检查连接、声卡权限及其他播放器是否独占设备。
 
 **网易云音乐或 QQ 音乐投不了？** 先确认播放页提供 DLNA 投送入口，再用允许外部播放的普通曲目测试。仅有 QPlay 入口或受保护的曲目可能无法播放。为保护管理服务，HeyPlay 不拉取指向 NAS 本机地址的 DLNA 媒体链接，可改用手机或同网其他设备提供的媒体。
 
@@ -43,11 +47,11 @@
 
 ### Local packaging
 
-Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.1). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
+Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.1.1-${arch}-fnpack-project"
+project="HeyPlay-1.1.2-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 
@@ -77,6 +81,10 @@ Enable 自动恢复 to restore the previous settings when the app restarts. A ma
 
 **Connected but silent.** Open 播放诊断 while casting. If no audio arrives, check the selected receiver and try another track. For silent samples, check mute and volume on the sender. For a signal, check the output, speaker input and physical volume. Power-only USB ports require an audio cable. Check both the HeyPlay slider and the sender volume.
 
-Wait a few seconds after stopping playback and tap 静音检查输出 to write 150 ms of silence. Retry after a short pause if the first check fails. For repeated failures, check the cable, device permissions and whether another player has exclusive access.
+**Test a speaker without casting.** With the service on and the output idle, open 播放诊断 and tap 播放测试音. The NAS plays three short pulses over 1.2 seconds at the current speaker volume, capped at 30%. Muted outputs stay muted.
+
+For an automatic check, select a microphone connected to the NAS under 飞牛麦克风 before the test. HeyPlay reports 测试正常 only if playback completes and the microphone detects the expected pattern. Capture is off by default and limited to three seconds per test. Audio stays in NAS memory. Nothing is saved or uploaded. The phone microphone is never used.
+
+**Silent test.** Wait a few seconds after stopping playback and tap 静音检查输出 to write 150 ms of silence without activating a microphone. Retry after a short pause if the first check fails. For repeated failures, check the cable, device permissions and whether another player has exclusive access.
 
 **A track will not cast.** Check that the app offers DLNA for that track. QPlay-only options and protected content may not work. To protect local services, HeyPlay refuses DLNA media URLs that point back to the NAS. Try a file served by your phone or another device on the LAN.

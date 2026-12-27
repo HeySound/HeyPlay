@@ -46,7 +46,7 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     cp -R "$work/internal/miplay" internal/
     cp "$root/../../internal/output/port.go" internal/output/
     cp "$root/audio_hook.go.txt" internal/localaudio/heyplay_output.go
-    for f in panel audio volume volume_test stack preferences music bluetooth_probe bluetooth_probe_test routing routing_test groupcheck_test multistack_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
+    for f in panel audio volume volume_test tone tone_test microphone stack preferences music bluetooth_probe bluetooth_probe_test routing routing_test groupcheck_test multistack_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
     cp "$root/panel.html" "$root/symbols.html" "$root/../../packaging/receiver/icons/heyplay.svg" receiver/
     for patch in miplay position music; do git apply "$root/$patch.patch"; done
     cp "$root/local_test.go.txt" internal/localaudio/heyplay_test.go
@@ -54,6 +54,11 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     cp "$root/receiver.go.txt" receiver/main.go
     cp "$root/receiver_test.go.txt" receiver/main_test.go
     cp "$root/music_test.go.txt" receiver/music_test.go
+    # Same checksummed ALSA binding in the lab and source build.
+    cat "$root/microphone.sum" >> go.sum
+    go mod edit -require=github.com/ebitengine/purego@v0.11.3
+    go mod download github.com/ebitengine/purego
+    go mod verify
     # Keep the external audio experiments and D-Bus client out of both FPKs.
     if [[ "$pcm_lab" == true ]]; then
       mkdir internal/pairing

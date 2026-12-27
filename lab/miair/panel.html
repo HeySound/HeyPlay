@@ -274,7 +274,22 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 #diag-tabs{background:var(--paper);padding:3px;border-radius:16px;gap:3px}
 #diag-tabs button{flex:1 1 0;min-width:0;padding:0;border-radius:13px;color:var(--sub)}
 #diag-tabs button[aria-pressed=true]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink)}
-.test-actions{margin:12px 0 0;flex-wrap:wrap}
+.mic-row{display:flex;align-items:center;gap:10px;min-height:46px;font-size:14px;border-top:1px solid var(--line)}
+.mic-row>span{flex:none}
+#mic-input{flex:1;min-width:0;padding:0 4px;min-height:44px;background:transparent;border:0;text-align-last:right;color:var(--accent);font-size:16px;text-overflow:ellipsis}
+#mic-input:disabled{color:var(--sub);opacity:1}
+#mic-input option{background:var(--panel);color:var(--ink)}
+#diagnostics #tone-tip{margin:0 0 12px;color:var(--sub);font-size:13px;line-height:1.5}
+.test-actions{display:grid;grid-template-columns:1fr 1fr;margin:0}
+#output-check-all{grid-column:1/-1}
+#test-tone{background:#0864dc;color:white;border-radius:99px}
+#test-tone:disabled{opacity:.42}
+#diagnostics #diag-result{margin:10px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:720px){
+ #diagnostics dl div{min-height:37px;padding:6px 0}
+ #diagnostics dl{margin:5px 0 8px}
+ #diagnostics #diag-tip{padding:9px 11px;margin:6px 0 10px;font-size:13px;line-height:1.5}
+}
 .test-actions button{color:var(--accent);padding:0 13px}
 #diag-result{min-height:3.1em;margin:10px 0 0;text-align:center}
 .routing{position:relative;display:flex;align-items:center;justify-content:space-between;margin:0 6px 11px}
@@ -563,7 +578,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>音量仅影响 HeyPlay</span>
-  <span>HeyPlay 1.1.1</span>
+  <span>HeyPlay 1.1.2</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -611,11 +626,17 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     <div><dt>网络接口</dt><dd id="diag-host">—</dd></div>
   </dl>
   <p id="diag-tip">正在读取接收状态…</p>
+  <label class="mic-row" for="mic-input">
+    <span>飞牛麦克风</span>
+    <select id="mic-input" aria-describedby="tone-tip" autocomplete="off" disabled><option value="">关闭</option></select>
+  </label>
+  <p id="tone-tip">仅播放测试音时可选用飞牛的录音输入。</p>
   <div class="test-actions">
     <button type="button" class="glass" id="output-check" disabled>静音检查输出</button>
-    <button type="button" class="glass" id="output-check-all" disabled hidden>同时检查全部</button>
+    <button type="button" id="test-tone" aria-describedby="tone-tip" disabled>播放测试音</button>
+    <button type="button" class="glass" id="output-check-all" disabled hidden>同时静音检查全部</button>
   </div>
-  <p role="status" id="diag-result">仅在服务开启且空闲时可用。发送一小段全零音频，不播放提示音。</p>
+  <p role="status" id="diag-result">静音检查不发声，也不会启用麦克风。</p>
 </dialog>
 <dialog id="guide" aria-labelledby="title">
   <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
@@ -625,7 +646,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>在支持妙播的小米设备上，从控制中心选择音频设备。此功能仍在实验中。</p></div></div>
   <p>先选择默认音箱和网卡，再点「按协议分配」为各协议指定音箱。多只 USB 音箱和 3.5 mm 模拟输出可以分别接收不同的投送。</p>
   <p>拖动音量滑杆调节音箱，点扬声器图标可静音或恢复。多路播放时点滑杆旁的协议名切换音箱。音箱音量和手机投送音量共同决定响度，首次使用请从低音量开始。</p>
-  <p>没有声音时，打开「播放诊断」确认投送是否有信号。停止投送后可静音检查所选声卡。手动停止服务后，应用重启也会保持关闭。</p>
+  <p>没有声音时，打开「播放诊断」确认投送是否有信号。停止投送后可静音检查或播放测试音。选择飞牛录音输入后，试音时会短暂收音，匹配成功才显示测试正常。手动停止服务后，应用重启也会保持关闭。</p>
   <p>接收核心基于 MiAir Plus。音频组件使用 FFmpeg（GPLv3）、ALSA、LAME（lame.sourceforge.io）和 OpenSSL。许可与对应源码见同版发布页。</p>
 </dialog>
 <script nonce="{{.Nonce}}">
@@ -1009,11 +1030,36 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   });
   // Passive while open. Only a click on the explicit check button may open ALSA.
   let diagGeneration=0, diagTimer, diagRevision='', diagProtocol='', testing=false;
+  const tone=$('#test-tone'), mic=$('#mic-input'), toneTip=$('#tone-tip');
+  let toneLevel=0;
+  function showToneTip(){
+    const level=toneLevel>0?'三声短音 · 1.2 秒 · 音量 '+toneLevel+'%':'试音前请先取消静音并调高音量';
+    toneTip.textContent=level+(mic.value?'。飞牛收音最多 3 秒，仅本机检测，不保存。':'。');
+  }
+  function setTestInputs(d){
+    const inputs=d.Microphones||[], old=mic.value;
+    const choices=[{ID:'',Name:inputs.length?'关闭（仅试听）':'未发现录音输入'},...inputs];
+    if(choices.length!==mic.length||choices.some((v,i)=>mic.options[i].value!==v.ID||mic.options[i].text!==v.Name)){
+      mic.replaceChildren(...choices.map(v=>new Option(v.Name,v.ID)));
+      mic.value=choices.some(v=>v.ID===old)?old:'';
+    }
+    toneLevel=d.TestLevel||0;
+    tone.disabled=testing||!d.CanCheck||!toneLevel;
+    mic.disabled=tone.disabled||!inputs.length;
+    if(d.Source==='服务未开启'||d.Source==='正在恢复'||!d.Outputs){
+      toneTip.textContent='开启服务后，在音箱空闲时试音。';
+    }else if(!d.CanCheck){
+      toneTip.textContent='音箱空闲且连接正常时可以试音。';
+    }else showToneTip();
+  }
+  mic.onchange=()=>{showToneTip();resultOut.textContent=idleNote};
   function clearDiagnostic(){
     for(const k of ['source','signal','output','host','device'])$('#diag-'+k).textContent='—';
     $('#diag-tip').textContent='正在读取接收状态…';
     resultOut.textContent=idleNote;
-    checkOut.disabled=checkAll.disabled=true;
+    checkOut.disabled=checkAll.disabled=tone.disabled=mic.disabled=true;
+    mic.value='';
+    toneTip.textContent='仅播放测试音时可选用飞牛的录音输入。';
   }
   function updateTabs(){
     for(const tab of diagTabs.children){
@@ -1063,10 +1109,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       $('#diag-signal').textContent=d.Signal;
       $('#diag-output').textContent=d.Output;
       $('#diag-tip').textContent=d.Advice;
-      if(!testing&&d.CanCheck===false&&d.Output!=='空闲'&&resultOut.textContent===idleNote&&d.Source!=='服务未开启'&&d.Source!=='正在恢复')resultOut.textContent='停止投送后稍等几秒，即可静音检查输出。';
+      if(!testing&&d.CanCheck===false&&d.Output!=='空闲'&&resultOut.textContent===idleNote&&d.Source!=='服务未开启'&&d.Source!=='正在恢复')resultOut.textContent='停止投送后稍等几秒，即可检查或试音。';
       if(d.CanCheck&&resultOut.textContent.startsWith('停止投送后'))resultOut.textContent=idleNote;
       checkOut.disabled=testing||!d.CanCheck;
       checkAll.disabled=testing||!d.CanCheckAll;
+      setTestInputs(d);
       updateTabs();
 
     }catch(e){
@@ -1088,19 +1135,21 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     clearDiagnostic();
     diagRevision='';
   });
-  async function runCheck(all){
-    if(testing||posting||stale||dirty||(all?checkAll:checkOut).disabled||!diag.open)return;
+  async function runCheck(action){
+    const all=action==='check-all', audible=action==='test-tone';
+    if(testing||posting||stale||dirty||(audible?tone:all?checkAll:checkOut).disabled||!diag.open)return;
     const rev=diagRevision;
     if(!rev||rev!==settings.elements.rev.value)return;
     testing=true;
     clearTimeout(diagTimer);
     const gen=++diagGeneration;
-    checkOut.disabled=checkAll.disabled=true;
+    checkOut.disabled=checkAll.disabled=tone.disabled=mic.disabled=true;
     updateTabs();
-    resultOut.textContent=all?'正在同时静音检查各路输出…':'正在静音检查所选音频输出…';
+    resultOut.textContent=audible?(mic.value?'正在播放测试音，飞牛麦克风检测中…':'正在播放测试音，请试听…'):all?'正在同时静音检查各路输出…':'正在静音检查所选音频输出…';
     try{
-      const body=new URLSearchParams({action:all?'check-all':'check-output',csrf:settings.elements.csrf.value,rev});
+      const body=new URLSearchParams({action,csrf:settings.elements.csrf.value,rev});
       if(!all&&diagProtocol)body.set('protocol',diagProtocol);
+      if(audible&&mic.value)body.set('mic',mic.value);
       const d=await load('/app/heyplay/control',body,true);
       if(gen===diagGeneration&&rev===settings.elements.rev.value)resultOut.textContent=d.result;
     }catch(e){
@@ -1110,8 +1159,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       if(diag.open){updateTabs();diagnostic()}
     }
   }
-  checkOut.onclick=()=>runCheck(false);
-  checkAll.onclick=()=>runCheck(true);
+  tone.onclick=()=>runCheck('test-tone');
+  checkOut.onclick=()=>runCheck('check-output');
+  checkAll.onclick=()=>runCheck('check-all');
   function readPanel(html){
     const doc=new DOMParser().parseFromString(html,'text/html');
     const form=doc.querySelector('#settings');

@@ -182,6 +182,8 @@ type diagnostics struct {
 	Revision, Device string
 	Outputs          int
 	CanCheckAll      bool
+	TestLevel        int
+	Microphones      []micInput
 }
 
 func (p *panel) diagnostic(key string) diagnostics {
@@ -218,6 +220,8 @@ func (p *panel) diagnostic(key string) diagnostics {
 		v.CanCheckAll = v.CanCheckAll && info.CanCheck
 		if i == idx {
 			v.playbackView = info
+			v.TestLevel = out.bus.testLevel()
+			v.Microphones = microphones()
 			v.Device = p.saved.deviceLabel(out.id)
 			if verified {
 				for _, o := range d {

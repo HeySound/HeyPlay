@@ -116,7 +116,7 @@ async page=>{
         await page.locator('#diag-result').getByText(/模拟检查通过/).waitFor({timeout:3000});
         assert(posts.length===operations+1&&await active()===all,'probe changed settings');
       }else{
-        assert(!await test.isEnabled(),'probe allowed during '+state);
+        assert(!await test.isEnabled()&&!await page.locator('#test-tone').isEnabled(),'probe allowed during '+state);
       }
       await press('#diagnostics .round');
     }
@@ -155,16 +155,22 @@ async page=>{
     await matches('#diag-device',/Audioengine/);
     await click(tab('dlna'));
     await matches('#diag-device',/3.5 mm/);
+    const mic=page.locator('#mic-input');
+    assert(await mic.inputValue()===''&&await mic.isEnabled(),'mic should start off');
+    await mic.selectOption('demo-usb');
+    await matches('#tone-tip',/最多 3 秒/);
     await press('#output-check');
     await matches('#diag-result',/模拟检查通过/);
-    assert(forms.at(-1).get('protocol')==='dlna','wrong probe route');
+    assert(forms.at(-1).get('protocol')==='dlna'&&!forms.at(-1).has('mic'),'wrong probe route or recording while silent');
     await enabled('#output-check-all');
     await click(tab('miplay'));
     await matches('#diag-device',/FiiO/);
     assert(!(await page.locator('#diag-result').innerText()).includes('通过'),'stale probe result on different output');
+    assert(await mic.inputValue()==='','mic retained across routes');
+    await mic.selectOption('demo-pch');
     await press('#output-check-all');
     await matches('#diag-result',/共 3 路/);
-    assert(forms.at(-1).get('action')==='check-all'&&posts.length===assignmentStart+3,'wrong simultaneous probe');
+    assert(forms.at(-1).get('action')==='check-all'&&!forms.at(-1).has('mic')&&posts.length===assignmentStart+3,'wrong simultaneous probe');
     await press('#diagnostics .round');
     await press('[name=airplay]');
     await press('#diagnose');
@@ -263,7 +269,34 @@ async page=>{
     assert(forms.slice(startVolume).every(f=>f.get('action')==='volume')&&posts.length-startVolume<=8,'unexpected control during volume change');
     await press('.power');await ready();
     assert(await active()==='auto','stale revision after volume edit');
-    return {touch,layouts:sizes.length,operations,reloadsDuringControls:0,diagnosticStates:5,routePosts,volumePosts:posts.length-startVolume-1};
+    const volumePosts=posts.length-startVolume-1;
+    await page.goto(base+'?state=running');
+    await click(mute);await checkLevel(0);
+    await press('#diagnose');
+    await matches('#tone-tip',/取消静音/);
+    assert(!await page.locator('#test-tone').isEnabled()&&await page.locator('#output-check').isEnabled(),'muted audio bypass');
+    await press('#diagnostics .round');
+    await click(mute);await checkLevel(30);
+    await press('#diagnose');
+    await matches('#tone-tip',/1.2 秒/);
+    const prior=posts.length;
+    await press('#test-tone');
+    await matches('#diag-result',/模拟试听/);
+    assert(!forms.at(-1).has('mic')&&forms.at(-1).get('action')==='test-tone','unexpected mic');
+    await enabled('#mic-input');
+    await mic.selectOption('demo-usb');
+    await press('#test-tone');
+    await matches('#diag-result',/模拟检测完成/);
+    assert(forms.at(-1).get('mic')==='demo-usb'&&forms.at(-1).get('protocol')==='airplay'&&posts.length===prior+2,'explicit mic');
+    await press('#diagnostics .round');
+    await press('#diagnose');
+    await matches('#tone-tip',/1.2 秒/);
+    assert(await mic.inputValue()==='','mic persisted on reopen');
+    await page.goto(base+'?state=disconnected');
+    await press('#diagnose');
+    await matches('#tone-tip',/1.2 秒/);
+    assert(!await mic.isEnabled()&&await page.locator('#test-tone').isEnabled(),'missing mic blocked manual tone');
+    return {touch,layouts:sizes.length,operations,reloadsDuringControls:0,diagnosticStates:5,routePosts,volumePosts,tonePosts:2};
   }finally{
     page.off('request',record);
   }

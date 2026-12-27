@@ -295,7 +295,7 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 	case "volume":
 		p.setVolume(w, r)
 		return
-	case "check-output", "check-all":
+	case "check-output", "check-all", "test-tone":
 		if p.pending || p.stack == nil || p.stack.bus == nil {
 			http.Error(w, "请先开启接收服务", 409)
 			return
@@ -305,7 +305,12 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "未知协议", 400)
 			return
 		}
-		msg := p.testAudio(r.Context(), key, action == "check-all")
+		var msg string
+		if action == "test-tone" {
+			msg = p.testTone(r.Context(), key, r.PostForm.Get("mic"))
+		} else {
+			msg = p.testAudio(r.Context(), key, action == "check-all")
+		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{"result": msg})
 		return

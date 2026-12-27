@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/BearHero520/miair-plus/internal/localaudio"
 )
@@ -106,6 +107,13 @@ func TestRouteAssignmentsAndRestore(t *testing.T) {
 	}
 	f.Set("protocol", "invalid")
 	send("check-output", 400)
+	send("test-tone", 400)
+	f.Set("protocol", "dlna")
+	f.Set("mic", "/dev/arbitrary")
+	if !strings.Contains(send("test-tone", 200), "重新选择") {
+		t.Fatal("raw mic address")
+	}
+	f.Del("mic")
 	f.Del("protocol")
 	attached = false
 	if p.diagnostic("miplay").CanCheckAll || p.diagnostic("airplay").CanCheck || !p.diagnostic("dlna").CanCheck {
@@ -128,6 +136,15 @@ func TestRouteAssignmentsAndRestore(t *testing.T) {
 			t.Fatalf("expected exactly one 150 ms silent probe, got %d", w.Len())
 		}
 	}
+	f.Set("protocol", "dlna")
+	p.stack.busFor(analog).checkedAt = time.Time{}
+	if got := send("test-tone", 200); !strings.Contains(got, toneManual) {
+		t.Fatal(got)
+	}
+	if writers[analog].Len() != 6615*4+len(testPCM()) || writers[usbA].Len() != 6615*4 || writers[usbB].Len() != 6615*4 {
+		t.Fatal("wrong route")
+	}
+	f.Del("protocol")
 	// Two active buses, one later stops. No closing the unrelated owner.
 	a := p.stack.busFor(usbB).begin(t.Context(), "经典 AirPlay")
 	dl := p.stack.busFor(analog).begin(t.Context(), "DLNA")

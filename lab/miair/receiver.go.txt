@@ -57,6 +57,12 @@ func main() {
 	flag.Parse()
 	// Avoid writing request URLs, metadata or raw third-party logs to disk.
 	log.SetOutput(io.Discard)
+	if o.mode == "mic-probe" {
+		if !captureTone(o.device) {
+			os.Exit(1)
+		}
+		return
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if os.Getenv("TRIM_APPDEST") != "" && (len(os.Args) == 1 || len(os.Args) == 2 && os.Args[1] == "status") {

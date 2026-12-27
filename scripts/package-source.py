@@ -72,7 +72,7 @@ def assemble(upstream, temp, tree):
         shutil.copytree(original / "internal" / name, tree / "internal" / name)
     for name in ("flvaudio/extract.go", "output/port.go"):
         copy(ROOT / "internal" / name, tree / "internal" / name)
-    for name in ("panel", "audio", "volume", "volume_test", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
+    for name in ("panel", "audio", "volume", "volume_test", "tone", "tone_test", "microphone", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
                  "routing", "routing_test", "groupcheck_test", "multistack_test"):
         copy(LAB / f"{name}.go.txt", tree / "receiver" / f"{name}.go")
     for name in ("panel.html", "symbols.html"):
@@ -92,6 +92,9 @@ def assemble(upstream, temp, tree):
     for name in ("miplay", "position", "music"):
         run(tree, "git", "apply", str(LAB / f"{name}.patch"))
     verify(sha(tree / EXTERNAL) == DIGEST, "external protocol file must remain unmodified")
+    with (tree / "go.sum").open("ab") as sums:
+        sums.write((LAB / "microphone.sum").read_bytes())
+    run(tree, "go", "mod", "edit", "-require=github.com/ebitengine/purego@v0.11.3")
     run(tree, "go", "mod", "download")
     run(tree, "go", "mod", "verify")
     run(tree, "go", "mod", "vendor")

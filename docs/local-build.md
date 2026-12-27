@@ -1,6 +1,6 @@
-# HeyPlay 1.1.1 · 飞牛本地打包
+# HeyPlay 1.1.2 · 飞牛本地打包
 
-按 **NAS 的处理器** 在 [1.1.1 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.1) 选择一个工程。Intel 或 AMD 选 x86_64，64 位 ARM 选 arm64。ARM64 工程尚未在飞牛真机上验证，不适用于 32 位 ARM。
+按 **NAS 的处理器** 在 [1.1.2 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2) 选择一个工程。Intel 或 AMD 选 x86_64，64 位 ARM 选 arm64。ARM64 工程尚未在飞牛真机上验证，不适用于 32 位 ARM。
 
 两个工程均含预编译的接收器和音频库。只需在 macOS 或 Linux 上用 Python 3.8+ 和 fnpack 生成 FPK，无须另下源码。开发机和 NAS 可以使用不同架构。
 
@@ -10,7 +10,7 @@
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.1.1-${arch}-fnpack-project"
+project="HeyPlay-1.1.2-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 
@@ -57,4 +57,4 @@ fnpack cert status
 
 `heyplay/` 是待打包工程，包含 `manifest`、`cmd/`、`config/`、`wizard/`、图标和 `app/`。打包脚本只将校验通过的清单文件复制到临时目录，不修改源工程。工程有改动时应自行复核，使用官方工具重新打包。
 
-接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。对应源码及补充构建资料见 [sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.1.1)。重新编译请看[构建说明](https://github.com/HeySound/HeyPlay/blob/v1.1.1/BUILD.md)。
+接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。对应源码及补充构建资料见 [sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.1.2)。重新编译请看[构建说明](https://github.com/HeySound/HeyPlay/blob/v1.1.2/BUILD.md)。

@@ -264,6 +264,16 @@ func (m model) diagnostic(protocol string) map[string]any {
 		"Device": names[current], "Outputs": len(inUse), "CanCheck": m.Running && m.playing[current] == "" && names[current] != "", "CanCheckAll": canAll,
 		"Advice": "确认手机已允许本地网络访问，且与所选网卡同网。",
 	}
+	if d["CanCheck"] == true {
+		level, ok := m.levels[current]
+		if !ok {
+			level = 30
+		}
+		d["TestLevel"] = max(0, min(30, level))
+		if len(m.Outputs) > 3 {
+			d["Microphones"] = []map[string]string{{"Name": "USB · Studio Mic (2,0)", "ID": "demo-usb"}, {"Name": "PCH · Analog (0,0)", "ID": "demo-pch"}}
+		}
+	}
 	switch {
 	case !m.Running:
 		d["Source"] = "服务未开启"
@@ -320,14 +330,20 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]any{"revision": m.Revision, "level": max(n, 0)})
 		return
-	case "check-output", "check-all":
+	case "check-output", "check-all", "test-tone":
 		d := m.diagnostic(f("protocol"))
-		if (action == "check-output" && d["CanCheck"] != true) || (action == "check-all" && d["CanCheckAll"] != true) {
+		if (action != "check-all" && d["CanCheck"] != true) || (action == "check-all" && d["CanCheckAll"] != true) {
 			http.Error(w, "not idle", 409)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		result := "模拟检查通过，未访问实际声卡。"
+		if action == "test-tone" {
+			result = "模拟试听，未实际发声。"
+			if f("mic") != "" {
+				result = "模拟检测完成，未使用实际麦克风。"
+			}
+		}
 		if action == "check-all" {
 			result = fmt.Sprintf("模拟检查通过，共 %d 路，未访问实际声卡。", d["Outputs"])
 		}
