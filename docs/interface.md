@@ -47,9 +47,18 @@
 
 ## 蓝牙状态
 
-0.4.2 的「蓝牙接收」排在小米妙播下方。点击整行可查看控制器、BlueZ、音频接收端和 BlueALSA 的状态。接入适配器后可点「重新检测」。检测不改动当前音源、音箱、网络或自动恢复。详细结果见[实机检测](development.md#intel-接收器-042)。正式配对流程尚未接入，参见[蓝牙说明](bluetooth.md)。
+0.4.2 的「蓝牙接收」排在小米妙播下方。点击整行可查看控制器、BlueZ、音频接收端和 BlueALSA 的状态。接入适配器后可点「重新检测」。检测不改动当前音源、音箱、网络或自动恢复。检测范围见[实机记录](development.md#intel-接收器-042)。正式配对流程尚未接入，参见[蓝牙说明](bluetooth.md)。
 
 ## 手机入口
+
+<table width="100%">
+  <tr><th width="360">浅色模式</th><th width="360">播放诊断</th><th width="360">音频输出</th></tr>
+  <tr>
+    <td><img src="images/mobile-light.png" alt="手机端开启 AirPlay、DLNA 和小米妙播" width="100%"></td>
+    <td><img src="images/diagnostic-dark.png" alt="播放诊断显示音频信号、播放组件和当前设备" width="100%"></td>
+    <td><img src="images/choice-light.png" alt="选择 USB 音箱、USB DAC 或 3.5 mm 模拟输出" width="100%"></td>
+  </tr>
+</table>
 
 [应用入口配置](../packaging/receiver/app/ui/config)沿用桌面端的飞牛网关和管理员校验，无须在 NAS 另开管理端口。按照[飞牛 WebUI 容器规范](https://developer.fnnas.com/docs/core-concepts/app-entry/)，飞牛 App 1.36.0 及以上支持 `feature.app`。保留原生返回按钮，允许横竖屏和「请求桌面模式」。旧版本忽略这些配置，默认容器内仍按实际宽度排版。
 
@@ -82,4 +91,4 @@
 
 用模拟数据测试首次选择、单开 DLNA、关闭最后一项、总开关全开和全关、切换输出和网卡、自动恢复、深色外观及停用后的设置保留。用[接收器测试](../lab/miair/receiver_test.go.txt)独立检查管理员权限、旧页面冲突、异常回退和保存后重载。实机范围见[开发记录](development.md#intel-接收器-044)。
 
-用户手机截图证实 0.4.0 可以从飞牛 App 打开。0.4.1 仍需用实体手机复核实际可用高度、返回和菜单、安全区域、设备选择与切回前台的状态更新。
+手机端的可用高度、返回与菜单、安全区域、设备选择和切回前台后的状态更新还需在实体设备上复核。

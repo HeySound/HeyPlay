@@ -27,18 +27,18 @@
 
 ## 飞牛原有「隔空播放」到底怎么了
 
-[谢週五的产品页](https://5nav.eu.org/app/airplay2)描述的是基于 Shairport Sync 的 Docker 应用，包含 3.5 mm、USB 和调音台。[配套文档页](https://5nav.eu.org/note/airplay2)写着“暂未更新”。这只能说明文档状态。[介绍视频下的评论](https://www.bilibili.com/video/BV12Fo7BiEc7/)中能找到以下问题。评论定位可能受登录、排序和客户端影响。
+[原应用产品页](https://5nav.eu.org/app/airplay2)列出基于 Shairport Sync 的 Docker 应用、3.5 mm、USB 和调音台。[配套文档](https://5nav.eu.org/note/airplay2)的更新状态不足以判断项目是否停更。根据[介绍视频下的公开反馈](https://www.bilibili.com/video/BV12Fo7BiEc7/)整理了以下测试场景。
 
-| 时间 | 公开反馈 | HeyPlay 对应的验证 |
-| --- | --- | --- |
-| 2026-05-24、10-29 | [USB 自测响、投送静音，换 3.5 mm 正常](https://www.bilibili.com/video/BV12Fo7BiEc7/?comment_on=1&comment_root_id=300482324913#reply300482324913)，[相似反馈](https://www.bilibili.com/video/BV12Fo7BiEc7/?comment_on=1&comment_root_id=318571503393#reply318571503393) | 同一设备、同一输出管线比较自测、AirPlay、DLNA，观察实际写入和静音状态。 |
-| 2026-05-31 | [自测正常，同网段手机找不到](https://www.bilibili.com/video/BV12Fo7BiEc7/?comment_on=1&comment_root_id=304218916240#reply304218916240) | 单独核对网络接口、Bonjour 广播和无线客户端隔离。 |
-| 2026-06-28 | [双声卡默认 HDMI，切换失败](https://www.bilibili.com/video/BV12Fo7BiEc7/?comment_on=1&comment_root_id=307261008384#reply307261008384) | 同时保留 HDMI 与模拟口，重启后复核绑定。 |
-| 2026-12-11 | [商店版无法识别声卡](https://www.bilibili.com/video/BV12Fo7BiEc7/?comment_on=1&comment_root_id=322822990977#reply322822990977) | 分别核对内核枚举、设备节点、包用户权限和音频设备类型。 |
+| 反馈现象 | HeyPlay 对应的验证 |
+| --- | --- |
+| USB 自测有声，投送静音 | 在同一输出上比较自测、AirPlay 和 DLNA 的写入及静音状态。 |
+| 自测正常，同网手机找不到设备 | 核对网络接口、Bonjour 广播和无线客户端隔离。 |
+| 默认选中 HDMI，切换失败 | 同时保留 HDMI 与模拟口，重启后复核绑定。 |
+| 无法识别声卡 | 核对内核枚举、设备节点、应用权限和音频设备类型。 |
 
-[5 月评论提到的 6.0.0](https://www.bilibili.com/video/BV12Fo7BiEc7/?comment_on=1&comment_root_id=301784187936#reply301784187936)缺少完整的版本链。没有找到旧包的官方停更声明，亦未确认用户安装的是哪个包。作者另有 MiXPlay，不能据此认定旧包改名或退役。社区个案不能用于估算故障率。
+反馈未能确认完整版本链，不能据此估算故障率或认定原应用已停止维护。
 
-另有[第三方独立的 fnOS Native AirPlay 2](https://github.com/gg159753/fnos-native-airplay2/releases/tag/v1.0.0)，10 月 1 日发布 x86_64 原生 FPK，使用 Shairport Sync 5.5.2 与 NQPTP 1.2.8，优先模拟输出，无 DLNA。[论坛讨论](https://club.fnnas.com/forum.php?mod=viewthread&tid=75113#pid348760)有人称端口占用，具体端口未证实。其[故障指南](https://github.com/gg159753/fnos-native-airplay2/blob/main/docs/troubleshooting.md)可用于排查。不要把这两个项目的反馈、版本号和架构混在一起。
+另有[第三方独立的 fnOS Native AirPlay 2](https://github.com/gg159753/fnos-native-airplay2/releases/tag/v1.0.0)，10 月 1 日发布 x86_64 原生 FPK，使用 Shairport Sync 5.5.2 与 NQPTP 1.2.8，优先模拟输出，无 DLNA。[论坛讨论](https://club.fnnas.com/forum.php?mod=viewthread&tid=75113)有人称端口占用，具体端口未证实。其[故障指南](https://github.com/gg159753/fnos-native-airplay2/blob/main/docs/troubleshooting.md)可用于排查。不要把这两个项目的反馈、版本号和架构混在一起。
 
 ## 群晖和音乐服务器能借鉴什么
 

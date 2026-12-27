@@ -8,7 +8,7 @@
 
 [完整面板预览](../scripts/preview-pairing.go)直接使用[原接收器模板](../lab/miair/panel.html)。音箱状态卡、AirPlay、DLNA、小米妙播、输出、网卡、自动恢复和指南全部保留。「蓝牙接收」是新增入口，手机底部弹出配对管理，桌面居中打开。返回主面板可看剩余配对时间或已连接手机，配对操作不会重设三协议或路由。
 
-总开关仍控制原来的三项。启动服务不自动允许新设备配对。停止服务或关闭最后一种接收协议时，演示会一起结束蓝牙会话并保留已配对记录。离线演示关闭网页后重置，未对正在使用的 NAS 增加模拟控件。
+总开关仍控制原来的三项。启动服务不自动允许新设备配对。停止服务或关闭最后一种接收协议时，演示会一起结束蓝牙会话并保留已配对记录。离线演示关闭网页后重置，模拟控件不随安装包分发。
 
 ## 配对交互预览
 
@@ -23,7 +23,7 @@
 
 ## 设备条件与实现
 
-- 需要支持传统蓝牙 BR/EDR 的控制器、驱动和固件。仅支持 BLE 的适配器或[飞牛蓝牙配网](https://help.fnnas.com/articles/v1/settings/ble)不能证明可收 A2DP。[本轮实机核查](development.md#intel-接收器-042)未检测到蓝牙控制器，系统总线上没有运行的 BlueZ 和 BlueALSA。当前内核包含 btusb 模块。安装适配器后还需要核实驱动及固件、系统蓝牙服务和接收后端，单插适配器不能保证配对播放。
+- 需要支持传统蓝牙 BR/EDR 的控制器、驱动和固件。仅支持 BLE 的适配器或[飞牛蓝牙配网](https://help.fnnas.com/articles/v1/settings/ble)不能证明可收 A2DP。[只读检测](development.md#intel-接收器-042)可检查控制器和系统服务状态。安装适配器后还需要核实驱动及固件、系统蓝牙服务和接收后端，单插适配器不能保证配对播放。
 - 由宿主 BlueZ 管理设备和配对。使用已有 [BlueALSA](https://github.com/arkq/bluez-alsa) 的 A2DP Sink 解码。确认包用户具备访问系统总线、蓝牙服务和目标声卡的权限。若已有 PipeWire 接管该角色，须先评估已有路由，避免同一控制器重复注册。
 - 接手的原型用 bluealsa-aplay 直写声卡。HeyPlay 的 [Go 接收实验](../lab/miair/bluealsa.go.txt)改为调用 [Manager1](https://github.com/arkq/bluez-alsa/blob/v5.0.0/doc/org.bluealsa.Manager1.7.rst) 和 [PCM1.Open](https://github.com/arkq/bluez-alsa/blob/v5.0.0/doc/org.bluealsa.PCM1.7.rst)。在打开前后检查同一适配器、配对、连接、阻止状态、本地授权、方向、序号与格式。只接收单路处于传输状态的立体声媒体流，拒绝空闲、麦克风及反向输出。
 - [蓝牙侧的 A2DP-sink 对应本机 PCM source](https://github.com/arkq/bluez-alsa/blob/v5.0.0/src/ba-transport.c#L421-L447)。保留控制句柄，用可中断的管道读取音频。接入同一[音频输出](../lab/miair/audio.go.txt)，遵守 30% 的软件上限。收到新音源后取消旧流，清理不能影响后继音源。没有自动启动蓝牙服务、更换系统默认设备或改硬件混音器。
