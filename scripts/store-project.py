@@ -51,6 +51,16 @@ def prepare(src, dest):
     privilege = {"defaults": {"run-as": "package"}, "join-groups": ["audio"]}
     (dest / "config/privilege").write_text(json.dumps(privilege) + "\n")
     lines = ["desc=" + DESCRIPTION if line.startswith("desc=") else line for line in manifest.splitlines()]
+    # The fnOS unified gateway used by the management UI needs 1.1.3100.
+    # Preserve stricter requirements inherited from future community builds.
+    minimum = (1, 1, 3100)
+    for i, line in enumerate(lines):
+        if line.startswith("os_min_version="):
+            if tuple(map(int, line.split("=", 1)[1].split("."))) < minimum:
+                lines[i] = "os_min_version=1.1.3100"
+            break
+    else:
+        lines.append("os_min_version=1.1.3100")
     (dest / "manifest").write_text("\n".join(lines + ["changelog=" + CHANGES]) + "\n")
 
 
