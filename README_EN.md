@@ -4,14 +4,16 @@
 <p align="center">Stream music to USB speakers, a USB DAC or powered speakers connected to the 3.5 mm jack on your fnOS NAS. No Docker required.</p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="docs/listening.md#local-packaging">Build guide</a> · <a href="docs/listening.md#troubleshooting">Troubleshooting</a> · <a href="BUILD.md">Source builds</a></p>
 
-## Download 1.1.2 Community Edition
+## Download 1.2.0-beta.1 Pre-release
 
-- [HeyPlay-1.1.2-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.2/HeyPlay-1.1.2-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.1.2-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.2/HeyPlay-1.1.2-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
+- [HeyPlay-1.2.0-beta.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.2.0-beta.1/HeyPlay-1.2.0-beta.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.2.0-beta.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.2.0-beta.1/HeyPlay-1.2.0-beta.1-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
 
 Choose the package for your NAS and [build the FPK with fnpack](docs/listening.md#local-packaging) before installation. ARM64 has yet to be tested on an fnOS NAS.
 
-**New in 1.1.2** — Play a short three-pulse [speaker test](docs/listening.md#troubleshooting) from your NAS. An optional microphone connected to the NAS can verify the sound. Silent checks never use a microphone.
+**AirPlay 2 beta.** Check the active mode under AirPlay. If the clock or receiver cannot start, HeyPlay falls back to classic AirPlay. To use classic mode explicitly, open the output routing dialog.
+
+The startup script uses root to prepare the clock helper. Network services run under the app account. [Technical details](docs/airplay2.md) · [Stable 1.1.2](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2)
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
@@ -28,7 +30,7 @@ Choose the package for your NAS and [build the FPK with fnpack](docs/listening.m
 
 | Protocol | Where to connect |
 | --- | --- |
-| Classic AirPlay (RAOP) | Control Center → AirPlay on iPhone, iPad or Mac. AirPlay 2 is unsupported. |
+| AirPlay 2 (beta) or classic AirPlay | Control Center → AirPlay on iPhone, iPad or Mac. |
 | DLNA / UPnP | Cast from NetEase Cloud Music, QQ Music or another DLNA app. Availability depends on the app and track. |
 | Xiaomi MiPlay (experimental) | Control Center → MiPlay on supported Xiaomi phones and tablets. |
 
@@ -36,6 +38,8 @@ Each output plays one stream at a time. Bluetooth support is limited to detectio
 
 ## Roadmap · TODO
 
+- [x] AirPlay 2 beta and a classic compatibility mode
+- [ ] Verify track changes, screen locking and handoff on iPhone and Mac
 - [x] Test tones and optional NAS microphone verification
 - [x] [Route protocols to separate speakers](docs/interface.md#按协议分配音箱) with independent volume and mute
 - [ ] Verify playback on multiple USB speakers, combined USB and analog outputs, and separate analog outputs

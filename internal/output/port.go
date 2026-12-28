@@ -43,11 +43,31 @@ func New(write WritePCM) *Port {
 // Begin reserves the next handoff. A slow preparation cannot displace a
 // newer request. Audio from the current owner continues until commit.
 func (p *Port) Begin(parent context.Context) *Input {
+	return p.begin(parent, false)
+}
+
+// TryContinue reserves automatic playback only while nobody else is waiting
+// or playing. Recheck under the same lock as Begin, even after an idle poll.
+func (p *Port) TryContinue(parent context.Context) *Input {
+	return p.begin(parent, true)
+}
+
+func (p *Port) busyLocked() bool {
+	return p.active != nil && p.active.ctx.Err() == nil || p.pending != nil && p.pending.ctx.Err() == nil
+}
+
+func (p *Port) Busy() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.busyLocked()
+}
+
+func (p *Port) begin(parent context.Context, automatic bool) *Input {
 	ctx, cancel := context.WithCancel(parent)
 	s := &Input{port: p, ctx: ctx, cancel: cancel}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || automatic && p.busyLocked() {
 		cancel()
 		return s
 	}
@@ -57,6 +77,9 @@ func (p *Port) Begin(parent context.Context) *Input {
 	p.pending = s
 	return s
 }
+
+// Context propagates revocation to the decoder, including during a pause.
+func (s *Input) Context() context.Context { return s.ctx }
 
 func (s *Input) Done() <-chan struct{} { return s.ctx.Done() }
 

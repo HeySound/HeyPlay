@@ -2,16 +2,18 @@
 <h1 align="center">HeyPlay</h1>
 <p align="center"><strong>音箱接飞牛，手机点歌。</strong></p>
 <p align="center">把 USB 音箱、USB DAC 或 3.5 mm 有源音箱接到飞牛 NAS，手机就能无线投送。原生运行，无需 Docker。</p>
-<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2">发布说明</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
+<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0-beta.1">发布说明</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
 
-## 下载 1.1.2 社区版
+## 下载 1.2.0-beta.1 预发布版
 
-- [HeyPlay-1.1.2-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.2/HeyPlay-1.1.2-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.1.2-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.1.2/HeyPlay-1.1.2-arm64-fnpack-project.tar.gz) · ARM64 (实验版)
+- [HeyPlay-1.2.0-beta.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.2.0-beta.1/HeyPlay-1.2.0-beta.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.2.0-beta.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.2.0-beta.1/HeyPlay-1.2.0-beta.1-arm64-fnpack-project.tar.gz) · ARM64 (实验版)
 
 按 NAS 处理器选择一个工程，[用 fnpack 生成 FPK](docs/local-build.md) 后安装。ARM64 尚未在飞牛真机上验证。
 
-**1.1.2 新增[音箱试音](docs/interface.md#播放诊断)。** 在「播放诊断」点「播放测试音」，飞牛会播放三声短音。接入麦克风后，还可让飞牛自动检查音箱是否出声。静音检查始终不收音。
+**新增 AirPlay 2 测试支持。** 开启 AirPlay 后看开关下方的模式。时钟端口被占用或组件启动失败时会回到经典模式。想手动切换，打开「按协议分配」→「经典兼容模式」。
+
+本版启动脚本需要 root 准备时钟权限，网络服务以应用用户运行。[权限与测试步骤](docs/airplay2.md) · [稳定版 1.1.2](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2)
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/mobile-dark.png">
@@ -28,7 +30,7 @@
 
 | 协议 | 投送入口 |
 | --- | --- |
-| 经典 AirPlay（RAOP） | iPhone、iPad 或 Mac 的控制中心 → 隔空播放。暂不支持 AirPlay 2 |
+| AirPlay 2（Beta）或经典 AirPlay | iPhone、iPad 或 Mac 的控制中心 → 隔空播放 |
 | DLNA / UPnP | 网易云音乐、QQ 音乐等的播放页 → 设备投放。需应用和曲目支持 DLNA |
 | 小米妙播（实验性） | 支持妙播的小米手机或平板 → 控制中心 → 小米妙播 |
 
@@ -36,6 +38,8 @@
 
 ## 开发计划 · TODO
 
+- [x] AirPlay 2 接收 Beta，保留经典兼容模式
+- [ ] 验证 iPhone 与 Mac 连续切歌、锁屏和跨协议接管
 - [x] 内置测试音和飞牛麦克风检测
 - [x] [按协议分配音箱](docs/interface.md#按协议分配音箱)，独立调节各路音量与静音
 - [ ] 实机试听多只 USB 音箱、USB 与 3.5 mm 组合、多个独立模拟输出

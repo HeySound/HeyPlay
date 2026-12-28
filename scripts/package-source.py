@@ -72,7 +72,7 @@ def assemble(upstream, temp, tree):
         shutil.copytree(original / "internal" / name, tree / "internal" / name)
     for name in ("flvaudio/extract.go", "output/port.go"):
         copy(ROOT / "internal" / name, tree / "internal" / name)
-    for name in ("panel", "audio", "volume", "volume_test", "tone", "tone_test", "microphone", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
+    for name in ("panel", "audio", "ap2", "handoff_test", "volume", "volume_test", "tone", "tone_test", "microphone", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
                  "routing", "routing_test", "groupcheck_test", "multistack_test"):
         copy(LAB / f"{name}.go.txt", tree / "receiver" / f"{name}.go")
     for name in ("panel.html", "symbols.html"):
@@ -83,13 +83,15 @@ def assemble(upstream, temp, tree):
         "audio_hook": "internal/localaudio/heyplay_output",
         "local_test": "internal/localaudio/heyplay_test",
         "position_test": "internal/localaudio/heyplay_position_test",
+        "air2_test": "internal/airplay2/heyplay_test",
+        "bridge_test": "internal/airplay2/bridge_test",
         "mi_bridge_test": "internal/miplay/heyplay_test",
         "receiver": "receiver/main",
         "receiver_test": "receiver/main_test",
         "music_test": "receiver/music_test",
     }.items():
         copy(LAB / f"{name}.go.txt", tree / f"{path}.go")
-    for name in ("miplay", "position", "music"):
+    for name in ("miplay", "position", "music", "handoff"):
         run(tree, "git", "apply", str(LAB / f"{name}.patch"))
     verify(sha(tree / EXTERNAL) == DIGEST, "external protocol file must remain unmodified")
     with (tree / "go.sum").open("ab") as sums:
@@ -114,7 +116,7 @@ def notices(tree, goversion):
     lines = ["HeyPlay / Go receiver", f"MiAir Plus v2.2.0 · {BASE}/tree/{PIN}",
              "Receiver and modifications by HeySound contributors, GPL-3.0. See COPYING.",
              "Panel artwork and styles: see packaging/receiver/LICENSE.material and LICENSE.ios27.",
-             "Separate native runtime notices travel with the FFmpeg / ALSA distribution.", ""]
+             "Separate native runtime notices travel with the FFmpeg / ALSA / Shairport Sync / NQPTP distribution.", ""]
 
     def add(directory, title):
         lines.append(f"--- {title} ---")
@@ -225,12 +227,12 @@ go run -mod=vendor ./receiver -mode check-all
 
 * [MiAir Plus v2.2.0]({BASE}/tree/{PIN}) 的 internal 包提供接收协议与媒体处理。
   MiAir Next 与 MiAir 的来源说明、UPnP SCPD 文件来历见 UPSTREAM-MIAIR.md。
-  该文件描述原始上游整体发行物。HeyPlay 未打包上游服务器、云端账号、原始网页或 AirPlay 2 原生组件。
+  该文件描述原始上游整体发行物。HeyPlay 未打包上游服务器、云端账号、原始网页。
 * HeyPlay 添加 receiver 入口、面板、权限与偏好管理、协议开关、蓝牙环境检测、
   internal/output、internal/flvaudio，并修改媒体输出、流转接、进度处理和协议集成。
 * [Go 依赖与许可]({NOTICE})、[图形许可](packaging/receiver/LICENSE.material)、
   [界面样式许可](packaging/receiver/LICENSE.ios27)。各依赖版本见 vendor/modules.txt。
-* FFmpeg 和 ALSA 独立运行库的源码见[同版发布页](https://github.com/HeySound/HeyPlay/releases/tag/v{version})。FPK 打包需安装 fnpack，
+* FFmpeg、ALSA 和 AirPlay 2 运行库资料见[构建目录](https://github.com/HeySound/HeyPlay/tree/sources/{version}/runtime)。FPK 打包需安装 fnpack，
   准备与本版匹配的 x86 运行库目录，再运行
   `bash packaging/receiver/build.sh ./{BINARY} /path/to/runtime`。
 """
@@ -271,7 +273,10 @@ def main():
     args = parser.parse_args()
     os.environ.update(GOWORK="off", GOTOOLCHAIN="local", GOENV="off", GOFLAGS="", GIT_NO_REPLACE_OBJECTS="1")
     verify(args.binary.is_file(), "first build the receiver with lab/miair/run.sh <upstream> app-x86")
-    version = re.search(r"^version=(\d+\.\d+\.\d+)$", (PACKAGE / "manifest").read_text(), re.M)[1]
+    version = re.search(r"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", (PACKAGE / "manifest").read_text(), re.M)[1]
+    # fnpack accepts only a numeric revision. GitHub uses a SemVer pre-release.
+    if version == "1.2.0-1":
+        version = "1.2.0-beta.1"
     target = args.destination.resolve()
     target.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target) as work:

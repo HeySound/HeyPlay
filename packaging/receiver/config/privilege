@@ -1,1 +1,1 @@
-{"defaults": {"run-as": "package"}, "join-groups": ["audio"]}
+{"defaults":{"run-as":"root"},"username":"heyplay","groupname":"heyplay","join-groups":["audio"]}

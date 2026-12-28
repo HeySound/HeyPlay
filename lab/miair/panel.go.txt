@@ -33,6 +33,8 @@ type choice struct {
 	Selected bool
 }
 type model struct {
+	Classic                                                bool
+	AirLabel                                               string
 	Running, Pending, MiPlay, AirPlay, DLNA, Auto, Failed  bool
 	Nonce, Revision, Notice, DeviceName, HostName, Problem string
 	Message, Active, CSRF                                  string
@@ -143,7 +145,7 @@ func (p *panel) disable() {
 }
 
 func (s *stack) protocols() (mi, air, dl bool) {
-	return s.mi != nil && s.mi.Alive(), s.ap != nil, s.web != ""
+	return s.mi != nil && s.mi.Alive(), s.ap != nil || s.ap2 != nil && s.ap2.Alive(), s.web != ""
 }
 
 const (
@@ -170,7 +172,7 @@ func (p *panel) startOrRestore(cfg setup, v preferences) (*stack, error) {
 	old := p.stack
 	if old != nil {
 		mi, air, dl := old.protocols()
-		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.routes == p.cfg.routes && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
+		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.routes == p.cfg.routes && (!cfg.air || cfg.classic == p.cfg.classic) && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
 			return old, nil // An automatic restore preference does not affect playback.
 		}
 		old.close()
@@ -221,6 +223,9 @@ func (p *panel) configure(form url.Values) {
 				p.fail("分配信息不完整，请刷新重试")
 				return
 			}
+		}
+		if form.Has("classic") {
+			cfg.classic = form.Get("classic") == "1"
 		}
 		cfg.routes = routes{form.Get("airplay_output"), form.Get("dlna_output"), form.Get("miplay_output")}
 		if p.stack == nil {
@@ -323,7 +328,7 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "接收状态已变更，请刷新页面后重试", 409)
 			return
 		}
-		for _, key := range []string{"auto", "miplay", "airplay", "dlna"} {
+		for _, key := range []string{"auto", "classic", "miplay", "airplay", "dlna"} {
 			if v := r.PostForm.Get(key); v != "" && v != "0" && v != "1" {
 				http.Error(w, "设置参数无效", 400)
 				return
@@ -345,10 +350,16 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 func (p *panel) snapshot() model {
 	p.mu.Lock()
 	cfg, s, saved := p.cfg, p.stack, p.saved
-	m := model{Volumes: p.volumeRows(), Auto: cfg.auto, Pending: p.pending, Routes: cfg.routes, RouteLabels: saved.RouteLabels,
+	m := model{Classic: cfg.classic, Volumes: p.volumeRows(), Auto: cfg.auto, Pending: p.pending, Routes: cfg.routes, RouteLabels: saved.RouteLabels,
 		CSRF: p.csrf, Revision: p.revisionLocked(), Message: p.message, Problem: p.problem, Running: s != nil}
 	p.mu.Unlock()
 
+	if cfg.classic {
+		m.AirLabel = airClassic
+	}
+	if s != nil && s.airLabel != "" {
+		m.AirLabel = s.airLabel
+	}
 	m.Inputs, m.Outputs = p.inputs(cfg)
 	m.HostName, m.DeviceName = routeName(m.Inputs, cfg.host), routeName(m.Outputs, cfg.device)
 	if saved.Device == cfg.device && saved.Output != "" && !saved.identifies(m.Outputs, cfg.device) {
@@ -402,7 +413,12 @@ func (p *panel) snapshot() model {
 			}
 		}
 		if cfg.air && !m.AirPlay && !missing("airplay") {
-			problems = append(problems, airFailed)
+			if s.ap2 != nil {
+				m.AirLabel = "AirPlay 2 已中断"
+				problems = append(problems, "AirPlay 2 已中断，请重新打开 AirPlay 或启用经典兼容模式")
+			} else {
+				problems = append(problems, airFailed)
+			}
 		}
 		if cfg.dl && !m.DLNA && !missing("dlna") {
 			problems = append(problems, dlnaFailed)
@@ -510,7 +526,7 @@ func servePanel(ctx context.Context, status bool) error {
 	if !filepath.IsAbs(dest) || filepath.Clean(dest) == "/" {
 		return errors.New("invalid application directory")
 	}
-	socket := filepath.Join(dest, "heyplay.sock")
+	socket := filepath.Join(dest, "gateway", "heyplay.sock")
 	if status {
 		client := http.Client{Timeout: time.Second, Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, "unix", socket)

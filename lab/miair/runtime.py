@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the x86 FFmpeg runtime for private HeyPlay lab tests, without executing it.
+"""Prepare the x86 FFmpeg and AirPlay 2 runtime for private HeyPlay lab tests, without executing it.
 
 Source: https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0
 Preserve the original notices and build provenance. This subset does not
@@ -19,7 +19,7 @@ PIN = "a4b45ed818c8b03451a2d41df06b83d7ca8630e4ae81e9f2780c0fe14c89f9a5"
 PREFIX = "runtime/amd64/"
 HOST = {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2",
         "librt.so.1", "ld-linux-x86-64.so.2"}
-PROGRAMS = {"bin/ffmpeg", "bin/ffmpeg.real"}
+PROGRAMS = {"bin/ffmpeg", "bin/ffmpeg.real", "bin/shairport-sync", "bin/shairport-sync.real", "bin/nqptp"}
 
 
 def require(condition, message):
@@ -89,7 +89,7 @@ def select(files):
         require(token in real, "missing FFmpeg x86 loader or ALSA output build flags")
     result = {n: b for n, b in files.items() if not n.startswith("lib/")}
     system = set()
-    pending = ["bin/ffmpeg.real"]
+    pending = ["bin/ffmpeg.real", "bin/shairport-sync.real", "bin/nqptp"]
     while pending:
         name = pending.pop()
         for dep in needed(result[name]):

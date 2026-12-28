@@ -510,6 +510,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </div>
 <form id="settings" method="post" autocomplete="off" action="/app/heyplay/control">
   <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="rev" value="{{.Revision}}">
+  <input type="hidden" name="classic" value="{{if .Classic}}1{{else}}0{{end}}">
   <input type="hidden" name="airplay_output" data-route="airplay" value="{{with .Routes}}{{.AirPlay}}{{end}}" data-label="{{with .RouteLabels}}{{.AirPlay}}{{end}}">
   <input type="hidden" name="dlna_output" data-route="dlna" value="{{with .Routes}}{{.DLNA}}{{end}}" data-label="{{with .RouteLabels}}{{.DLNA}}{{end}}">
   <input type="hidden" name="miplay_output" data-route="miplay" value="{{with .Routes}}{{.MiPlay}}{{end}}" data-label="{{with .RouteLabels}}{{.MiPlay}}{{end}}">
@@ -520,7 +521,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       <div class="group">
         <label class="row">
           {{template "air"}}
-          <span class="label"><b>AirPlay</b><small>经典隔空播放 · iPhone 与 Mac</small></span>
+          <span class="label"><b>AirPlay</b><small id="air-mode">{{if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2 · Beta{{end}}</small></span>
           <input type="checkbox" name="airplay" value="1" {{if .AirPlay}}checked{{end}}>
         </label>
         <label class="row">
@@ -578,7 +579,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>音量仅影响 HeyPlay</span>
-  <span>HeyPlay 1.1.2</span>
+  <span>HeyPlay 1.2.0-beta.1</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -603,6 +604,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     <button type="button" class="row" data-protocol="airplay" aria-haspopup="dialog">{{template "air"}}<span class="label"><b>AirPlay</b><small></small></span>{{template "chevron"}}</button>
     <button type="button" class="row" data-protocol="dlna" aria-haspopup="dialog">{{template "dl"}}<span class="label"><b>DLNA</b><small></small></span>{{template "chevron"}}</button>
     <button type="button" class="row" data-protocol="miplay" aria-haspopup="dialog">{{template "mi"}}<span class="label"><b>小米妙播</b><small></small></span>{{template "chevron"}}</button>
+        <label class="row">
+          {{template "air"}}
+          <span class="label"><b>经典兼容模式</b><small id="air-pref">{{if .Classic}}仅使用经典 AirPlay{{else if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2 · Beta{{end}}</small></span>
+          <input type="checkbox" id="use-classic" value="1" {{if .Classic}}checked{{end}}>
+        </label>
   </div>
   <p>不同音箱可同时播放。同一音箱一次播放一路，新的投送会接管。<span id="assign-notice">应用更改会短暂中断接收。</span></p>
   <div class="route-actions">
@@ -641,7 +647,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 <dialog id="guide" aria-labelledby="title">
   <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
   <p style="border:0;padding:0">将手机或电脑接入 NAS 所在的可信局域网。点击「开启服务」会开启全部协议，也可以直接点开单项。在下列入口中选择 <strong>HeyPlay</strong>。</p>
-  <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。本版使用经典 AirPlay。</p></div></div>
+  <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。默认优先 AirPlay 2，启动失败会自动回到经典模式。若搜索或投送异常，请在「按协议分配」中开启经典兼容模式。切换模式会重启接收，建议空闲时操作。</p></div></div>
   <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在支持 DLNA 的音乐应用中选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
   <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>在支持妙播的小米设备上，从控制中心选择音频设备。此功能仍在实验中。</p></div></div>
   <p>先选择默认音箱和网卡，再点「按协议分配」为各协议指定音箱。多只 USB 音箱和 3.5 mm 模拟输出可以分别接收不同的投送。</p>
@@ -786,8 +792,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   }
   // Only clicking Apply commits the three choices. The nested chooser may
   // close independently, leaving the other draft choices intact.
+  const classic=$('#use-classic');
+  classic.onchange=showDraft;
   function showDraft(){
-    let changed=false, pinned=false, offline=false;
+    $('#air-pref').textContent=classic.checked?'仅使用经典 AirPlay':outputs.find(r=>r.key==='airplay').hint.startsWith('经典模式')?outputs.find(r=>r.key==='airplay').hint:'优先 AirPlay 2 · Beta';
+    let changed=classic.checked!==(settings.elements.classic.value==="1"), pinned=false, offline=false;
     for(const r of outputs){
       const absent=!!r.draft&&!Array.from(speaker.options).some(o=>o.value===r.draft&&!o.disabled);
       changed ||= r.draft!==r.input.value;
@@ -808,6 +817,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       return;
     }
     $('#assign-default').textContent='默认输出 · '+outputName(speaker.value);
+    classic.checked=settings.elements.classic.value==='1';
     for(const r of outputs)r.draft=r.input.value;
     showDraft();
     assign.showModal();
@@ -820,6 +830,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   };
   $('#assign-save').onclick=()=>{
     if(posting||stale||!assign.open||$('#assign-save').disabled)return;
+    settings.elements.classic.value=classic.checked?'1':'0';
     for(const r of outputs)r.input.value=r.draft;
     assign.close();
     submit('assign');
@@ -1172,6 +1183,8 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   function reflect(doc){
     const updated=q=>doc.querySelector(q), form=updated('#settings'), next=updated('.power');
     mode=main.dataset.mode=updated('main').dataset.mode;
+    outputs.find(r=>r.key==='airplay').hint=updated('#air-mode').textContent;
+    settings.elements.classic.value=form.elements.classic.value;
     settings.elements.rev.value=form.elements.rev.value;
     settings.elements.csrf.value=form.elements.csrf.value;
     settings.querySelector('fieldset').disabled=!!form.querySelector('fieldset').disabled;

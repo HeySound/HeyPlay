@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packaging/receiver"
 VERIFY = runpy.run_path(str(PACKAGE / "verify.py"))
 NOTICE = "THIRD-PARTY-GO.txt"
-EXEC = VERIFY["HOOKS"] | {"app/heyplay", "app/runtime/bin/ffmpeg", "app/runtime/bin/ffmpeg.real"}
+EXEC = VERIFY["HOOKS"] | {"app/heyplay", "app/runtime/bin/ffmpeg", "app/runtime/bin/ffmpeg.real", "app/runtime/bin/nqptp", "app/runtime/bin/shairport-sync", "app/runtime/bin/shairport-sync.real"}
 
 # This is the only helper in the archive. Only files in the verified inventory
 # are copied to the temporary project. No private key or fnpack is bundled.
@@ -56,7 +56,8 @@ def verify(dest):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
                 executable = name.startswith("heyplay/cmd/") or name in (
-                    "heyplay/app/heyplay", "heyplay/app/runtime/bin/ffmpeg", "heyplay/app/runtime/bin/ffmpeg.real")
+                    "heyplay/app/heyplay", "heyplay/app/runtime/bin/ffmpeg", "heyplay/app/runtime/bin/ffmpeg.real",
+                    "heyplay/app/runtime/bin/nqptp", "heyplay/app/runtime/bin/shairport-sync", "heyplay/app/runtime/bin/shairport-sync.real")
                 target.chmod(0o755 if executable else 0o644)
     for path in (ROOT / "heyplay").rglob("*"):
         if path.is_symlink() or not (path.is_dir() or path in expected):
@@ -146,7 +147,7 @@ def project_files(stage):
         if path.is_dir():
             continue
         check(name in required or re.fullmatch(
-            r"app/runtime/(bin/ffmpeg(?:\.real)?|lib/lib\w+\.so\.\d+|licenses/[\w.+-]+|share/alsa/[\w.+/-]+\.conf)",
+            r"app/runtime/(bin/(?:(?:ffmpeg|shairport-sync)(?:\.real)?|nqptp)|lib/lib[\w.-]+\.so\.\d+|licenses/[\w.+-]+|share/alsa/[\w.+/-]+\.conf)",
             name), "unexpected project file " + name)
         data = path.read_bytes()
         VERIFY["inspect"](name[4:] if name.startswith("app/") else name, data, path.stat().st_mode)
@@ -186,7 +187,10 @@ def main():
     parser.add_argument("--notices", required=True, type=Path, help=NOTICE)
     args = parser.parse_args()
     files = project_files(args.stage)
-    version = re.search(rb"^version=(\d+\.\d+\.\d+)$", files["heyplay/manifest"], re.M)[1].decode()
+    version = re.search(rb"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", files["heyplay/manifest"], re.M)[1].decode()
+    # fnpack accepts only a numeric revision. GitHub uses a SemVer pre-release.
+    if version == "1.2.0-1":
+        version = "1.2.0-beta.1"
     stem = f"HeyPlay-{version}-x86_64"
     folder = stem + "-fnpack-project"
     files["README.md"] = (ROOT / "docs/local-build.md").read_bytes()

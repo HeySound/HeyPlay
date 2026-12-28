@@ -1,5 +1,55 @@
 #!/bin/sh
+# Only fnOS lifecycle preparation runs as root. The complete control script,
+# including status/stop, runs as the package account.
 set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 077
+[ "$(id -u)" = 0 ] || exit 1
+[ "${TRIM_USERNAME:-heyplay}" = heyplay ] && [ "$(id -u heyplay)" -gt 0 ] || exit 1
+case "${1:-}" in
+    start)
+        for dir in "${TRIM_APPDEST:-}" "${TRIM_PKGTMP:-}" "${TRIM_PKGVAR:-}"; do
+            case "$dir" in /*) [ "$dir" != / ] && [ -d "$dir" ] || exit 1 ;; *) exit 1 ;; esac
+        done
+        # No recursive ownership changes. Keep programs outside writable data.
+        cd -P "$TRIM_APPDEST"
+        [ ! -L gateway ] || exit 1
+        mkdir -p gateway
+        chown -h heyplay:heyplay gateway "$TRIM_PKGTMP" "$TRIM_PKGVAR"
+        chmod 755 gateway
+        if [ ! -L heyplay.sock ]; then
+            ln -s gateway/heyplay.sock heyplay.sock
+        fi
+        [ "$(readlink heyplay.sock)" = gateway/heyplay.sock ] || exit 1
+        # The clock alone needs UDP 319/320. Refuse links, unexpected
+        # payloads and writable parents. Failure leaves classic mode usable.
+        clock=runtime/bin/nqptp
+        prepare_clock() {
+            for p in . runtime runtime/bin "$clock"; do
+                [ ! -L "$p" ] && [ "$(stat -c '%u' "$p")" = 0 ] || return 1
+                [ -z "$(find "$p" -maxdepth 0 -perm /022 -print)" ] || return 1
+            done
+            [ -f "$clock" ] && [ "$(stat -c '%h' "$clock")" = 1 ] || return 1
+            case "$(sha256sum "$clock")" in
+                "f5d4aca0acb0d362d533a22879eeedbc4929cfac61cbc7bfb5cb08ab16b2c28c  $clock"|"5631a9ca5f8dc4c49f9b3b8c1b97922cc9457f893e4b5d219a5ca7e79e18dbd0  $clock") ;;
+                *) return 1 ;;
+            esac
+            setcap cap_net_bind_service=ep "$clock"
+        }
+        prepare_clock || printf '%s\n' 'AirPlay 2 clock not provisioned' >&2
+        ;;
+    status|stop) ;;
+    *) exit 1 ;;
+esac
+if command -v setpriv >/dev/null; then
+    set -- setpriv --reuid=heyplay --regid=heyplay --init-groups /bin/sh -s -- "$@"
+else
+    set -- runuser -u heyplay -- /bin/sh -s -- "$@"
+fi
+exec "$@" <<'HEYPLAY_SERVICE'
+set -eu
+[ "$(id -u)" -gt 0 ] || exit 1
 umask 077
 fail() {
     if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then printf '%s\n' "$1" >> "$TRIM_TEMP_LOGFILE"; fi
@@ -59,3 +109,5 @@ case "$1" in
         rm -f "$pidfile"
         ;;
 esac
+
+HEYPLAY_SERVICE

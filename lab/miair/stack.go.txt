@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/BearHero520/miair-plus/internal/airplay"
+	"github.com/BearHero520/miair-plus/internal/airplay2"
 	"github.com/BearHero520/miair-plus/internal/config"
 	"github.com/BearHero520/miair-plus/internal/dlna"
 	"github.com/BearHero520/miair-plus/internal/localaudio"
@@ -22,6 +23,7 @@ import (
 )
 
 type setup struct {
+	classic                             bool
 	host, device, ffmpeg, runtime, data string
 	mi, air, dl, auto                   bool
 	routes                              routes
@@ -34,6 +36,8 @@ type setup struct {
 	miPort int
 }
 type stack struct {
+	ap2      *airplay2.Receiver
+	airLabel string
 	cancel   context.CancelFunc
 	bus      *audioBus            // default, also used by single-output test stacks
 	buses    map[string]*audioBus // immutable after startup
@@ -111,7 +115,12 @@ func (s *stack) startDLNA(ctx context.Context, c setup, sp config.Speaker) error
 	proxy.Client.Transport = s.music
 	s.listen(proxyLn, proxy, 0) // Long-lived, loopback-only media stream.
 	ctrl := localaudio.NewController(func() string { return c.ffmpeg }, func() string { return c.runtime }, nil, nil, func() int { return initialSenderVolume })
-	ctrl.SetOutput(func(o localaudio.SinkOptions) (io.WriteCloser, error) { return bus.begin(ctx, "DLNA"), nil })
+	ctrl.SetOutput(func(o localaudio.SinkOptions) (io.WriteCloser, error) {
+		if dlna.AutomaticNext(o.Startup) {
+			return bus.nextDLNA(ctx)
+		}
+		return bus.begin(ctx, "DLNA"), nil
+	})
 	s.stop = append(s.stop, ctrl.CloseAll)
 	renderer := dlna.NewRenderer(ctx, sp, ctrl, proxy, initialSenderVolume)
 	s.stop = append(s.stop, renderer.Close)
@@ -225,7 +234,10 @@ func startStack(parent context.Context, c setup) (*stack, error) {
 			results = append(results, "小米妙播已启动")
 		}
 	}
-	if c.air {
+	if c.air && s.startAir2(ctx, c) {
+		count++
+		results = append(results, air2Ready+" 已启动")
+	} else if c.air && ctx.Err() == nil {
 		dev := c.outputFor("airplay")
 		sp := c.speaker(dev)
 		a := targetFor(s.busFor(dev), "经典 AirPlay")

@@ -4,7 +4,7 @@
 
 | 手机上的入口 | 支持范围 | 仍需实测 |
 | --- | --- | --- |
-| iPhone、Mac 的隔空播放 | 经典 AirPlay 音频。面板不启用 AirPlay 2 | 发现和真实音频。另测 AirPlay 2 的时钟权限、端口冲突、休眠恢复 |
+| iPhone、Mac 的隔空播放 | 优先 [AirPlay 2 Beta](airplay2.md)，保留经典模式 | 发现和真实音频。另测 AirPlay 2 的时钟权限、端口冲突、休眠恢复 |
 | 应用内 DLNA / UPnP 投放 | 音频 MediaRenderer。应用须能向播放器提供可读取的资源 | 华为音乐等应用的发现、曲目可用性、切歌和音量控制。受版权保护或需应用登录的资源可能无法播放 |
 | [小米妙播](https://os.mi.com/continuity/abilities/ab0006) | MiPlay 实验性音箱接收，可独立启停。复用 [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/v2.2.0/internal/miplay) 的发现、控制和媒体模块 | 小米或 Redmi 手机发现、连接、开始播放、暂停和重新连接，记录机型和系统版本 |
 
@@ -17,7 +17,7 @@
 | 小米妙播 | 局域网 TCP 8899、UDP 55982，mDNS UDP 5353 | 其他妙播程序占用同一固定端口 |
 | 经典 AirPlay | RAOP 服务，动态 TCP 端口和会话数据端口，mDNS UDP 5353 | 与妙播使用不同服务名，共用组播端口。其他 mDNS 实现独占监听或多网卡组播异常时仍可能影响发现 |
 | DLNA | SSDP UDP 1900、动态 HTTP 端口，取流代理仅监听回环地址 | SSDP 独占、组播被隔离或资源过期 |
-| AirPlay 2 | 另需验证 PTP 的 UDP 319、320 等资源 | 当前未启用，旧接收器与 HeyPlay 仍可能抢占同一块物理声卡 |
+| AirPlay 2 | TCP 17002、PTP UDP 319/320、回环 UDP 9000、Avahi 和 D-Bus | 时钟端口占用或启动失败时回到经典模式。两种 AirPlay 模式只启用一个 |
 
 妙播在接收服务开启时定期刷新发现记录，关闭时撤回。某个协议启动失败不影响已启动的其他协议。手机需要能收到对应组播并完成连接。外网管理页能打开，不能证明跨网段可发现设备。
 

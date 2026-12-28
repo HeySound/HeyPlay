@@ -46,9 +46,9 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     cp -R "$work/internal/miplay" internal/
     cp "$root/../../internal/output/port.go" internal/output/
     cp "$root/audio_hook.go.txt" internal/localaudio/heyplay_output.go
-    for f in panel audio volume volume_test tone tone_test microphone stack preferences music bluetooth_probe bluetooth_probe_test routing routing_test groupcheck_test multistack_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
+    for f in panel audio ap2 handoff_test volume volume_test tone tone_test microphone stack preferences music bluetooth_probe bluetooth_probe_test routing routing_test groupcheck_test multistack_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
     cp "$root/panel.html" "$root/symbols.html" "$root/../../packaging/receiver/icons/heyplay.svg" receiver/
-    for patch in miplay position music; do git apply "$root/$patch.patch"; done
+    for patch in miplay position music handoff; do git apply "$root/$patch.patch"; done
     cp "$root/local_test.go.txt" internal/localaudio/heyplay_test.go
     cp "$root/position_test.go.txt" internal/localaudio/heyplay_position_test.go
     cp "$root/receiver.go.txt" receiver/main.go
@@ -77,8 +77,10 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
       exit 0
     fi
     go test -race -count=1 -timeout 40s -run '^TestHeyPlayPlayFrom' ./internal/localaudio
+    cp "$root/air2_test.go.txt" internal/airplay2/heyplay_test.go
+    cp "$root/bridge_test.go.txt" internal/airplay2/bridge_test.go
     go vet ./receiver
-    go test -race -count=3 -timeout 60s ./receiver
+    go test -race -count=3 -timeout 90s ./receiver ./internal/airplay2
     cp "$root/mi_bridge_test.go.txt" internal/miplay/heyplay_test.go
     go test -race -count=1 -timeout 30s -run '^Test(DiscoveryPacketsAndDebugIP|HeyPlayMiDecoderHandoff)$' ./internal/miplay
     go run -race ./receiver -mode check

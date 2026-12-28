@@ -5,6 +5,14 @@ import (
 	"time"
 )
 
+type queueAdvance struct{}
+
+// AutomaticNext identifies decoder requests made by the queue, never by a
+// control point. It is propagated only during startup.
+func AutomaticNext(ctx context.Context) bool {
+	return ctx != nil && ctx.Value(queueAdvance{}) == true
+}
+
 // ObserveLocal reconciles DLNA state with a local decoder, including a lost
 // writer while paused. Never send an old Stop to the replacement output.
 func (r *Renderer) ObserveLocal(ctx context.Context, finished func() bool) {
@@ -53,7 +61,7 @@ func (r *Renderer) ObserveLocal(ctx context.Context, finished func() bool) {
 			r.changed()
 		}
 		if advance {
-			_ = r.playAt(ctx, gen)
+			_ = r.playAt(context.WithValue(ctx, queueAdvance{}, true), gen)
 		}
 	}
 }

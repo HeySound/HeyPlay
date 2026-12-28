@@ -40,8 +40,10 @@ type previewVolume struct {
 	Level      int
 }
 type model struct {
-	Volumes []previewVolume
-	levels  map[string]int
+	Classic  bool
+	AirLabel string
+	Volumes  []previewVolume
+	levels   map[string]int
 
 	Running, Pending, MiPlay, AirPlay, DLNA, Auto, Failed  bool
 	Nonce, Revision, Notice, DeviceName, HostName, Problem string
@@ -358,6 +360,12 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 			m.Failed, m.Message = true, "请重新选择音箱和网卡"
 			break
 		}
+		m.Classic = f("classic") == "1"
+		if m.Classic {
+			m.AirLabel = "经典隔空播放 · iPhone 与 Mac"
+		} else {
+			m.AirLabel = "AirPlay 2 · Beta"
+		}
 		m.Active, m.Message, m.Failed, m.playing = "", "", false, nil
 	case "start", "start-all", "quick", "apply", "route":
 		next := *m
@@ -381,6 +389,12 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		if !selectChoice(next.Inputs, f("host")) || !selectChoice(next.Outputs, f("device")) || !next.setRoutes(routes{f("airplay_output"), f("dlna_output"), f("miplay_output")}) {
 			m.Failed, m.Message = true, "网卡或播放端点已变更，请重新选择"
 			break
+		}
+		next.Classic = f("classic") == "1"
+		if next.Classic {
+			next.AirLabel = "经典隔空播放 · iPhone 与 Mac"
+		} else {
+			next.AirLabel = "AirPlay 2 · Beta"
 		}
 		next.Auto, next.Running = f("auto") == "1", action != "route"
 		next.Active, next.Message, next.Failed, next.playing = "", "", false, nil

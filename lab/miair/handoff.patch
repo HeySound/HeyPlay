@@ -1,0 +1,196 @@
+--- a/internal/airplay2/receiver.go
++++ b/internal/airplay2/receiver.go
+@@ -77,7 +77,7 @@
+
+ // strconv.Quote produces libconfig-compatible strings for validated UTF-8 names.
+ func configuration(name, iface string, port, metadataPort int) string {
+-	return fmt.Sprintf(`general = { name = %s; interface = %s; port = %d; service_type = "airplay2"; output_backend = "stdout"; nqptp_shared_memory_interface_name = "/nqptp"; ignore_volume_control = "yes"; };
++	return fmt.Sprintf(`general = { name = %s; interface = %s; port = %d; service_type = "airplay2"; output_backend = "stdout"; nqptp_shared_memory_interface_name = "/heyplay"; ignore_volume_control = "yes"; };
+ stdout = { output_rate = 44100; output_format = "S16_BE"; output_channels = 2; };
+ metadata = { enabled = "yes"; include_cover_art = "no"; socket_address = "127.0.0.1"; socket_port = %d; socket_msglength = 4096; };
+ sessioncontrol = { active_state_timeout = 10.0; };
+@@ -192,14 +192,7 @@
+ 		wg.Add(1)
+ 		go func() {
+ 			defer wg.Done()
+-			scanner := bufio.NewScanner(stderr)
+-			for scanner.Scan() {
+-				line := scanner.Text()
+-				if len(line) > 2048 {
+-					line = line[:2048]
+-				}
+-				log.Printf("AirPlay 2 %s: %s", filepath.Base(cmd.Path), line)
+-			}
++			_, _ = io.Copy(io.Discard, stderr)
+ 		}()
+ 		wg.Add(1)
+ 		go func() {
+@@ -221,7 +214,7 @@
+ 		return abort(errors.New(r.Error()))
+ 	case <-time.After(600 * time.Millisecond):
+ 	}
+-	receiver := exec.CommandContext(ctx, filepath.Join(o.Runtime, "bin/shairport-sync"), "-u", "-v", "-c", configPath)
++	receiver := exec.CommandContext(ctx, filepath.Join(o.Runtime, "bin/shairport-sync"), "-u", "-c", configPath)
+ 	pcm, err := receiver.StdoutPipe()
+ 	if err != nil {
+ 		return abort(err)
+@@ -251,11 +244,26 @@
+ 		case <-ticker.C:
+ 			c, e := net.DialTimeout("tcp4", net.JoinHostPort(o.Host, strconv.Itoa(o.Port)), 100*time.Millisecond)
+ 			if e == nil {
++				// Confirm the RTSP listener, without pairing or opening a stream.
++				ok := rtspReady(c)
+ 				c.Close()
+-				return r, nil
+-			}
+-		}
+-	}
++				if ok && r.Alive() {
++					return r, nil
++				}
++			}
++		}
++	}
++}
++
++func rtspReady(c net.Conn) bool {
++	if c.SetDeadline(time.Now().Add(650*time.Millisecond)) != nil {
++		return false
++	}
++	if _, err := io.WriteString(c, "OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n"); err != nil {
++		return false
++	}
++	line, err := bufio.NewReader(io.LimitReader(c, 1024)).ReadString('\n')
++	return err == nil && strings.HasPrefix(line, "RTSP/1.0 200 ")
+ }
+
+ // The two producer queues are bounded. A failed decoder cancels the receiver,
+@@ -268,10 +276,17 @@
+ 	go func() {
+ 		defer producers.Done()
+ 		b := make([]byte, 8192)
++		carry := 0
+ 		for {
+-			n, e := pcm.Read(b)
++			// Pipe reads may split a stereo sample, even when the sender
++			// wrote whole packets. Carry partial frames across reads.
++			n, e := io.ReadAtLeast(pcm, b[carry:], 4-carry)
++			n += carry
++			tail := n % 4
++			n -= tail
+ 			if n > 0 {
+ 				p := append([]byte(nil), b[:n]...)
++				carry = copy(b, b[n:n+tail])
+ 				select {
+ 				case chunks <- p:
+ 				case <-ctx.Done():
+--- a/internal/airplay2/receiver_test.go
++++ b/internal/airplay2/receiver_test.go
+@@ -42,7 +42,7 @@
+
+ func TestConfigurationEscapesNames(t *testing.T) {
+ 	s := configuration("客厅\"; port=9; //", "eth0", 17001, 12345)
+-	if !strings.Contains(s, `name = "客厅\"; port=9; //";`) || !strings.Contains(s, "socket_port = 12345") || !strings.Contains(s, "port = 17001;") || !strings.Contains(s, `nqptp_shared_memory_interface_name = "/nqptp";`) || !strings.Contains(s, `ignore_volume_control = "yes";`) {
++	if !strings.Contains(s, `name = "客厅\"; port=9; //";`) || !strings.Contains(s, "socket_port = 12345") || !strings.Contains(s, "port = 17001;") || !strings.Contains(s, `nqptp_shared_memory_interface_name = "/heyplay";`) || !strings.Contains(s, `ignore_volume_control = "yes";`) {
+ 		t.Fatal(s)
+ 	}
+ }
+--- a/internal/localaudio/controller.go
++++ b/internal/localaudio/controller.go
+@@ -247,7 +247,9 @@
+ 		Paused:      paused,
+ 	}
+ 	if c.customSink != nil {
++		opt.Startup = ctx
+ 		w, err := c.customSink(opt)
++		opt.Startup = nil
+ 		if err != nil {
+ 			cancel()
+ 			return err
+--- a/internal/localaudio/sink.go
++++ b/internal/localaudio/sink.go
+@@ -23,6 +23,7 @@
+
+ // SinkOptions configures a PCM output sink targeting a local ALSA soundcard.
+ type SinkOptions struct {
++	Startup     context.Context // transient, only during the output factory call
+ 	ALSADevice  string
+ 	SampleRate  int
+ 	Channels    int
+@@ -270,7 +271,7 @@
+ 		} else {
+ 			gain := volumeGain(vol)
+ 			for i := 0; i+1 < len(processed); i += 2 {
+-				sample := float64(int16(binary.LittleEndian.Uint16(processed[i : i+2]))) * gain
++				sample := float64(int16(binary.LittleEndian.Uint16(processed[i:i+2]))) * gain
+ 				if sample > 32767 {
+ 					sample = 32767
+ 				} else if sample < -32768 {
+--- a/internal/dlna/renderer.go
++++ b/internal/dlna/renderer.go
+@@ -131,6 +131,12 @@
+ 		return err
+ 	}
+ 	r.mu.Lock()
++	r.setURILocked(uri, metadata)
++	r.mu.Unlock()
++	r.changed()
++	return nil
++}
++func (r *Renderer) setURILocked(uri, metadata string) {
+ 	r.invalidateLocked()
+ 	r.uri = uri
+ 	r.metadata = metadata
+@@ -144,9 +150,6 @@
+ 	r.groupFollower = false
+ 	r.lastError = ""
+ 	r.title, r.artist, r.duration = parseMetadata(metadata)
+-	r.mu.Unlock()
+-	r.changed()
+-	return nil
+ }
+ func (r *Renderer) SetNext(uri, metadata string) error {
+ 	if uri != "" {
+@@ -350,7 +353,14 @@
+ 	if expected == "" {
+ 		r.fanOutPeers(ctx, func(pctx context.Context, peer *Renderer) { _ = peer.StopAsPeer(pctx) })
+ 	}
+-	return r.commandAt(ctx, generation, func(ctx context.Context, s config.Speaker) error { return r.controller.Operation(ctx, s, "stop") }, func() { r.state = "STOPPED"; r.position = 0; r.started = time.Time{}; r.airplay = false; r.airplayStream = ""; r.groupFollower = false })
++	return r.commandAt(ctx, generation, func(ctx context.Context, s config.Speaker) error { return r.controller.Operation(ctx, s, "stop") }, func() {
++		r.state = "STOPPED"
++		r.position = 0
++		r.started = time.Time{}
++		r.airplay = false
++		r.airplayStream = ""
++		r.groupFollower = false
++	})
+ }
+
+ // StartAlarm reserves the URI and generation before any cloud operation.
+@@ -450,17 +460,17 @@
+ }
+ func (r *Renderer) Next(ctx context.Context) error {
+ 	r.mu.Lock()
+-	uri, metadata := r.nextURI, r.nextMeta
+-	r.nextURI = ""
+-	r.nextMeta = ""
+-	r.mu.Unlock()
+-	if uri == "" {
++	if r.nextURI == "" {
++		r.mu.Unlock()
+ 		return errors.New("没有下一首")
+ 	}
+-	if err := r.SetURI(uri, metadata); err != nil {
+-		return err
+-	}
+-	return r.Play(ctx)
++	// SetNext already validated the URL. Promote and claim its generation
++	// atomically. A newer SetURI or Stop wins even while changed() runs.
++	r.setURILocked(r.nextURI, r.nextMeta)
++	generation := r.generation
++	r.mu.Unlock()
++	r.changed()
++	return r.playAt(ctx, generation)
+ }
+ func (r *Renderer) StartAirPlay(ctx context.Context, stream, client string) error {
+ 	r.mu.Lock()

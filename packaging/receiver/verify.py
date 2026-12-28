@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-DEFAULT = ROOT / "dist/heyplay-1.1.2-x86-debug.fpk"
+DEFAULT = ROOT / "dist/heyplay-1.2.0-1-x86-debug.fpk"
 HOOKS = {"cmd/main"} | {
     f"cmd/{action}_{phase}"
     for action in ("config", "install", "uninstall", "upgrade")
@@ -51,9 +51,11 @@ def inspect(name, data, mode):
     if elf or name == "heyplay" or ".so." in name or name.endswith((".so", ".real")):
         check(data[:6] == b"\x7fELF\x02\x01" and data[18:20] == b"\x3e\x00",
               f"expected x86-64 ELF in {name}")
-    if name in {"heyplay", "runtime/bin/ffmpeg", "runtime/bin/ffmpeg.real"}:
+    if name in {"heyplay", "runtime/bin/ffmpeg", "runtime/bin/ffmpeg.real", "runtime/bin/nqptp", "runtime/bin/shairport-sync", "runtime/bin/shairport-sync.real"}:
         check(mode & 0o111, f"{name} is not executable")
-    if name == "runtime/bin/ffmpeg":
+    if name == "runtime/bin/nqptp":
+        check(hashlib.sha256(data).hexdigest() in (HERE / "cmd/main").read_text(), "unrecognized clock")
+    if name in {"runtime/bin/ffmpeg", "runtime/bin/shairport-sync"}:
         check(elf or data.startswith((b"#!/bin/sh", b"#!/usr/bin/env sh", b"#!/bin/bash")),
               "FFmpeg must be a shell launcher or a native binary")
 
@@ -62,7 +64,8 @@ def inputs(binary, runtime):
     check(binary.is_file() and not binary.is_symlink(), "invalid receiver program")
     check(runtime.is_dir() and not runtime.is_symlink(), "invalid runtime directory")
     inspect("heyplay", binary.read_bytes(), 0o755)
-    check((runtime / "bin/ffmpeg").is_file(), "runtime/bin/ffmpeg is absent")
+    for tool in ("ffmpeg", "ffmpeg.real", "shairport-sync", "shairport-sync.real", "nqptp"):
+        check((runtime / "bin" / tool).is_file(), f"missing runtime tool: {tool}")
     for file in runtime.rglob("*"):
         name = "runtime/" + file.relative_to(runtime).as_posix()
         safe_path(name)
@@ -92,7 +95,7 @@ def read(archive, name):
 def config(archive):
     check(json.loads(read(archive, "config/resource")) == {}, "unexpected resource")
     check(json.loads(read(archive, "config/privilege")) ==
-          {"defaults": {"run-as": "package"}, "join-groups": ["audio"]},
+          {"defaults": {"run-as": "root"}, "username": "heyplay", "groupname": "heyplay", "join-groups": ["audio"]},
           "unexpected package permissions")
 
 
@@ -116,13 +119,13 @@ def verify(path, compare=None):
         check(manifest == expected, "changed manifest")
         check((manifest["appname"], manifest["version"], manifest["platform"],
                manifest["display_name"], manifest["desktop_applaunchname"]) ==
-              ("heyplay", "1.1.2", "x86", "HeyPlay", "heyplay.main"), "manifest")
+              ("heyplay", "1.2.0-1", "x86", "HeyPlay", "heyplay.main"), "manifest")
         check("service_port" not in manifest, "management service port not permitted")
         config(outer)
         with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as app:
             names = members(app)
             check({n for n in names if not n.startswith("runtime/")} == APP, "unexpected app files")
-            required = {"runtime/bin/ffmpeg", "runtime/bin/ffmpeg.real",
+            required = {"runtime/bin/ffmpeg", "runtime/bin/ffmpeg.real", "runtime/bin/nqptp", "runtime/bin/shairport-sync", "runtime/bin/shairport-sync.real",
                         "runtime/share/alsa/alsa.conf", "runtime/lib/libasound.so.2"}
             check(required <= names, "missing runtime files")
             if compare:

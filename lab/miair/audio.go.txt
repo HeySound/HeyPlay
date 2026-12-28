@@ -65,7 +65,24 @@ func (s *stream) MarkEOF() {
 func (b *audioBus) endedNormally() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.naturalEnd && !b.lastError
+	return b.naturalEnd && !b.lastError && !b.port.Busy()
+}
+
+// The queue check and the new decoder opening may be separated by a slow
+// proxy operation. Never let that stale decision supersede a user request.
+func (b *audioBus) nextDLNA(ctx context.Context) (io.WriteCloser, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !b.naturalEnd || b.lastError {
+		return nil, context.Canceled
+	}
+	s := &stream{bus: b, name: "DLNA"}
+	s.input = b.port.TryContinue(context.WithValue(ctx, sessionKey{}, s))
+	if s.input.Context().Err() != nil {
+		return nil, context.Canceled
+	}
+	b.naturalEnd = false
+	return s, nil
 }
 func (s *stream) Write(buf []byte) (int, error) { return s.input.Write(buf) }
 func (s *stream) Close() error                  { return s.input.Close() }
@@ -188,7 +205,7 @@ func (t *inputTarget) open(ctx context.Context, rate, ch int, source string) (fu
 		return nil, nil, errors.New("expected stereo 44.1 kHz PCM")
 	}
 	out := t.bus.begin(ctx, t.label)
-	sink, err := localaudio.OpenPCMSink(ctx, localaudio.SinkOptions{
+	sink, err := localaudio.OpenPCMSink(out.input.Context(), localaudio.SinkOptions{
 		Source: source, SampleRate: rate, Channels: ch, Volume: &t.gain, CustomWriter: out,
 	})
 	if err != nil {
