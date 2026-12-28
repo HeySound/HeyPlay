@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export LD_LIBRARY_PATH="$base/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if [ -z "${ALSA_CONFIG_PATH:-}" ] && [ -f "$base/share/alsa/alsa.conf" ]; then
+  export ALSA_CONFIG_PATH="$base/share/alsa/alsa.conf"
+fi
+if [ -z "${ALSA_CONFIG_DIR:-}" ] && [ -d "$base/share/alsa" ]; then
+  export ALSA_CONFIG_DIR="$base/share/alsa"
+fi
+exec "$base/bin/$(basename "$0").real" "$@"

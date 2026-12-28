@@ -1,0 +1,13 @@
+appname=heyplay
+version=1.2.0-2
+display_name=HeyPlay
+desc=支持 AirPlay 2、经典 AirPlay、DLNA 与小米妙播。启动脚本为时钟准备低端口权限，接收服务以应用用户运行。仅限可信局域网。
+platform=arm
+source=thirdparty
+maintainer=HeySound
+maintainer_url=https://github.com/HeySound
+desktop_uidir=ui
+desktop_applaunchname=heyplay.main
+ctl_stop=true
+checkport=false
+disable_authorization_path=true

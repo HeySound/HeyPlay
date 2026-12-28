@@ -4,6 +4,12 @@
 
 本分支保存已发布版本的构建资料。只安装应用时，在 Release 选择与 NAS 处理器匹配的 fnpack 工程即可。
 
+## [1.2.0](1.2.0/README.md)
+
+[AirPlay 2 与切歌仲裁](1.2.0/receiver) · [x86_64 运行库](1.2.0/runtime/x86_64) · [ARM64 运行库](1.2.0/runtime/arm64)
+
+在 `1.2.0/` 下运行 `shasum -a 256 -c SHA256SUMS` 核对文件。两种架构均包含完整编译步骤和校验文件。ARM64 为实验版。
+
 ## [1.2.0-beta.1](1.2.0-beta.1/README.md)
 
 [AirPlay 2 Beta 与切歌仲裁](1.2.0-beta.1/receiver) · [x86_64 运行库](1.2.0-beta.1/runtime/x86_64) · [ARM64 运行库](1.2.0-beta.1/runtime/arm64)
