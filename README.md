@@ -4,6 +4,10 @@
 
 本分支保存已发布版本的构建资料。只安装应用时，在 Release 选择与 NAS 处理器匹配的 fnpack 工程即可。
 
+## [1.3.1](1.3.1/README.md)
+
+[接收器与面板](1.3.1/receiver) · [小爱音箱组合与音频运行库](1.3.1/runtime) · [构建与校验](1.3.1/README.md)
+
 ## [1.2.0](1.2.0/README.md)
 
 [AirPlay 2 与切歌仲裁](1.2.0/receiver) · [x86_64 运行库](1.2.0/runtime/x86_64) · [ARM64 运行库](1.2.0/runtime/arm64)
