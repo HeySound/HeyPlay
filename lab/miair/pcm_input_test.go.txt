@@ -220,7 +220,7 @@ func TestPCMInputLiveHandoff(t *testing.T) {
 			if tc.cancel {
 				cancel()
 			} else {
-				next = b.begin(t.Context(), "经典 AirPlay")
+				next = b.begin(t.Context(), "AirPlay 1")
 				defer next.Close()
 				if _, err := next.Write(frame); err != nil {
 					t.Fatal(err)
@@ -235,7 +235,7 @@ func TestPCMInputLiveHandoff(t *testing.T) {
 				t.Fatal("reader not closed on interruption")
 			}
 			if next != nil {
-				if _, err := next.Write(frame); err != nil || b.active() != "经典 AirPlay" {
+				if _, err := next.Write(frame); err != nil || b.active() != "AirPlay 1" {
 					t.Fatal("old cleanup stopped successor")
 				}
 			} else if b.active() != "" {

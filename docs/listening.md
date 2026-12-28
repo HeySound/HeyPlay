@@ -1,4 +1,4 @@
-# HeyPlay 1.3.0 · 投送与排查
+# HeyPlay 1.3.1 · 投送与排查
 
 [返回下载页](../README.md) · [本地打包](local-build.md) · [English](#english)
 
@@ -6,7 +6,7 @@
 
 [小爱音箱组合](airplay2-group.md)可把一路 AirPlay 2 转发给多个支持妙播的音箱。
 
-本版优先使用 [AirPlay 2](airplay2.md)。在「按协议分配」中可以开启经典兼容模式。
+本版优先使用 [AirPlay 2](airplay2.md)。在「按协议分配」中可以开启 AirPlay 1 兼容模式。
 
 1. **选音箱。** 安装后，以管理员身份从飞牛桌面或手机 App 打开 HeyPlay。选择实际接线的音频输出，以及与手机同网的网卡。
 2. **开服务。** 点「开启服务」让三种协议一起待机，也可以只打开其中一项。同网设备都能发起投送，请仅在可信局域网使用。
@@ -45,19 +45,21 @@
 
 **不方便发声？** 点「静音检查输出」。它只写入 150 毫秒的静音，不会播放提示音或启用麦克风。首次失败可稍等再试，若持续失败，请检查连接、声卡权限及其他播放器是否独占设备。
 
+**其他应用也在使用同一只 USB 音箱？** 某些语音助手在等待唤醒时也会打开音频输出。可以在空闲时暂时关闭语音助手的麦克风，再做一次静音检查。如果此时能通过，请让两个应用使用不同输出，或在投送结束后恢复语音助手。静音检查能确认写入成功，实际出声仍需试听。
+
 **网易云音乐或 QQ 音乐投不了？** 先确认播放页提供 DLNA 投送入口，再用允许外部播放的普通曲目测试。仅有 QPlay 入口或受保护的曲目可能无法播放。为保护管理服务，HeyPlay 不拉取指向 NAS 本机地址的 DLNA 媒体链接，可改用手机或同网其他设备提供的媒体。
 
 ## English
 
 ### Local packaging
 
-The community release uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.3.0-3`.
+The community release uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.3.1`.
 
-Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.0). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
+Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.1). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.3.0-${arch}-fnpack-project"
+project="HeyPlay-1.3.1-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 

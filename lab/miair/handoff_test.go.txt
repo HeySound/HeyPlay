@@ -40,7 +40,7 @@ func TestHandoffQueueCannotPassPendingPhone(t *testing.T) {
 }
 
 func TestHandoffRevokesDirectBridge(t *testing.T) {
-	for _, name := range []string{"AirPlay 2", "小米妙播", "经典 AirPlay"} {
+	for _, name := range []string{"AirPlay 2", "小米妙播", "AirPlay 1"} {
 		t.Run(name, func(t *testing.T) {
 			b := switchBus(t)
 			var old context.Context

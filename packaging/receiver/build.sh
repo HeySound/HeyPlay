@@ -65,6 +65,6 @@ esac
 files=("$pkg"/*.fpk)
 [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
 python3 "$here/verify.py" "${files[0]}" --compare "$binary" "$runtime"
-out="$root/dist/heyplay-1.3.0-3-x86${suffix}.fpk"
+out="$root/dist/heyplay-1.3.1-x86${suffix}.fpk"
 mv "${files[0]}" "$out"
 shasum -a 256 "$out"

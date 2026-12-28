@@ -104,7 +104,7 @@ func TestPanelVolumeAndRestore(t *testing.T) {
 }
 
 func TestOutputVolumeLivePCM(t *testing.T) {
-	for _, label := range []string{"经典 AirPlay", "小米妙播"} {
+	for _, label := range []string{"AirPlay 1", "小米妙播"} {
 		t.Run(label, func(t *testing.T) {
 			ctx := t.Context()
 			samples := new(sampleWriter)

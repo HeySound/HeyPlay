@@ -15,7 +15,7 @@
 
 | 情形 | 建议行为 | 实现成本与风险 |
 | --- | --- | --- |
-| 多协议同时待机 | 用户可勾选妙播、经典 AirPlay 和 DLNA。一个输出，一个名称。 | mDNS 和 SSDP 可以各自工作，发现成功不等于播放成功。 |
+| 多协议同时待机 | 用户可勾选妙播、AirPlay 1 和 DLNA。一个输出，一个名称。 | mDNS 和 SSDP 可以各自工作，发现成功不等于播放成功。 |
 | 同一音箱自动换源 | 首版优先。已准备好的新流接管，旧流短淡出并清空；旧端迟到的 Stop 不得影响新流。 | 用单一写入方控制音箱，区分暂停、换曲和新会话。切换失败保留旧流或明确报错。 |
 | 模拟口和 USB 分别播不同音乐 | 第二阶段。每卡一个房间，分别控制音量。 | 确认两块声卡能独立打开，接收器使用不同标识与服务端口，不能为每个房间各开一套占同端口的时钟服务。 |
 | 同一首歌同时送两只音箱 | 单独开关。优先用[多输出与延迟补偿](https://docs.pipewire.org/page_module_combine_stream.html)作对照。 | 两只 DAC 时钟会漂移，需跟踪缓冲、重采样和回声。不能以同时开始代替长期同步。 |
@@ -31,7 +31,7 @@
 
 | 模块 | 候选与依据 | 首个验证点 |
 | --- | --- | --- |
-| AirPlay 音频 | [Shairport Sync 5.9](https://github.com/mikebrady/shairport-sync/releases/tag/5.9) + [NQPTP 1.2.9](https://github.com/mikebrady/nqptp/releases/tag/1.2.9)。5.9 修复过事件通道超时导致的偶发掉线，不能直接归为旧飞牛包的根因。 | 明确记录当前是经典 AirPlay 还是 AirPlay 2，分别测试实时和缓冲音频。确认 FFmpeg 的 AAC 能力，以及 Avahi、D-Bus 等构建依赖。 |
+| AirPlay 音频 | [Shairport Sync 5.9](https://github.com/mikebrady/shairport-sync/releases/tag/5.9) + [NQPTP 1.2.9](https://github.com/mikebrady/nqptp/releases/tag/1.2.9)。5.9 修复过事件通道超时导致的偶发掉线，不能直接归为旧飞牛包的根因。 | 明确记录当前是 AirPlay 1 还是 AirPlay 2，分别测试实时和缓冲音频。确认 FFmpeg 的 AAC 能力，以及 Avahi、D-Bus 等构建依赖。 |
 | DLNA 接收 | [upmpdcli](https://lesbonscomptes.com/upmpdcli/index.html) 1.10.2 + [MPD](https://www.musicpd.org/download.html) 0.25.3。只启用所需的 AV Renderer，管理通道仅本机可达。 | 手机通常交给 NAS 一个 URL，NAS 自己取流。用本地可控 HTTP 音源和真实 App 分别检查媒体可达性、Range、跳转、格式、暂停与换歌。 |
 | DLNA 备选 | [gmrender-resurrect 0.3.1](https://github.com/hzeller/gmrender-resurrect/releases/tag/v0.3.1) + GStreamer。 | [明确指定音频输出](https://github.com/hzeller/gmrender-resurrect/blob/v0.3.1/src/output_gstreamer.c#L373-L398)，核验插件体积、解码、事件控制、日志脱敏。若 MPD 方案难以控制接管时机，用同一组用例比较。 |
 | 输出 | ALSA。先用单一目标验证直接输出。再评估两路解码后统一送 PCM 给一个音频进程。 | 只用声卡数字下标会受枚举次序影响。优先匹配稳定的硬件标识、USB 拓扑和端点，冲突时让用户确认。保持实时线程与 UI 独立。 |
@@ -47,7 +47,7 @@
 
 **一是声卡权限。** [飞牛的包用户与附加组](https://developer.fnnas.com/docs/core-concepts/privilege/)允许按实际设备属组申请权限。先看内核是否列出 playback，再查对应的 /dev/snd 节点、包进程实际附加组、ALSA 打开结果、采样格式和混音器。audio 组可能同时授予采集节点访问权，需披露并约束使用。产品只处理播放。自测、AirPlay、DLNA 必须经过同一个已选输出、音量逻辑和格式转换，分别记录收到数据、解码、写入成功及欠载。即使成功写入也不能代替人耳确认。
 
-**二是 AirPlay 2 时钟。** [上游明确要求](https://github.com/mikebrady/shairport-sync/blob/5.9/AIRPLAY2.md)独占 UDP 319、320 并能双向通信。[NQPTP](https://github.com/mikebrady/nqptp)还使用本机控制端口 9000 和共享内存。旧接收器、独立 PTP 服务都可能冲突。先检查现状，禁止按进程名终止其他应用。失败时继续提供 DLNA，并单独显示 AirPlay 2 不可用。经典模式作为可见的可选降级。
+**二是 AirPlay 2 时钟。** [上游明确要求](https://github.com/mikebrady/shairport-sync/blob/5.9/AIRPLAY2.md)独占 UDP 319、320 并能双向通信。[NQPTP](https://github.com/mikebrady/nqptp)还使用本机控制端口 9000 和共享内存。旧接收器、独立 PTP 服务都可能冲突。先检查现状，禁止按进程名终止其他应用。失败时继续提供 DLNA，并单独显示 AirPlay 2 不可用。AirPlay 1作为可见的可选降级。
 
 - [上游服务文件](https://github.com/mikebrady/nqptp/blob/1.2.9/nqptp.service.in)只给时钟进程低端口能力。该能力覆盖一类端口，授权范围超过 319、320。[MiAir Plus 启动脚本](https://github.com/BearHero520/miair-plus/blob/v2.2.0/packaging/fpk/cmd/main#L56-L88)先用特权准备再降权运行，可参考其检查点。
 - [飞牛 FAQ](https://developer.fnnas.com/docs/faq/)明确限制 run-as=root 及长期 root 服务。安装准备例外见[权限文档](https://developer.fnnas.com/docs/core-concepts/privilege/)。必须先在目标版本验证能否以平台接受的方式授权，并确保可执行文件和加载路径受保护。未经核实，不采用全局 sysctl、修改系统服务、放宽设备权限或默认 root 运行。若此路径不成立，先验证不依赖此辅助进程的独立接收栈，或仅发布实测可用的协议。

@@ -224,7 +224,7 @@ func groupStatus(cfg setup, s *stack) string {
 		return "将 AirPlay 2 投送到多台小爱"
 	}
 	if cfg.classic {
-		return "经典模式下暂停 · 仅本机播放"
+		return "AirPlay 1 下暂停 · 仅本机播放"
 	}
 	if s == nil || !cfg.air {
 		return "已保存 · 等待开启 AirPlay"

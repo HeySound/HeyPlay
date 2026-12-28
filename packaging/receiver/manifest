@@ -1,7 +1,7 @@
 appname=heyplay
-version=1.3.0-3
+version=1.3.1
 display_name=HeyPlay
-desc=支持 AirPlay 2、经典 AirPlay、DLNA 与小米妙播，新增实验性小爱音箱组合。启动脚本为时钟准备低端口权限，接收服务以应用用户运行。仅限可信局域网。
+desc=原生适配飞牛 fnOS，无需 Docker。支持 AirPlay 2、AirPlay 1、DLNA 与小米妙播，新增实验性小爱音箱组合。启动脚本为时钟准备低端口权限，接收服务以应用用户运行。仅限可信局域网。
 platform=x86
 source=thirdparty
 maintainer=HeySound

@@ -236,7 +236,7 @@ func receive(parent context.Context, o options, sp config.Speaker, ffmpeg string
 		if test {
 			return check(ln.Addr().String(), id, ap.Port())
 		}
-		fmt.Println("Classic AirPlay listener started")
+		fmt.Println("AirPlay 1 listener started")
 	}
 	select {
 	case <-ctx.Done():

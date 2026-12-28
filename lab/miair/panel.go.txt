@@ -154,7 +154,7 @@ func (s *stack) protocols() (mi, air, dl bool) {
 
 const (
 	miFailed   = "小米妙播启动失败，请检查 TCP 8899、UDP 55982 和 mDNS 占用"
-	airFailed  = "经典 AirPlay 启动失败，请检查 mDNS"
+	airFailed  = "AirPlay 1 启动失败，请检查 mDNS"
 	dlnaFailed = "DLNA 启动失败，请检查 SSDP 和所选网卡"
 )
 
@@ -448,7 +448,7 @@ func (p *panel) snapshot() model {
 				problems = append(problems, "小爱组合需要 AirPlay 2，请检查时钟服务")
 			} else if s.ap2 != nil {
 				m.AirLabel = "AirPlay 2 已中断"
-				problems = append(problems, "AirPlay 2 已中断，请重新打开 AirPlay 或启用经典兼容模式")
+				problems = append(problems, "AirPlay 2 已中断，请重新打开 AirPlay 或启用AirPlay 1 兼容模式")
 			} else {
 				problems = append(problems, airFailed)
 			}

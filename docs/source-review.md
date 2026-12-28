@@ -41,7 +41,7 @@
 | 在原版单独运行 13 项新增测试 | 3 | 10 | 0 |
 | 三组补丁合并，七包加定向 Seek 测试 | 61 | 0 | 1 |
 
-跳过的是 `TestNativeReceiver`，需要 Linux 原生 AirPlay 2 运行环境。经典 AirPlay 跑了上游回环 RTSP 测试。AirPlay 2 只测试 Go 桥接层。10 项失败中有同一原因在不同层的复现。
+跳过的是 `TestNativeReceiver`，需要 Linux 原生 AirPlay 2 运行环境。AirPlay 1 跑了上游回环 RTSP 测试。AirPlay 2 只测试 Go 桥接层。10 项失败中有同一原因在不同层的复现。
 
 | 场景及源码 | 原版观察 | 实验修复及边界 |
 | --- | --- | --- |
@@ -94,4 +94,4 @@
 
 - MiAir Plus 的 [GPLv3](https://github.com/BearHero520/miair-plus/blob/v2.2.0/LICENSE) 和 FusionPlay 的 [AGPLv3](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/LICENSE) 都允许按条款改动。分发衍生二进制前需要处理版权声明、改动说明、许可及对应源码提供方式。采用改动版 FusionPlay 时，还应落实 [AGPL 第 13 条](https://opensource.org/license/agpl-3-0)对远程交互用户的源码获取要求。只在局域网中使用也要评估。参见 [GPL 第 5、6 条](https://opensource.org/license/gpl-3-0)。实验补丁分别管理，尚未决定产品整体授权。
 - MiAir [运行库说明](https://github.com/BearHero520/miair-plus/blob/v2.2.0/UPSTREAM.md)锁定 Shairport Sync 5.8.3-dev、NQPTP 1.2.9、FFmpeg n8.1，并提到两个运行库源码包。核验时[发布附件](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0)只有三个 FPK 和 SHA256SUMS，x86 包含项目源码。[CI](https://github.com/BearHero520/miair-plus/blob/v2.2.0/.github/workflows/airplay2-runtime.yml#L32-L40)把运行库及源码保存为 14 天产物。需要自行锁定和归档可重建材料，不据此推断上游违规。FusionPlay 还要看 [第三方说明](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/THIRD_PARTY_NOTICES.md#L26-L32)。
-- MiAir 的[权限配置](https://github.com/BearHero520/miair-plus/blob/v2.2.0/packaging/fpk/config/privilege)声明 `run-as=root`，[启动脚本](https://github.com/BearHero520/miair-plus/blob/v2.2.0/packaging/fpk/cmd/main#L56-L88)准备权限后用包用户运行服务。[飞牛 FAQ](https://developer.fnnas.com/docs/faq/)明确限制该配置及长期 root 服务，[权限说明](https://developer.fnnas.com/docs/core-concepts/privilege/)另述生命周期准备情形。HeyPlay 优先使用包用户和必要附加组，先验证受支持的时钟授权路径。无法满足时明确停用 AirPlay 2，保留 DLNA 与可用的经典模式。
+- MiAir 的[权限配置](https://github.com/BearHero520/miair-plus/blob/v2.2.0/packaging/fpk/config/privilege)声明 `run-as=root`，[启动脚本](https://github.com/BearHero520/miair-plus/blob/v2.2.0/packaging/fpk/cmd/main#L56-L88)准备权限后用包用户运行服务。[飞牛 FAQ](https://developer.fnnas.com/docs/faq/)明确限制该配置及长期 root 服务，[权限说明](https://developer.fnnas.com/docs/core-concepts/privilege/)另述生命周期准备情形。HeyPlay 优先使用包用户和必要附加组，先验证受支持的时钟授权路径。无法满足时明确停用 AirPlay 2，保留 DLNA 与可用的 AirPlay 1。

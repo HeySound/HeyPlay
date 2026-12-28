@@ -146,7 +146,7 @@ func TestRouteAssignmentsAndRestore(t *testing.T) {
 	}
 	f.Del("protocol")
 	// Two active buses, one later stops. No closing the unrelated owner.
-	a := p.stack.busFor(usbB).begin(t.Context(), "经典 AirPlay")
+	a := p.stack.busFor(usbB).begin(t.Context(), "AirPlay 1")
 	dl := p.stack.busFor(analog).begin(t.Context(), "DLNA")
 	if _, err := a.Write([]byte{1, 2, 3, 4}); err != nil {
 		t.Fatal(err)
@@ -154,7 +154,7 @@ func TestRouteAssignmentsAndRestore(t *testing.T) {
 	if _, err := dl.Write([]byte{5, 6, 7, 8}); err != nil {
 		t.Fatal(err)
 	}
-	if p.snapshot().Active != "2 路播放中" || p.diagnostic("airplay").Source != "经典 AirPlay" || p.diagnostic("dlna").Source != "DLNA" {
+	if p.snapshot().Active != "2 路播放中" || p.diagnostic("airplay").Source != "AirPlay 1" || p.diagnostic("dlna").Source != "DLNA" {
 		t.Fatal("simultaneous playback reported incorrectly")
 	}
 	if p.diagnostic("airplay").CanCheckAll || !p.diagnostic("miplay").CanCheck {

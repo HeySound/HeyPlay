@@ -106,7 +106,7 @@ func preset(state, token string) (model, bool) {
 		if state == "multi" || state == "multi-playing" || state == "disconnected" {
 			m.setRoutes(routes{DLNA: m.Outputs[1].ID, MiPlay: m.Outputs[3].ID})
 			if state == "multi-playing" {
-				m.playing = map[string]string{m.Outputs[0].ID: "经典 AirPlay", m.Outputs[1].ID: "DLNA"}
+				m.playing = map[string]string{m.Outputs[0].ID: "AirPlay 1", m.Outputs[1].ID: "DLNA"}
 				m.Active = "2 路播放中"
 			}
 			if state == "disconnected" {
@@ -395,7 +395,7 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		}
 		m.Classic = f("classic") == "1"
 		if m.Classic {
-			m.AirLabel = "经典隔空播放 · iPhone 与 Mac"
+			m.AirLabel = "AirPlay 1 · 兼容模式"
 		} else {
 			m.AirLabel = "AirPlay 2"
 		}
@@ -425,7 +425,7 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		}
 		next.Classic = f("classic") == "1"
 		if next.Classic {
-			next.AirLabel = "经典隔空播放 · iPhone 与 Mac"
+			next.AirLabel = "AirPlay 1 · 兼容模式"
 		} else {
 			next.AirLabel = "AirPlay 2"
 		}

@@ -1,13 +1,13 @@
 <p align="center"><img src="packaging/receiver/icons/ICON_256.PNG" alt="HeyPlay" width="112"></p>
 <h1 align="center">HeyPlay</h1>
 <p align="center"><strong>Wired speakers. Wireless music.</strong></p>
-<p align="center">Stream music to USB speakers, a USB DAC or powered speakers connected to the 3.5 mm jack on your fnOS NAS. No Docker required.</p>
+<p align="center">A native fnOS app for USB speakers, USB DACs and powered speakers connected to the 3.5 mm jack on your NAS. No Docker required.</p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="docs/listening.md#local-packaging">Build guide</a> · <a href="docs/listening.md#troubleshooting">Troubleshooting</a> · <a href="BUILD.md">Source builds</a></p>
 
-## Download 1.3.0
+## Download 1.3.1
 
-- [HeyPlay-1.3.0-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.0/HeyPlay-1.3.0-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.3.0-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.0/HeyPlay-1.3.0-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
+- [HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.3.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
 
 Choose the package for your NAS and [build the FPK with fnpack](docs/listening.md#local-packaging) before installation. ARM64 has yet to be tested on an fnOS NAS.
 
@@ -15,12 +15,25 @@ Choose the package for your NAS and [build the FPK with fnpack](docs/listening.m
 
 The startup script uses root to prepare the clock helper. Network services run under the app account. [Technical details](docs/airplay2.md) · [Previous release 1.2.0](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0)
 
+## Screenshots
+
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
   <source media="(max-width: 600px)" srcset="docs/images/phone-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-dark.png">
   <img src="docs/images/desktop-light.png" alt="HeyPlay on fnOS with all three receivers listening and USB speakers selected" width="100%">
 </picture>
+
+<table>
+  <tr><th width="33%">Phone</th><th width="33%">Audio routing</th><th width="33%">Xiaomi speaker group</th></tr>
+  <tr>
+    <td><img src="docs/images/phone-dark.png" alt="Phone" width="100%"></td>
+    <td><img src="docs/images/assign-phone.png" alt="Audio routing" width="100%"></td>
+    <td><img src="docs/images/group-phone.png" alt="Xiaomi speaker group" width="100%"></td>
+  </tr>
+</table>
+
+Screenshots show the 1.3.1 interface with sample devices.
 
 ## Start listening
 
@@ -30,7 +43,7 @@ The startup script uses root to prepare the clock helper. Network services run u
 
 | Protocol | Where to connect |
 | --- | --- |
-| AirPlay 2 or classic AirPlay | Control Center → AirPlay on iPhone, iPad or Mac. |
+| AirPlay 2 or AirPlay 1 | Control Center → AirPlay on iPhone, iPad or Mac. |
 | DLNA / UPnP | Cast from NetEase Cloud Music, QQ Music or another DLNA app. Availability depends on the app and track. |
 | Xiaomi MiPlay (experimental) | Control Center → MiPlay on supported Xiaomi phones and tablets. |
 
@@ -38,7 +51,7 @@ Each output plays one stream at a time. Bluetooth support is limited to detectio
 
 ## Roadmap · TODO
 
-- [x] AirPlay 2 and a classic compatibility mode
+- [x] AirPlay 2 and AirPlay 1 compatibility mode
 - [ ] Verify track changes, screen locking and handoff on iPhone and Mac
 - [x] Test tones and optional NAS microphone verification
 - [x] [Route protocols to separate speakers](docs/interface.md#按协议分配音箱) with independent volume and mute

@@ -283,7 +283,7 @@ func closed(done <-chan struct{}) bool {
 
 const (
 	checkBusy   = "正在播放或释放声卡，请停止投送后稍等几秒再检查。"
-	checkFailed = "静音写入失败，请核对音箱连接、声卡权限和设备占用。"
+	checkFailed = "静音写入失败。请检查连接和声卡权限。若其他应用占用音箱，可暂停其音频服务或切换输出后重试。"
 	checkOK     = "静音写入通过。播放组件已正常退出，可播放测试音确认实际出声。"
 )
 

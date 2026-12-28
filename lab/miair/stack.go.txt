@@ -248,16 +248,16 @@ func startStack(parent context.Context, c setup) (*stack, error) {
 	} else if c.air && ctx.Err() == nil {
 		dev := c.outputFor("airplay")
 		sp := c.speaker(dev)
-		a := targetFor(s.busFor(dev), "经典 AirPlay")
+		a := targetFor(s.busFor(dev), "AirPlay 1")
 		ap, err := airplay.Start(ctx, c.host, room, sp.DID, c.ffmpeg, a, func(*media.Live) (string, func()) { return "", func() {} }, !c.quiet)
 		if err != nil {
-			results = append(results, "经典 AirPlay 启动失败，请检查 mDNS")
+			results = append(results, "AirPlay 1 启动失败，请检查 mDNS")
 		} else {
 			ap.SetDirectPCM(a.open, nil)
 			s.ap = ap
 			s.stop = append(s.stop, ap.Close)
 			count++
-			results = append(results, "经典 AirPlay 已启动")
+			results = append(results, "AirPlay 1 已启动")
 		}
 	}
 	if c.dl {

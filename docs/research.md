@@ -15,7 +15,7 @@
 | 项目与可用包 | 和目标重合的部分 | 需要留意 |
 | --- | --- | --- |
 | [FusionPlay v1.7.18](https://github.com/youyoudezhuzhu/FusionPlay/releases/tag/v1.7.18) · 12 月 10 日 | 该发布标签有 x86_64 和 ARM64 两个飞牛 FPK。原生 Rust 后端，AirPlay 2、DLNA、小米妙播，支持选择 ALSA 声卡，当前为单实例、单一启用输出。 | [套件清单](https://github.com/youyoudezhuzhu/FusionPlay/blob/v1.7.18/fnos/package/manifest#L7-L11)为 1.7.18，旧文档里的多实例说明已经过时。AGPL-3.0-only。 |
-| [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0) · 12 月 23 日 | 发布页有 x86、arm、all 三种 FPK。板载、USB DAC 和 USB 声卡可免小米登录直出，支持经典 AirPlay、AirPlay 2 和 DLNA，有试音与权限诊断。 | [该版文档](https://github.com/BearHero520/miair-plus/blob/v2.2.0/README.md)将 AirPlay 2 标成可选预览，单接收实例选一个目标。依赖系统 Avahi、D-Bus 及可用的 PTP 端口。GPL-3.0。 |
+| [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0) · 12 月 23 日 | 发布页有 x86、arm、all 三种 FPK。板载、USB DAC 和 USB 声卡可免小米登录直出，支持 AirPlay 1、AirPlay 2 和 DLNA，有试音与权限诊断。 | [该版文档](https://github.com/BearHero520/miair-plus/blob/v2.2.0/README.md)将 AirPlay 2 标成可选预览，单接收实例选一个目标。依赖系统 Avahi、D-Bus 及可用的 PTP 端口。GPL-3.0。 |
 | [MiXPlay 隔空妙播](https://github.com/juneix/MiXPlay) · [v1.5.1](https://github.com/juneix/MiXPlay/releases/tag/v1.5.1) 12 月 14 日 | 支持 NAS 接有线音箱、AirPlay、DLNA、小米妙播。[v1.5.0](https://github.com/juneix/MiXPlay/releases/tag/v1.5.0) 增加 DLNA 接收。 | 作者将 AirPlay 2 接收列在「头号玩家」一栏。[产品页](https://5nav.eu.org/app/mixplay)标注闭源。README 有 12 月 6 日审核中的说明，未从 v1.5.1 发布附件找到公开 FPK，当前商店状态需另核对。 |
 | [声桥 DualCast v0.2.1](https://github.com/liuayueeryuan0313/dualcast-audio/releases/tag/v0.2.1) · 12 月 6 日 | [说明](https://github.com/liuayueeryuan0313/dualcast-audio)列有 AirPlay 2、DLNA、小米妙播共享声卡。 | 该版仅见 ARM64 FPK，运行依赖 Docker。部分内容有非商业许可限制。 |
 

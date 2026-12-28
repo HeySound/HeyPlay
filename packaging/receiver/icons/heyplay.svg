@@ -21,8 +21,8 @@
     <path id="hp-outer" d="M53 66a100 100 0 0 0 0 124M203 66a100 100 0 0 1 0 124"/>
     <path id="hp-inner" d="M78 89a64 64 0 0 0 0 78M178 89a64 64 0 0 1 0 78"/>
   </defs>
-  <rect width="256" height="256" rx="63.4" fill="url(#hp-sky)"/>
-  <g filter="url(#hp-lift)" fill="none" stroke-linecap="round">
+  <rect x="8" y="8" width="240" height="240" rx="59.5" fill="url(#hp-sky)"/>
+  <g transform="translate(128 128) scale(0.9308) translate(-128 -128)" filter="url(#hp-lift)" fill="none" stroke-linecap="round">
     <g stroke="url(#hp-rim)" stroke-width="17">
       <use href="#hp-outer"/><use href="#hp-inner"/>
     </g>

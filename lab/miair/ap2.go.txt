@@ -17,10 +17,10 @@ import (
 const (
 	air2Port        = 17002
 	air2Ready       = "AirPlay 2"
-	air2Busy        = "经典模式 · 时钟端口占用"
-	air2Missing     = "经典模式 · 时钟不可用"
-	air2Unavailable = "经典模式 · AirPlay 2 未就绪"
-	airClassic      = "经典隔空播放 · iPhone 与 Mac"
+	air2Busy        = "AirPlay 1 · 时钟端口占用"
+	air2Missing     = "AirPlay 1 · 时钟不可用"
+	air2Unavailable = "AirPlay 1 · AirPlay 2 未就绪"
+	airClassic      = "AirPlay 1 · 兼容模式"
 )
 
 func clockBlocked(table []byte) bool {
