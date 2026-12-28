@@ -1,8 +1,10 @@
-# HeyPlay 1.2.0 · 投送与排查
+# HeyPlay 1.3.0 · 投送与排查
 
 [返回下载页](../README.md) · [本地打包](local-build.md) · [English](#english)
 
 ## 开始投送
+
+[小爱音箱组合](airplay2-group.md)可把一路 AirPlay 2 转发给多个支持妙播的音箱。
 
 本版优先使用 [AirPlay 2](airplay2.md)。在「按协议分配」中可以开启经典兼容模式。
 
@@ -49,13 +51,13 @@
 
 ### Local packaging
 
-The community release uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.2.0-2`.
+The community release uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.3.0-3`.
 
-Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
+Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.0). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.2.0-${arch}-fnpack-project"
+project="HeyPlay-1.3.0-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 

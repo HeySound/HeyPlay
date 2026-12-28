@@ -275,8 +275,8 @@ def main():
     verify(args.binary.is_file(), "first build the receiver with lab/miair/run.sh <upstream> app-x86")
     version = re.search(r"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", (PACKAGE / "manifest").read_text(), re.M)[1]
     # The fnOS revision orders upgrades from Beta 1. The GitHub tag uses SemVer.
-    if version == "1.3.0-1":
-        version = "1.3.0-dev"
+    if version == "1.3.0-3":
+        version = "1.3.0"
     target = args.destination.resolve()
     target.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target) as work:

@@ -4,16 +4,16 @@
 <p align="center">Stream music to USB speakers, a USB DAC or powered speakers connected to the 3.5 mm jack on your fnOS NAS. No Docker required.</p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="docs/listening.md#local-packaging">Build guide</a> · <a href="docs/listening.md#troubleshooting">Troubleshooting</a> · <a href="BUILD.md">Source builds</a></p>
 
-## Download 1.2.0
+## Download 1.3.0
 
-- [HeyPlay-1.2.0-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.2.0/HeyPlay-1.2.0-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.2.0-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.2.0/HeyPlay-1.2.0-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
+- [HeyPlay-1.3.0-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.0/HeyPlay-1.3.0-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.3.0-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.0/HeyPlay-1.3.0-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
 
 Choose the package for your NAS and [build the FPK with fnpack](docs/listening.md#local-packaging) before installation. ARM64 has yet to be tested on an fnOS NAS.
 
-**AirPlay 2.** Check the active mode under AirPlay. If the clock or receiver cannot start, HeyPlay falls back to classic AirPlay. To use classic mode explicitly, open the output routing dialog.
+**[Xiaomi speaker groups](docs/airplay2-group.md) (experimental).** Pick up to six compatible MiPlay speakers in HeyPlay, then stream to HeyPlay over AirPlay 2. To include a HomePod, select it on your Apple device as well. Groups are off by default. Acoustic sync across brands still needs hardware testing.
 
-The startup script uses root to prepare the clock helper. Network services run under the app account. [Technical details](docs/airplay2.md) · [Previous release 1.1.2](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2)
+The startup script uses root to prepare the clock helper. Network services run under the app account. [Technical details](docs/airplay2.md) · [Previous release 1.2.0](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0)
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
@@ -44,13 +44,14 @@ Each output plays one stream at a time. Bluetooth support is limited to detectio
 - [x] [Route protocols to separate speakers](docs/interface.md#按协议分配音箱) with independent volume and mute
 - [ ] Verify playback on multiple USB speakers, combined USB and analog outputs, and separate analog outputs
 - [ ] Send independent streams over the same protocol
-- [ ] [1.3 in development · Xiaomi speaker groups](docs/airplay2-group.md). Verify synchronization with HomePod on physical hardware.
+- [x] Forward an AirPlay 2 stream to one Xiaomi speaker group with optional local playback
+- [ ] Measure playback skew and drift with physical Xiaomi speakers and HomePod
 - [ ] Test installation and playback on ARM64 hardware
 
 ## Feedback and licensing
 
 [Report an issue](https://github.com/HeySound/HeyPlay/issues/new) with the version, protocol and steps to reproduce. Remove addresses, account details, device IDs and media URLs.
 
-The receiver is based on [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/78b830eb9e62003dfe1fe615a04c93cef807c2ae) and licensed under [GNU GPL v3](COPYING). Thanks to the upstream contributors. HeySound maintains HeyPlay as a standalone app. Install it separately from any other AirPlay receiver on fnOS.
+The receiver is based on [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/78b830eb9e62003dfe1fe615a04c93cef807c2ae) and licensed under [GNU GPL v3](COPYING). The standalone [group sender](bridge/README.md) is licensed under [AGPL-3.0-only](bridge/COPYING). HeySound maintains HeyPlay as a standalone app. Install it separately from any other AirPlay receiver on fnOS.
 
 [Build instructions](BUILD.md) · [Upstream changes](UPSTREAM-MIAIR.md) · [Go licenses](THIRD-PARTY-GO.txt) · [UI license](packaging/receiver/LICENSE.ios27) · [Icon license](packaging/receiver/LICENSE.material)

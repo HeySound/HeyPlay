@@ -2,7 +2,7 @@ HeyPlay / Go receiver
 MiAir Plus v2.2.0 · https://github.com/BearHero520/miair-plus/tree/78b830eb9e62003dfe1fe615a04c93cef807c2ae
 Receiver and modifications by HeySound contributors, GPL-3.0. See COPYING.
 Panel artwork and styles: see packaging/receiver/LICENSE.material and LICENSE.ios27.
-Separate native runtime notices travel with the FFmpeg / ALSA distribution.
+Separate native runtime notices travel with the FFmpeg / ALSA / Shairport Sync / NQPTP distribution.
 
 --- Go runtime and standard library go1.27.5 · https://go.dev/ ---
 LICENSE

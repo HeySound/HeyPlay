@@ -21,6 +21,7 @@ cp "$here/manifest" "$pkg/manifest"
 cp "$here"/config/{privilege,resource} "$pkg/config/"
 cp "$here/cmd/main" "$pkg/cmd/main"
 chmod 755 "$pkg"/cmd/*
+chmod 644 "$pkg"/config/resource
 cp "$here/app/ui/config" "$pkg/app/ui/config"
 cp "$here/icons/ICON.PNG" "$pkg/ICON.PNG"
 cp "$here/icons/ICON_256.PNG" "$pkg/ICON_256.PNG"
@@ -64,6 +65,6 @@ esac
 files=("$pkg"/*.fpk)
 [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
 python3 "$here/verify.py" "${files[0]}" --compare "$binary" "$runtime"
-out="$root/dist/heyplay-1.3.0-1-x86${suffix}.fpk"
+out="$root/dist/heyplay-1.3.0-3-x86${suffix}.fpk"
 mv "${files[0]}" "$out"
 shasum -a 256 "$out"

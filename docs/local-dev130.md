@@ -1,6 +1,6 @@
 # HeyPlay 1.3.0-dev · 本地验证
 
-这是飞牛 1.3.0-1 的开发工程。Intel 或 AMD 选 x86_64，64 位 ARM 选 arm64。解压后在工程目录使用 Python 3。
+以下仅记录飞牛 1.3.0-1 的开发工程。[正式版操作说明](local-build.md)适用于 1.3.0-3。Intel 或 AMD 选 x86_64，64 位 ARM 选 arm64。解压后在工程目录使用 Python 3。
 
 ~~~sh
 python3 build.py --check
