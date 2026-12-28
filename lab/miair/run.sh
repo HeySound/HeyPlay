@@ -22,7 +22,7 @@ cd "$work"
 case "$mode" in
   baseline|reproduce) ;;
   patched|build|prototype|receiver-x86)
-    for patch in output bridge seek; do
+    for patch in output bridge timing seek; do
       git apply --check "$root/$patch.patch"
       git apply "$root/$patch.patch"
     done ;;
@@ -46,9 +46,9 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     cp -R "$work/internal/miplay" internal/
     cp "$root/../../internal/output/port.go" internal/output/
     cp "$root/audio_hook.go.txt" internal/localaudio/heyplay_output.go
-    for f in panel audio ap2 handoff_test volume volume_test tone tone_test microphone stack preferences music bluetooth_probe bluetooth_probe_test routing routing_test groupcheck_test multistack_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
+    for f in panel group group_stream group_test audio ap2 handoff_test volume volume_test tone tone_test microphone stack preferences music bluetooth_probe bluetooth_probe_test routing routing_test groupcheck_test multistack_test; do cp "$root/$f.go.txt" "receiver/$f.go"; done
     cp "$root/panel.html" "$root/symbols.html" "$root/../../packaging/receiver/icons/heyplay.svg" receiver/
-    for patch in miplay position music handoff; do git apply "$root/$patch.patch"; done
+    for patch in miplay wfd position music handoff; do git apply "$root/$patch.patch"; done
     cp "$root/local_test.go.txt" internal/localaudio/heyplay_test.go
     cp "$root/position_test.go.txt" internal/localaudio/heyplay_position_test.go
     cp "$root/receiver.go.txt" receiver/main.go

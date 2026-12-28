@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packaging/receiver"
 VERIFY = runpy.run_path(str(PACKAGE / "verify.py"))
 NOTICE = "THIRD-PARTY-GO.txt"
-EXEC = VERIFY["HOOKS"] | {"app/heyplay", "app/runtime/bin/ffmpeg", "app/runtime/bin/ffmpeg.real", "app/runtime/bin/nqptp", "app/runtime/bin/shairport-sync", "app/runtime/bin/shairport-sync.real"}
+EXEC = VERIFY["HOOKS"] | {"app/heyplay", "app/runtime/bin/heyplay-group", "app/runtime/bin/heyplay-aac", "app/runtime/bin/ffmpeg", "app/runtime/bin/ffmpeg.real", "app/runtime/bin/nqptp", "app/runtime/bin/shairport-sync", "app/runtime/bin/shairport-sync.real"}
 
 # This is the only helper in the archive. Only files in the verified inventory
 # are copied to the temporary project. No private key or fnpack is bundled.
@@ -56,7 +56,7 @@ def verify(dest):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
                 executable = name.startswith("heyplay/cmd/") or name in (
-                    "heyplay/app/heyplay", "heyplay/app/runtime/bin/ffmpeg", "heyplay/app/runtime/bin/ffmpeg.real",
+                    "heyplay/app/heyplay", "heyplay/app/runtime/bin/heyplay-group", "heyplay/app/runtime/bin/heyplay-aac", "heyplay/app/runtime/bin/ffmpeg", "heyplay/app/runtime/bin/ffmpeg.real",
                     "heyplay/app/runtime/bin/nqptp", "heyplay/app/runtime/bin/shairport-sync", "heyplay/app/runtime/bin/shairport-sync.real")
                 target.chmod(0o755 if executable else 0o644)
     for path in (ROOT / "heyplay").rglob("*"):
@@ -147,7 +147,7 @@ def project_files(stage):
         if path.is_dir():
             continue
         check(name in required or re.fullmatch(
-            r"app/runtime/(bin/(?:(?:ffmpeg|shairport-sync)(?:\.real)?|nqptp)|lib/lib[\w.-]+\.so\.\d+|licenses/[\w.+-]+|share/alsa/[\w.+/-]+\.conf)",
+            r"app/runtime/(bin/(?:(?:ffmpeg|shairport-sync)(?:\.real)?|nqptp|heyplay-(?:group|aac))|lib/lib[\w.-]+\.so\.\d+|licenses/[\w.+-]+|share/alsa/[\w.+/-]+\.conf)",
             name), "unexpected project file " + name)
         data = path.read_bytes()
         VERIFY["inspect"](name[4:] if name.startswith("app/") else name, data, path.stat().st_mode)
@@ -156,7 +156,7 @@ def project_files(stage):
         if name in EXEC:
             check(path.stat().st_mode & 0o111, "expected executable " + name)
         files["heyplay/" + name] = data
-    for name in required | EXEC | {"app/runtime/share/alsa/alsa.conf", "app/runtime/licenses/README.txt"}:
+    for name in required | EXEC | {"app/runtime/share/alsa/alsa.conf", "app/runtime/licenses/README.txt","app/runtime/licenses/HeyPlay-Group-source.tar.gz","app/runtime/licenses/Group-AGPL.txt"}:
         check("heyplay/" + name in files, "missing project file " + name)
     check((stage / "wizard").is_dir(), "missing wizard directory")
     return files
@@ -189,11 +189,11 @@ def main():
     files = project_files(args.stage)
     version = re.search(rb"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", files["heyplay/manifest"], re.M)[1].decode()
     # The fnOS revision orders upgrades from Beta 1. The GitHub tag uses SemVer.
-    if version == "1.2.0-2":
-        version = "1.2.0"
+    if version == "1.3.0-1":
+        version = "1.3.0-dev"
     stem = f"HeyPlay-{version}-x86_64"
     folder = stem + "-fnpack-project"
-    files["README.md"] = (ROOT / "docs/local-build.md").read_bytes()
+    files["README.md"] = (ROOT / "docs/local-dev130.md").read_bytes()
     if args.notices.is_symlink() or not args.notices.is_file() or args.notices.name != NOTICE:
         parser.error("expected a regular " + NOTICE)
     files[NOTICE] = args.notices.read_bytes()

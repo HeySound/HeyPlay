@@ -49,7 +49,7 @@ type directBridge struct {
 	ctx      context.Context
 }
 
-func startDirectBridge(t *testing.T, open airplay.DirectPCMOpener) *directBridge {
+func startDirectBridge(t *testing.T, open airplay.DirectPCMOpener, configure ...func(*Options)) *directBridge {
 	t.Helper()
 	metadata, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
@@ -69,7 +69,11 @@ func startDirectBridge(t *testing.T, open airplay.DirectPCMOpener) *directBridge
 	}
 	go func() {
 		defer close(b.done)
-		b.bridge(ctx, Options{Target: b.bridgeTarget, DirectPCM: open}, reader, metadata)
+		opts := Options{Target: b.bridgeTarget, DirectPCM: open}
+		for _, f := range configure {
+			f(&opts)
+		}
+		b.bridge(ctx, opts, reader, metadata)
 	}()
 	t.Cleanup(func() {
 		cancel()
@@ -197,5 +201,33 @@ func TestHeyPlayDirectBridgeBackendFailure(t *testing.T) {
 				t.Fatalf("expected backend error %v, got %q", failure, b.Error())
 			}
 		})
+	}
+}
+
+func TestGroupTimingOnlyWhenEnabled(t *testing.T) {
+	raw := configuration("Test", "eth0", 17002, 12345)
+	for _, ms := range []int{-1, 0, 782, 9999} {
+		if groupTiming(raw, ms) != raw {
+			t.Fatal("invalid offset changed backend")
+		}
+	}
+	if !strings.Contains(groupTiming(raw, 417), "audio_backend_latency_offset_in_seconds = -0.417;") {
+		t.Fatal("missing compensation")
+	}
+}
+
+func TestGroupPauseFlushReopen(t *testing.T) {
+	opened, closed, prepared := make(chan struct{}, 4), make(chan struct{}, 4), make(chan struct{}, 1)
+	bridge := startDirectBridge(t, func(ctx context.Context, rate, ch int, source string) (func([]byte) error, func(), error) {
+		opened <- struct{}{}
+		return func([]byte) error { return nil }, func() { closed <- struct{}{} }, nil
+	}, func(o *Options) { o.AdvanceMS = 417; o.PrepareGroup = func(context.Context) { prepared <- struct{}{} } })
+	bridge.event(t, "ssncpbeg")
+	bridge.wait(t, prepared, "preflight")
+	for _, e := range []string{"ssncpaus", "ssncpfls", "ssncpend"} {
+		bridge.frame(t)
+		bridge.wait(t, opened, "fresh session")
+		bridge.event(t, e)
+		bridge.wait(t, closed, e)
 	}
 }

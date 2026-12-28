@@ -378,7 +378,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 }
 @media(min-width:360px) and (max-width:400px){
  .panels .row{min-height:46px}
- .foot,.tools,.brand{margin-top:3px}
+ .foot,.tools,.brand{margin-top:2px}
  .hero-inner{min-height:140px;padding-block:9px}
  .hero .power{margin-top:9px}
 }
@@ -392,6 +392,46 @@ main.wait #working{display:flex;align-items:center;gap:9px}
  .hero-inner{padding-block:16px;min-height:186px}
 }
 @media(forced-colors:active){.level input{appearance:auto}}
+#rooms-open{position:absolute;right:-4px;padding:0 4px 0 10px;font-size:14px;color:var(--accent)}
+#rooms-open[data-enabled]::before{content:"";width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:6px}
+@media(max-width:720px){#rooms-open{font-size:13px}}
+@media(max-width:359px){
+ #rooms-open{top:0;right:74px;z-index:1;font-size:12px;padding:0 4px}
+ .room-heading~.group .row:first-child .label small{display:none}
+ .room-heading~.group .row:first-child .label{margin-right:82px}
+}
+#rooms{width:min(94%,464px);background:var(--paper);padding:20px}
+#rooms .dialog-top{z-index:1;top:-20px;margin:-20px -20px 0;padding:14px 20px 6px;background:var(--paper)}
+#rooms .dialog-top h2{font-size:21px}
+#rooms .round{background:var(--panel)}
+#rooms p{font-size:13px;line-height:1.55;color:var(--sub);margin:8px 0 12px}
+#rooms .group{padding:0 14px;box-shadow:none;border-radius:18px}
+#rooms .row{min-height:55px;padding:7px 0}
+#rooms .row:before{left:0}
+#rooms b{font-size:15px}
+#rooms small{font-size:12px;white-space:normal;margin-top:2px}
+#rooms-find,#rooms-clear{font-size:14px;color:var(--accent);padding:0 4px}
+#rooms-find{width:100%;background:var(--choice)}
+#rooms-list{margin:8px 0}
+#rooms-list .option{background:var(--panel);min-height:51px}
+#rooms-list .option[aria-pressed=true]{background:var(--choice)}
+#rooms-list .check svg{visibility:hidden}
+#rooms-list [aria-pressed=true] .check svg{visibility:visible}
+#rooms-options summary{cursor:pointer;line-height:44px;font-size:14px;color:var(--accent)}
+#rooms-options{border-top:1px solid var(--line);padding-bottom:2px}
+#rooms-delay{display:flex;background:var(--paper);padding:3px;gap:3px;border-radius:14px}
+#rooms-delay button{flex:1;min-height:40px;font-size:14px;border-radius:12px;padding:0 3px}
+#rooms-delay button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px #0e25471a;color:var(--accent)}
+#rooms-trim{width:100%;margin:2px 0;accent-color:var(--accent);height:34px}
+#rooms-label{display:flex;justify-content:space-between;font-size:14px;margin-top:15px}
+#rooms-info{overflow-wrap:anywhere}
+#rooms-save{min-width:116px}
+#rooms a{color:var(--accent)}
+#rooms .route-actions{position:sticky;bottom:-20px;background:var(--paper);margin:0 -4px -10px;padding:8px 4px 12px}
+@media(max-width:720px){
+ #rooms{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(22px,env(safe-area-inset-bottom))}
+ #rooms .dialog-top{margin-inline:-16px;padding-inline:16px}
+}
 </style>
 </head>
 <body>
@@ -517,7 +557,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   <button type="submit" id="commit" name="action" value="quick" formnovalidate hidden></button>
   <fieldset class="panels" aria-label="接收设置" {{if .Pending}}disabled{{end}}>
     <section>
-      <h2>接收协议</h2>
+      <div class="routing room-heading">
+        <h2>接收协议</h2>
+        <button id="rooms-open" type="button" aria-controls="rooms" aria-haspopup="dialog" hidden>小爱音箱组合</button>
+      </div>
+      <span id="rooms-status" hidden>{{.GroupStatus}}</span>
       <div class="group">
         <label class="row">
           {{template "air"}}
@@ -579,7 +623,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>音量仅影响 HeyPlay</span>
-  <span>HeyPlay 1.2.0</span>
+  <span>HeyPlay 1.3.0-dev</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -597,6 +641,30 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </dialog>
 {{end}}
 <template id="checkmark"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-check"/></svg></template>
+<template id="rooms-config"><span data-delay="{{.Group.Delay}}" data-trim="{{.Group.Trim}}" data-local="{{.Group.Local}}">{{range .Group.Members}}<i data-id="{{.ID}}">{{.Name}}</i>{{end}}</span></template>
+<dialog id="rooms" aria-labelledby="rooms-title">
+  <div class="dialog-top"><h2 id="rooms-title">小爱音箱组合</h2><button type="button" class="round" aria-label="关闭组合设置"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
+  <p>实验功能 · 选择同一局域网内支持妙播的音箱。想和 HomePod 一起听，请在苹果设备的隔空播放菜单里同时勾选 HeyPlay 和 HomePod。</p>
+  <button type="button" id="rooms-find">搜索附近的小爱音箱</button>
+  <div id="rooms-list" role="group" aria-label="可选音箱"></div>
+  <p id="rooms-info" role="status"></p>
+  <div class="group">
+    <label class="row"><span class="label"><b>NAS 音箱也播放</b><small>关闭后，这组投送只发给小爱</small></span><input id="rooms-local" type="checkbox"></label>
+    <details id="rooms-options"><summary>同步校准</summary>
+      <div id="rooms-delay" role="group" aria-label="播放缓冲">
+        <button type="button" data-ms="150">150 ms</button><button type="button" data-ms="250">250 ms</button><button type="button" data-ms="350">350 ms</button>
+      </div>
+      <label id="rooms-label" for="rooms-trim">小爱提前量微调 <output id="rooms-ms" for="rooms-trim"></output></label>
+      <input type="range" id="rooms-trim" min="-100" max="200" step="10">
+      <p>断续时增大缓冲。小爱比 HomePod 慢就向右调，快就向左调。不同机型的实际延迟可能不同。</p>
+    </details>
+  </div>
+  <p>保存组合将优先使用 AirPlay 2，跟随该路输出音量。应用更改会短暂中断接收，请先调低音箱音量。<a href="/app/heyplay/group-source" target="_blank" rel="noopener noreferrer">发送组件源码</a></p>
+  <div class="route-actions">
+    <button id="rooms-clear" type="button">取消全选</button>
+    <button id="rooms-save" type="button" class="primary" disabled>应用组合</button>
+  </div>
+</dialog>
 <dialog id="assign" aria-labelledby="assign-title">
   <div class="dialog-top"><h2 id="assign-title">按协议分配</h2><button type="button" class="round" aria-label="取消分配"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
   <p id="assign-default"></p>
@@ -687,7 +755,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     $('#help').onclick=()=>{guide.showModal();guide.scrollTop=0};
     assignOpen.hidden=false;
     assignOpen.parentElement.classList.add('ready');
-    for(const panel of [guide,chooser,assign,diag]){
+    for(const panel of [guide,chooser,assign,diag,$("#rooms")]){
       panel.querySelector('.round').onclick=()=>panel.close();
       panel.addEventListener('click',e=>{
         if(e.target!==panel)return;
@@ -835,6 +903,92 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     assign.close();
     submit('assign');
   };
+  const rooms=$('#rooms'), roomsOpen=$('#rooms-open'), scan=$('#rooms-find'), saveGroup=$('#rooms-save');
+  const peers=$('#rooms-list'), local=$('#rooms-local'), trim=$('#rooms-trim'), info=$('#rooms-info');
+  const buffers=Array.from(document.querySelectorAll('#rooms-delay button'));
+  let groupData, candidates, chosen, delay, scanning=false, epoch=0;
+  roomsOpen.hidden=!dialogs;
+  function groupDraft(){
+    buffers.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.ms)===delay)));
+    $('#rooms-ms').textContent=(+trim.value>0?'+':'')+trim.value+' ms';
+    $('#rooms-clear').disabled=!chosen.size||scanning;
+    saveGroup.textContent=chosen.size?'应用组合 · '+chosen.size:'移除组合';
+    const have=groupData.querySelectorAll('i').length;
+    saveGroup.disabled=posting||stale||scanning||chosen.size>6||(!chosen.size&&!have);
+    local.disabled=!chosen.size;
+  }
+  function listPeers(){
+    peers.replaceChildren();
+    for(const [id,peer] of candidates){
+      const btn=text('button','option','');
+      btn.type='button';
+      btn.setAttribute('aria-pressed',String(chosen.has(id)));
+      const label=text('span','label',''),mark=text('span','check','');
+      label.append(text('b','',peer.Name),text('small','',peer.IP||'已保存 · 本次未确认在线'));
+      mark.append($('#checkmark').content.cloneNode(true));
+      btn.append(label,mark);
+      btn.onclick=()=>{
+        if(chosen.has(id))chosen.delete(id);
+        else if(chosen.size<6)chosen.add(id);
+        else{info.textContent='每组最多 6 台';return}
+        btn.setAttribute('aria-pressed',String(chosen.has(id)));
+        groupDraft();
+      };
+      peers.append(btn);
+    }
+    groupDraft();
+  }
+  roomsOpen.onclick=()=>{
+    if(posting||stale||!dialogs)return;
+    epoch++;
+    scanning=scan.disabled=false;
+    groupData=$('#rooms-config').content.firstElementChild;
+    candidates=new Map(Array.from(groupData.querySelectorAll('i'),i=>[i.dataset.id,{Name:i.textContent}]));
+    chosen=new Set(candidates.keys());
+    delay=Number(groupData.dataset.delay)||250;
+    trim.value=chosen.size?groupData.dataset.trim:0;
+    local.checked=groupData.dataset.local==='true';
+    $('#rooms-options').open=false;
+    scan.textContent=chosen.size?'重新搜索':'搜索附近的小爱音箱';
+    info.dataset.live=chosen.size?'1':'0';
+    info.textContent=chosen.size?$('#rooms-status').textContent:'最多选择 6 台。只在投送时连接音箱。';
+    listPeers();
+    rooms.showModal();rooms.scrollTop=0;
+  };
+  rooms.onclose=()=>epoch++;
+  scan.onclick=async()=>{
+    const id=epoch;
+    info.dataset.live='0';
+    scanning=scan.disabled=true;
+    groupDraft();
+    info.textContent='正在搜索，请稍候…';
+    try{
+      if(await drainLevels()===false)throw Error();
+      const body=new URLSearchParams({csrf:settings.elements.csrf.value,rev:settings.elements.rev.value,action:'scan-group'});
+      const rows=await load(settings.getAttribute('action'),body,true);
+      if(id!==epoch||!rooms.open)return;
+      const next=new Map();
+      for(const key of chosen)next.set(key,{Name:candidates.get(key).Name});
+      for(const row of rows)next.set(row.ID,row);
+      candidates=next;
+      listPeers();
+      info.textContent=rows.length?'找到 '+rows.length+' 台，可多选。未发现的已选音箱会保留。':'未找到音箱，请检查网卡、音箱电源及局域网组播。';
+    }catch(e){if(id===epoch)info.textContent='搜索失败，请确认已保存网卡设置，刷新后重试。'}
+    finally{if(id===epoch){scanning=scan.disabled=false;scan.textContent='重新搜索';groupDraft()}}
+  };
+  $('#rooms-clear').onclick=()=>{chosen.clear();listPeers()};
+  trim.oninput=groupDraft;
+  for(const b of buffers)b.onclick=()=>{delay=Number(b.dataset.ms);groupDraft()};
+  saveGroup.onclick=()=>{
+    if(!rooms.open||saveGroup.disabled)return;
+    rooms.close();
+    submit('group');
+  };
+  function showGroupStatus(){
+    const enabled=!!$('#rooms-config').content.querySelector('i');
+    roomsOpen.toggleAttribute('data-enabled',enabled);
+    if(enabled)$('#air-mode').textContent=$('#rooms-status').textContent;
+  }
   function sync(){
     dirty=fields.some(el=>(el.type==='checkbox'?el.checked:el.value)!==initial.get(el));
     for(const el of selects){
@@ -852,6 +1006,8 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     for(const r of outputs){
       r.subtitle.textContent=pinned?outputName(r.input.value||speaker.value,r.input.dataset.label):r.hint;
     }
+    showGroupStatus();
+    roomsOpen.disabled=stale||mode==='pending'||!!missing()||dirty;
     assignOpen.disabled=stale||mode==='pending';
     const absent=$('#device').disabled?'请检查音箱连接和声卡权限':$('#host').disabled?'没有可用网卡，请检查网络':'';
     setWarning(stale?'其他窗口已更新设置，请刷新后重新操作':problem||absent);
@@ -1184,6 +1340,8 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const updated=q=>doc.querySelector(q), form=updated('#settings'), next=updated('.power');
     mode=main.dataset.mode=updated('main').dataset.mode;
     outputs.find(r=>r.key==='airplay').hint=updated('#air-mode').textContent;
+    $('#rooms-config').content.replaceChildren(updated('#rooms-config').content.cloneNode(true));
+    $('#rooms-status').textContent=updated('#rooms-status').textContent;
     settings.elements.classic.value=form.elements.classic.value;
     settings.elements.rev.value=form.elements.rev.value;
     settings.elements.csrf.value=form.elements.csrf.value;
@@ -1229,6 +1387,12 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     e.preventDefault();
     const btn=e.submitter, body=new URLSearchParams(new FormData(settings));
     body.set('action',btn.value);
+    if(btn.value==='group'){
+      body.set('members',Array.from(chosen).join(','));
+      body.set('local',local.checked?'1':'0');
+      body.set('delay',String(delay));
+      body.set('trim',trim.value);
+    }
     const progress=setTimeout(()=>main.classList.add('wait'),260);
     const focus=document.activeElement;
     const restore=window.CSS?.supports('selector(:focus-visible)')&&focus?.matches(':focus-visible');
@@ -1275,11 +1439,16 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       const s=await load('/app/heyplay/state');
       if(posting||stale||writing||pendingLevels.size||revision!==settings.elements.rev.value)return;
       if(s.revision!==revision){
-        if(chooser.open||assign.open)return;
+        if(chooser.open||assign.open||rooms.open)return;
         if(dirty){stale=true;sync();return}
         const doc=await load('/app/heyplay');
-        if(!posting&&!stale&&!dirty&&!writing&&!pendingLevels.size&&!chooser.open&&!assign.open&&revision===settings.elements.rev.value)reflect(doc);
+        if(!posting&&!stale&&!dirty&&!writing&&!pendingLevels.size&&!chooser.open&&!assign.open&&!rooms.open&&revision===settings.elements.rev.value)reflect(doc);
         return;
+      }
+      if(s.group){
+        $('#rooms-status').textContent=s.group;
+        showGroupStatus();
+        if(rooms.open&&!scanning&&scan.textContent==='重新搜索'&&info.dataset.live==='1')info.textContent=s.group;
       }
       if(mode==='on'){
         const title=s.active||'等待投送';

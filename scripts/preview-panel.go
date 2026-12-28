@@ -39,11 +39,22 @@ type previewVolume struct {
 	Key, Label string
 	Level      int
 }
+type previewMember struct{ ID, Name, IP string }
+type previewGroup struct {
+	Members     []previewMember
+	Delay, Trim int
+	Local       bool
+}
+
+var speakers = []previewMember{{"one", "客厅 · 小爱音箱", "192.0.2.80"}, {"two", "书房 · 小爱触屏音箱", "192.0.2.81"}, {"three", "卧室 · Xiaomi Sound", "192.0.2.82"}}
+
 type model struct {
-	Classic  bool
-	AirLabel string
-	Volumes  []previewVolume
-	levels   map[string]int
+	Group       previewGroup
+	GroupStatus string
+	Classic     bool
+	AirLabel    string
+	Volumes     []previewVolume
+	levels      map[string]int
 
 	Running, Pending, MiPlay, AirPlay, DLNA, Auto, Failed  bool
 	Nonce, Revision, Notice, DeviceName, HostName, Problem string
@@ -56,7 +67,7 @@ type model struct {
 
 func preset(state, token string) (model, bool) {
 	// Documentation addresses only. Never enumerate the host's interfaces.
-	m := model{
+	m := model{GroupStatus: "将 AirPlay 2 投送到多台小爱",
 		levels: make(map[string]int), CSRF: token, Nonce: "preview", Revision: randomID(), Auto: true,
 		Inputs: []choice{
 			{"192.0.2.24", "eth0 · 192.0.2.24", false},
@@ -308,6 +319,28 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action {
+	case "scan-group":
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(speakers)
+		return
+	case "group":
+		g := previewGroup{Local: f("local") == "1"}
+		g.Delay, _ = strconv.Atoi(f("delay"))
+		g.Trim, _ = strconv.Atoi(f("trim"))
+		for _, id := range strings.Split(f("members"), ",") {
+			for _, peer := range speakers {
+				if peer.ID == id {
+					g.Members = append(g.Members, peer)
+				}
+			}
+		}
+		m.Group = g
+		m.GroupStatus = "将 AirPlay 2 投送到多台小爱"
+		if len(g.Members) > 0 {
+			m.Classic = false
+			m.AirLabel = "AirPlay 2"
+			m.GroupStatus = fmt.Sprintf("已选 %d 台 · 等待 AirPlay 2", len(g.Members))
+		}
 	case "volume":
 		id := m.volumeDevices()[f("protocol")]
 		n, err := strconv.Atoi(f("value"))
@@ -425,7 +458,7 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" && r.URL.Path == panelPath+"/state" {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{
-			"revision": p.m.Revision, "active": p.m.Active, "problem": p.m.problem(),
+			"revision": p.m.Revision, "active": p.m.Active, "problem": p.m.problem(), "group": p.m.GroupStatus,
 		})
 		return
 	}

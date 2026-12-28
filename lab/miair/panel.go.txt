@@ -33,6 +33,8 @@ type choice struct {
 	Selected bool
 }
 type model struct {
+	Group                                                  groupConfig
+	GroupStatus                                            string
 	Classic                                                bool
 	AirLabel                                               string
 	Running, Pending, MiPlay, AirPlay, DLNA, Auto, Failed  bool
@@ -43,6 +45,8 @@ type model struct {
 	Routes, RouteLabels                                    routes
 }
 type panel struct {
+	scan     scanResult
+	scanning bool
 	// Separate lock: a slow or missing system bus cannot block the receivers.
 	btMu                             sync.Mutex
 	btCheck                          func(context.Context) bluetoothReport
@@ -172,7 +176,7 @@ func (p *panel) startOrRestore(cfg setup, v preferences) (*stack, error) {
 	old := p.stack
 	if old != nil {
 		mi, air, dl := old.protocols()
-		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.routes == p.cfg.routes && (!cfg.air || cfg.classic == p.cfg.classic) && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
+		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.routes == p.cfg.routes && cfg.group.equal(p.cfg.group) && (!cfg.air || cfg.classic == p.cfg.classic) && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
 			return old, nil // An automatic restore preference does not affect playback.
 		}
 		old.close()
@@ -210,11 +214,30 @@ func (p *panel) startOrRestore(cfg setup, v preferences) (*stack, error) {
 func (p *panel) configure(form url.Values) {
 	cfg := p.cfg
 	action := form.Get("action")
-	if action != "assign" {
+	if action != "assign" && action != "group" {
 		cfg.host, cfg.device = form.Get("host"), form.Get("device")
 		cfg.auto = form.Get("auto") == "1"
 	}
+	// The old interface may already be gone. Allow the admin to change it
+	// without having to open a picker that requires a working interface.
+	// Keep identities only. The next stream resolves them on the new LAN.
+	if cfg.host != p.cfg.host {
+		p.scan = scanResult{}
+	}
 	switch action {
+	case "group":
+		group, ok := p.selectedGroup(form)
+		if !ok {
+			p.fail("组合已过期或选项无效，请重新搜索音箱")
+			return
+		}
+		cfg.group = group
+		if group.enabled() {
+			cfg.classic = false
+		}
+		if p.stack == nil {
+			cfg.mi, cfg.air, cfg.dl = false, false, false
+		}
 	case "assign":
 		// Changing routes is a single revision-checked edit. Other form
 		// values cannot start a listener or change the default or network.
@@ -254,7 +277,7 @@ func (p *panel) configure(form url.Values) {
 	if !ok {
 		return
 	}
-	if action == "route" || (action == "assign" && p.stack == nil) {
+	if action == "route" || ((action == "assign" || action == "group") && p.stack == nil) {
 		next.Enabled = false
 		if err := persist(p.settingsFile(), next); err != nil {
 			p.fail("无法保存设备设置，请重试")
@@ -297,6 +320,9 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch action := r.PostForm.Get("action"); action {
+	case "scan-group":
+		p.scanSpeakers(w, r)
+		return
 	case "volume":
 		p.setVolume(w, r)
 		return
@@ -321,7 +347,7 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 		return
 	case "stop":
 		p.disable()
-	case "start", "start-all", "apply", "quick", "automatic", "route", "assign":
+	case "start", "start-all", "apply", "quick", "automatic", "route", "assign", "group":
 		requiresRunning := action == "apply" || action == "automatic"
 		requiresIdle := action == "start" || action == "start-all" || action == "route"
 		if p.pending || (requiresRunning && p.stack == nil) || (requiresIdle && p.stack != nil) {
@@ -350,7 +376,7 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 func (p *panel) snapshot() model {
 	p.mu.Lock()
 	cfg, s, saved := p.cfg, p.stack, p.saved
-	m := model{Classic: cfg.classic, Volumes: p.volumeRows(), Auto: cfg.auto, Pending: p.pending, Routes: cfg.routes, RouteLabels: saved.RouteLabels,
+	m := model{Group: cfg.group, GroupStatus: groupStatus(cfg, s), Classic: cfg.classic, Volumes: p.volumeRows(), Auto: cfg.auto, Pending: p.pending, Routes: cfg.routes, RouteLabels: saved.RouteLabels,
 		CSRF: p.csrf, Revision: p.revisionLocked(), Message: p.message, Problem: p.problem, Running: s != nil}
 	p.mu.Unlock()
 
@@ -395,6 +421,10 @@ func (p *panel) snapshot() model {
 				m.Active = active
 			}
 		}
+		if s.group != nil && !cfg.group.Local && s.group.active() {
+			playing++
+			m.Active = "AirPlay 2 · 小爱"
+		}
 		if playing > 1 {
 			m.Active = fmt.Sprintf("%d 路播放中", playing)
 		}
@@ -413,7 +443,10 @@ func (p *panel) snapshot() model {
 			}
 		}
 		if cfg.air && !m.AirPlay && !missing("airplay") {
-			if s.ap2 != nil {
+			if cfg.group.enabled() && !cfg.classic && !cfg.group.Local {
+				m.AirLabel = "小爱组合未就绪"
+				problems = append(problems, "小爱组合需要 AirPlay 2，请检查时钟服务")
+			} else if s.ap2 != nil {
 				m.AirLabel = "AirPlay 2 已中断"
 				problems = append(problems, "AirPlay 2 已中断，请重新打开 AirPlay 或启用经典兼容模式")
 			} else {
@@ -457,6 +490,19 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Header.Get("X-Trim-Isadmin") != "true" || r.Header.Get("X-Trim-Userid") == "" {
 		http.Error(w, "请从飞牛桌面使用管理员账号打开 HeyPlay", 403)
+		return
+	}
+	if r.URL.Path == prefix+"/group-source" && r.Method == "GET" {
+		p.mu.Lock()
+		root := p.cfg.runtime
+		p.mu.Unlock()
+		if !filepath.IsAbs(root) {
+			http.NotFound(w, r)
+			return
+		}
+		h.Set("Content-Type", "application/gzip")
+		h.Set("Content-Disposition", "attachment; filename=HeyPlay-Group-source.tar.gz")
+		http.ServeFile(w, r, filepath.Join(root, "licenses", "HeyPlay-Group-source.tar.gz"))
 		return
 	}
 	if r.URL.Path == prefix+"/diagnostics" {
@@ -511,9 +557,11 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m := p.snapshot()
 	if r.URL.Path == prefix+"/state" {
 		h.Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(map[string]string{
-			"revision": m.Revision, "active": m.Active, "problem": m.Problem,
-		})
+		status := map[string]string{"revision": m.Revision, "active": m.Active, "problem": m.Problem}
+		if m.Group.enabled() {
+			status["group"] = m.GroupStatus
+		}
+		_ = json.NewEncoder(w).Encode(status)
 		return
 	}
 	m.Nonce = nonce

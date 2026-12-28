@@ -1,0 +1,51 @@
+--- a/internal/airplay2/receiver.go
++++ b/internal/airplay2/receiver.go
+@@ -29,6 +29,8 @@
+ type Options struct {
+ 	Host, Name, Directory, Runtime, FFmpeg string
+ 	Port                                   int
++	AdvanceMS                              int
++	PrepareGroup                           func(context.Context)
+ 	Target                                 airplay.Target
+ 	DirectPCM                              airplay.DirectPCMOpener
+ 	HasMultiRoomPeer                       func() bool
+@@ -82,6 +84,15 @@
+ metadata = { enabled = "yes"; include_cover_art = "no"; socket_address = "127.0.0.1"; socket_port = %d; socket_msglength = 4096; };
+ sessioncontrol = { active_state_timeout = 10.0; };
+ `, strconv.Quote(name), strconv.Quote(iface), port, metadataPort)
++}
++
++// Compensate only a configured external speaker group. The standard
++// backend configuration remains byte-for-byte unchanged when disabled.
++func groupTiming(config string, ms int) string {
++	if ms < 174 || ms > 781 {
++		return config
++	}
++	return strings.Replace(config, "general = {", fmt.Sprintf("general = { audio_backend_latency_offset_in_seconds = -0.%03d;", ms), 1)
+ }
+
+ var volumeSettleDelay = 120 * time.Millisecond
+@@ -169,7 +180,7 @@
+ 		return nil, err
+ 	}
+ 	configPath := filepath.Join(o.Directory, "shairport-sync.conf")
+-	if err = os.WriteFile(configPath, []byte(configuration(o.Name, iface, o.Port, metadata.LocalAddr().(*net.UDPAddr).Port)), 0600); err != nil {
++	if err = os.WriteFile(configPath, []byte(groupTiming(configuration(o.Name, iface, o.Port, metadata.LocalAddr().(*net.UDPAddr).Port), o.AdvanceMS)), 0600); err != nil {
+ 		metadata.Close()
+ 		return nil, err
+ 	}
+@@ -405,6 +416,14 @@
+ 			}
+ 			if e[:8] == "ssncpbeg" {
+ 				ended = false
++				if o.PrepareGroup != nil {
++					o.PrepareGroup(ctx)
++				}
++			}
++			// A pause or seek must discard the previous AAC queue and local
++			// alignment buffer, without reviving a revoked speaker route.
++			if o.AdvanceMS != 0 && (e[:8] == "ssncpaus" || e[:8] == "ssncpfls") {
++				end()
+ 			}
+ 			if e[:8] == "ssncpvol" {
+ 				raw := strings.TrimSpace(e[8:])

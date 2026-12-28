@@ -64,7 +64,7 @@ def assemble(upstream, temp, tree):
                 target.write_bytes(archive.extractfile(item).read())
     verify(sha(original / EXTERNAL) == DIGEST, "unexpected protocol file")
     verify(sha(original / "LICENSE") == sha(LAB / "COPYING"), "upstream license changed")
-    for name in ("output", "bridge", "seek"):
+    for name in ("output", "bridge", "timing", "seek"):
         run(original, "git", "apply", str(LAB / f"{name}.patch"))
     for name in ("go.mod", "go.sum"):
         copy(original / name, tree / name)
@@ -72,7 +72,7 @@ def assemble(upstream, temp, tree):
         shutil.copytree(original / "internal" / name, tree / "internal" / name)
     for name in ("flvaudio/extract.go", "output/port.go"):
         copy(ROOT / "internal" / name, tree / "internal" / name)
-    for name in ("panel", "audio", "ap2", "handoff_test", "volume", "volume_test", "tone", "tone_test", "microphone", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
+    for name in ("panel", "group", "group_stream", "group_test", "audio", "ap2", "handoff_test", "volume", "volume_test", "tone", "tone_test", "microphone", "stack", "preferences", "music", "bluetooth_probe", "bluetooth_probe_test",
                  "routing", "routing_test", "groupcheck_test", "multistack_test"):
         copy(LAB / f"{name}.go.txt", tree / "receiver" / f"{name}.go")
     for name in ("panel.html", "symbols.html"):
@@ -91,7 +91,7 @@ def assemble(upstream, temp, tree):
         "music_test": "receiver/music_test",
     }.items():
         copy(LAB / f"{name}.go.txt", tree / f"{path}.go")
-    for name in ("miplay", "position", "music", "handoff"):
+    for name in ("miplay", "wfd", "position", "music", "handoff"):
         run(tree, "git", "apply", str(LAB / f"{name}.patch"))
     verify(sha(tree / EXTERNAL) == DIGEST, "external protocol file must remain unmodified")
     with (tree / "go.sum").open("ab") as sums:
@@ -275,8 +275,8 @@ def main():
     verify(args.binary.is_file(), "first build the receiver with lab/miair/run.sh <upstream> app-x86")
     version = re.search(r"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", (PACKAGE / "manifest").read_text(), re.M)[1]
     # The fnOS revision orders upgrades from Beta 1. The GitHub tag uses SemVer.
-    if version == "1.2.0-2":
-        version = "1.2.0"
+    if version == "1.3.0-1":
+        version = "1.3.0-dev"
     target = args.destination.resolve()
     target.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target) as work:

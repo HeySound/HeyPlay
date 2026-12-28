@@ -1,0 +1,32 @@
+--- a/internal/miplay/media.go
++++ b/internal/miplay/media.go
+@@ -11,6 +11,7 @@
+ 	"io"
+ 	"log"
+ 	"net"
++	"slices"
+ 	"os/exec"
+ 	"strconv"
+ 	"strings"
+@@ -459,7 +460,10 @@
+ 			}
+ 		case "GET_PARAMETER":
+ 			bodyText := string(msg.body)
+-			if strings.Contains(bodyText, "wfd_audio_codecs_v2") {
++			// Some Wi-Fi Display senders query the original AAC field, not v2.
++			fields := strings.Fields(bodyText)
++			v1 := slices.Contains(fields, "wfd_audio_codecs") && slices.Contains(fields, "wfd_client_rtp_ports")
++			if strings.Contains(bodyText, "wfd_audio_codecs_v2") || v1 {
+ 				if !dataConnected {
+ 					imgConn, err := dialer.DialContext(sessCtx, "tcp4", remote)
+ 					if err != nil {
+@@ -515,6 +519,9 @@
+ 					"wfd_content_SP_protection: 4 1 256 3 1 1 0 0\r\n" +
+ 					"wfd_support_secure_win:enable\r\n" +
+ 					"device_info: -1 -1 -1 -1 -1 -1 -1\r\n"
++				if v1 {
++					respBody += "wfd_audio_codecs: AAC 00000001 00\r\n"
++				}
+ 				if err := sendRTSPResponse(ctrl, cseq, respBody); err != nil {
+ 					return err
+ 				}

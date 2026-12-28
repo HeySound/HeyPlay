@@ -68,7 +68,13 @@ func (s *stack) startAir2(ctx context.Context, c setup) bool {
 	}
 	dev := c.outputFor("airplay")
 	t := targetFor(s.busFor(dev), "AirPlay 2")
-	opts := airplay2.Options{Host: c.host, Name: room, Directory: filepath.Join(c.data, "airplay2"), Runtime: c.runtime, FFmpeg: c.ffmpeg, Port: air2Port, Target: t, DirectPCM: t.open, SpeakerDID: c.speaker(dev).DID}
+	if c.group.enabled() {
+		t.group = &miGroup{host: c.host, runtime: c.runtime, cfg: c.group}
+	}
+	opts := airplay2.Options{AdvanceMS: c.group.advance(), Host: c.host, Name: room, Directory: filepath.Join(c.data, "airplay2"), Runtime: c.runtime, FFmpeg: c.ffmpeg, Port: air2Port, Target: t, DirectPCM: t.open, SpeakerDID: c.speaker(dev).DID}
+	if t.group != nil {
+		opts.PrepareGroup = t.group.prepare
+	}
 	r, err := airplay2.Start(ctx, opts)
 	if err != nil {
 		s.airLabel = air2Unavailable
@@ -78,6 +84,7 @@ func (s *stack) startAir2(ctx context.Context, c setup) bool {
 		return false
 	}
 	s.ap2 = r
+	s.group = t.group
 	s.stop = append(s.stop, r.Close)
 	s.airLabel = air2Ready
 	return true

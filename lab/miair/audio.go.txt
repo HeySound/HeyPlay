@@ -183,6 +183,7 @@ func (b *audioBus) close() {
 // MiPlay's upstream callback interface uses AirPlay names. Each adapter owns
 // only its gain and PCM session; EndAirPlay must never issue a global Stop.
 type inputTarget struct {
+	group *miGroup
 	bus   *audioBus
 	label string
 	gain  atomic.Int32
@@ -203,6 +204,9 @@ func (t *inputTarget) SetVolume(_ context.Context, v int) error {
 func (t *inputTarget) open(ctx context.Context, rate, ch int, source string) (func([]byte) error, func(), error) {
 	if rate != 44100 || ch != 2 {
 		return nil, nil, errors.New("expected stereo 44.1 kHz PCM")
+	}
+	if t.group != nil {
+		return t.group.open(t, ctx, rate, ch, source)
 	}
 	out := t.bus.begin(ctx, t.label)
 	sink, err := localaudio.OpenPCMSink(out.input.Context(), localaudio.SinkOptions{

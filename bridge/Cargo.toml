@@ -1,0 +1,14 @@
+[package]
+name = "heyplay-group"
+version = "1.3.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+cozyting-core = { path = "upstream/core" }
+sha2 = "0.10"
+
+[profile.release]
+strip = true
+opt-level = "s"

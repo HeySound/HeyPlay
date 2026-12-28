@@ -1,5 +1,7 @@
 # 构建 HeyPlay
 
+开发分支 1.3.0-1 新增[小爱组合](docs/airplay2-group.md)。在原有 1.2 运行库副本中加入与目标架构匹配的 [HeyPlay Group、AAC 编码器和独立源码归档](bridge/README.md)，再运行接收器打包脚本。开发包见[本地验证说明](docs/local-dev130.md)。以下是已发布的 1.2.0 流程。
+
 ## 安装 1.2.0 社区版
 
 在[发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0)按 NAS 处理器选择 x86 或 ARM64 工程，按[本地打包指南](docs/local-build.md)生成 FPK。工程已含接收器和音频库。ARM64 为实验版，未在飞牛真机上验证。[English instructions](docs/listening.md#local-packaging)

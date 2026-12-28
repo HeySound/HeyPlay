@@ -44,7 +44,7 @@ Each output plays one stream at a time. Bluetooth support is limited to detectio
 - [x] [Route protocols to separate speakers](docs/interface.md#按协议分配音箱) with independent volume and mute
 - [ ] Verify playback on multiple USB speakers, combined USB and analog outputs, and separate analog outputs
 - [ ] Send independent streams over the same protocol
-- [ ] Synchronize one track across speakers
+- [ ] [1.3 in development · Xiaomi speaker groups](docs/airplay2-group.md). Verify synchronization with HomePod on physical hardware.
 - [ ] Test installation and playback on ARM64 hardware
 
 ## Feedback and licensing

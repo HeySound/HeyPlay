@@ -39,6 +39,7 @@ func (c setup) outputFor(protocol string) string {
 // Only persist choices made by an administrator. Runtime paths, URLs,
 // process identifiers, tokens and media metadata never come from settings.
 type preferences struct {
+	Group                         groupConfig
 	Classic                       bool `json:",omitempty"`
 	Host, Network, Device, Output string
 	MiPlay, AirPlay, DLNA         bool
@@ -88,7 +89,7 @@ func routeName(options []choice, id string) string {
 func preferenceFor(c setup, h, d []choice) preferences {
 	label := func(id string) string { return routeName(d, id) }
 	r := c.routes
-	v := preferences{Classic: c.classic, Host: c.host, Device: c.device, Network: routeName(h, c.host), Output: label(c.device),
+	v := preferences{Group: c.group, Classic: c.classic, Host: c.host, Device: c.device, Network: routeName(h, c.host), Output: label(c.device),
 		Routes: r, RouteLabels: routes{label(r.AirPlay), label(r.DLNA), label(r.MiPlay)},
 		MiPlay: c.mi, AirPlay: c.air, DLNA: c.dl, Automatic: c.auto, Enabled: true}
 	for _, id := range []string{c.device, r.AirPlay, r.DLNA, r.MiPlay} {
@@ -195,7 +196,7 @@ func (p *panel) load() {
 	// A valid prefix of a damaged file must never authorize auto-start.
 	raw, err := io.ReadAll(io.LimitReader(f, maxSettings+1))
 	var v preferences
-	if err != nil || len(raw) > maxSettings || json.Unmarshal(raw, &v) != nil ||
+	if err != nil || len(raw) > maxSettings || json.Unmarshal(raw, &v) != nil || !v.Group.valid() ||
 		(v.Enabled && !(v.MiPlay || v.AirPlay || v.DLNA)) || v.Host == "" || v.Device == "" {
 		p.fail("上次设置无效，请重新选择")
 		return
@@ -214,6 +215,7 @@ func (p *panel) load() {
 		}
 	}
 	p.saved = v
+	p.cfg.group = v.Group
 	p.cfg.routes = v.Routes
 	p.cfg.classic = v.Classic
 	p.cfg.mi, p.cfg.air, p.cfg.dl, p.cfg.auto = v.MiPlay, v.AirPlay, v.DLNA, v.Automatic

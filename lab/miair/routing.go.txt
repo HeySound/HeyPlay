@@ -233,6 +233,18 @@ func (p *panel) diagnostic(key string) diagnostics {
 			}
 		}
 	}
+	if g := p.stack.group; g != nil && (key == "airplay" || key == "") {
+		if !p.cfg.group.Local {
+			v.Advice = "小爱单独播放时，本页试音只检查 NAS 音箱。"
+			if g.active() {
+				v.Source = "AirPlay 2"
+				v.Signal = "正在发送音频帧"
+				v.Output = g.message()
+			}
+		} else {
+			v.Advice = "同时投送小爱。" + v.Advice
+		}
+	}
 	return v
 }
 
