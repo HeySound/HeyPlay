@@ -114,7 +114,7 @@ func TestHeyPlayDLNAMusic(t *testing.T) {
 			var origin, redirected, ranged, forbidden atomic.Bool
 			proxy := media.NewProxy("", "music-fixture")
 			proxy.Client.Transport = musicOrigin(func(w http.ResponseWriter, r *http.Request) {
-				if r.UserAgent() != "HeyPlay/1.2.0-beta.1" {
+				if r.UserAgent() != "HeyPlay/1.2.0" {
 					t.Errorf("unexpected media user agent %q", r.UserAgent())
 				}
 				switch r.URL.String() {
@@ -157,7 +157,7 @@ func TestHeyPlayDLNAMusic(t *testing.T) {
 			defer renderer.Close()
 			desc := dlna.Description(renderer)
 			if strings.Contains(desc, "QPlay") || !strings.Contains(desc, "<friendlyName>HeyPlay</friendlyName>") ||
-				!strings.Contains(desc, "<manufacturer>HeySound</manufacturer>") || !strings.Contains(desc, "<modelNumber>1.2.0-beta.1</modelNumber>") {
+				!strings.Contains(desc, "<manufacturer>HeySound</manufacturer>") || !strings.Contains(desc, "<modelNumber>1.2.0</modelNumber>") {
 				t.Fatal("wrong DLNA identity or capability claim")
 			}
 			h := &dlna.HTTPHandler{Lookup: func(string) *dlna.Renderer { return renderer }, Events: dlna.NewEvents(ctx)}
@@ -170,7 +170,7 @@ func TestHeyPlayDLNAMusic(t *testing.T) {
 				req.Header.Set("SOAPAction", `"`+urn+"#"+action+`"`)
 				w := httptest.NewRecorder()
 				h.ServeHTTP(w, req)
-				if !strings.HasSuffix(w.Header().Get("Server"), "HeyPlay/1.2.0-beta.1") {
+				if !strings.HasSuffix(w.Header().Get("Server"), "HeyPlay/1.2.0") {
 					t.Fatal("unexpected DLNA server version")
 				}
 				if w.Code != want || (want == 500 && !strings.Contains(w.Body.String(), "<s:Fault>")) {

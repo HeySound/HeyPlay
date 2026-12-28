@@ -1,4 +1,4 @@
-# HeyPlay 1.2.0-beta.1 · 投送与排查
+# HeyPlay 1.2.0 · 投送与排查
 
 [返回下载页](../README.md) · [本地打包](local-build.md) · [English](#english)
 
@@ -49,13 +49,13 @@
 
 ### Local packaging
 
-The beta uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.2.0-1`.
+The community release uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.2.0-2`.
 
-Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0-beta.1). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
+Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.2.0-beta.1-${arch}-fnpack-project"
+project="HeyPlay-1.2.0-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 

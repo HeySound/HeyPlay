@@ -2,7 +2,16 @@
 
 2026-12-27。独立检查包 `heyplaycheck` 有基础版 0.1.0 和 Intel 自测版 0.2.0。两者使用相同包名，均未附带 Shairport Sync、NQPTP、FFmpeg，也不提供实际播放入口。
 
-[1.1.2 社区版](#heyplay-112) · [1.1.1 社区版](#heyplay-111) · [1.1.0 测试版](#heyplay-110-测试版) · [1.0.1 社区版](#heyplay-101) · [接收器构建](../lab/README.md#intel-接收器-112) · [多路播放调研](multiroom-research.md)
+[1.2.0 社区版](#heyplay-120) · [1.1.2 社区版](#heyplay-112) · [1.1.1 社区版](#heyplay-111) · [1.1.0 测试版](#heyplay-110-测试版) · [1.0.1 社区版](#heyplay-101) · [接收器构建](../lab/README.md#intel-接收器-120) · [多路播放调研](multiroom-research.md)
+
+## HeyPlay 1.2.0
+
+GitHub 标签为 `v1.2.0`，飞牛应用版本为 `1.2.0-2`。由 Beta 1 升级时沿用接收开关、输出和音量。参阅[接收模式、测试步骤和运行条件](airplay2.md)。
+
+- 在本机的 ARM64 Linux 虚拟机中运行打包工程中的启动脚本、接收器和运行库。使用独立网络命名空间运行 [cliairplay v0.5.35](https://github.com/music-assistant/airplay-cli/releases/tag/v0.5.35)，通过 AirPlay 2 和 PTP 投送 44.1 kHz 双声道测试音。用 ALSA Loopback 测量接收端实际输出，检查实时与缓冲两种传输、DLNA 接管和断开后重连。
+- 快速解码的 DLNA 曲目可能提前数秒塞满输出缓冲，停止后在播放组件退出前触发超时。现按解码后的 PCM 帧数控制写入节奏，最多提前 200 毫秒，暂停恢复后不补发积压时间。此值不含设备缓冲和协议延迟。用虚拟时钟检查正常播放、暂停和取消。
+- 本地打包可能保留构建机的数字属主。启动时按层保护应用路径，仅对通过摘要检查的新时钟文件赋予低端口权限。验证保留构建机属主、重复启动、错误摘要、符号链接和硬链接。
+- macOS 隔空播放选择器能发现接收端。测试机虚拟网桥上的 IPv4 和 IPv6 时钟注册均失败，未完成 Apple 原生投送。仍需在真实局域网验证 iPhone、Mac 与飞牛音箱。
 
 ## HeyPlay 1.2.0 Beta 1
 

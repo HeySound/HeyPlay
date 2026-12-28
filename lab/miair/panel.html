@@ -521,7 +521,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       <div class="group">
         <label class="row">
           {{template "air"}}
-          <span class="label"><b>AirPlay</b><small id="air-mode">{{if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2 · Beta{{end}}</small></span>
+          <span class="label"><b>AirPlay</b><small id="air-mode">{{if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2{{end}}</small></span>
           <input type="checkbox" name="airplay" value="1" {{if .AirPlay}}checked{{end}}>
         </label>
         <label class="row">
@@ -579,7 +579,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>音量仅影响 HeyPlay</span>
-  <span>HeyPlay 1.2.0-beta.1</span>
+  <span>HeyPlay 1.2.0</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -606,7 +606,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     <button type="button" class="row" data-protocol="miplay" aria-haspopup="dialog">{{template "mi"}}<span class="label"><b>小米妙播</b><small></small></span>{{template "chevron"}}</button>
         <label class="row">
           {{template "air"}}
-          <span class="label"><b>经典兼容模式</b><small id="air-pref">{{if .Classic}}仅使用经典 AirPlay{{else if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2 · Beta{{end}}</small></span>
+          <span class="label"><b>经典兼容模式</b><small id="air-pref">{{if .Classic}}仅使用经典 AirPlay{{else if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2{{end}}</small></span>
           <input type="checkbox" id="use-classic" value="1" {{if .Classic}}checked{{end}}>
         </label>
   </div>
@@ -795,7 +795,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   const classic=$('#use-classic');
   classic.onchange=showDraft;
   function showDraft(){
-    $('#air-pref').textContent=classic.checked?'仅使用经典 AirPlay':outputs.find(r=>r.key==='airplay').hint.startsWith('经典模式')?outputs.find(r=>r.key==='airplay').hint:'优先 AirPlay 2 · Beta';
+    $('#air-pref').textContent=classic.checked?'仅使用经典 AirPlay':outputs.find(r=>r.key==='airplay').hint.startsWith('经典模式')?outputs.find(r=>r.key==='airplay').hint:'优先 AirPlay 2';
     let changed=classic.checked!==(settings.elements.classic.value==="1"), pinned=false, offline=false;
     for(const r of outputs){
       const absent=!!r.draft&&!Array.from(speaker.options).some(o=>o.value===r.draft&&!o.disabled);

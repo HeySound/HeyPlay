@@ -107,6 +107,20 @@
  		if err != nil {
  			cancel()
  			return err
+@@ -360,4 +362,5 @@
+ 		buf := make([]byte, 4096)
+ 		var carry []byte
++		var pacer dlnaPacer
+ 		for {
+ 			for paused.Load() {
+@@ -381,4 +384,7 @@
+ 				}
+ 				if len(chunk) > 0 {
++					if pacer.wait(playCtx, len(chunk)) != nil {
++						return
++					}
+ 					if werr := sink.WritePCM16LE(chunk); werr != nil {
+ 						if playCtx.Err() == nil {
 --- a/internal/localaudio/sink.go
 +++ b/internal/localaudio/sink.go
 @@ -23,6 +23,7 @@

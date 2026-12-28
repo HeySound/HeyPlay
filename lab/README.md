@@ -58,7 +58,7 @@ go run scripts/preview-pairing.go > "$work/HeyPlay.html"
 - [BlueALSA 接收测试](miair/bluealsa_test.go.txt)模拟 D-Bus，使用操作系统管道。19 个场景覆盖新旧采样率字段、授权与配对复核、启动后序号变化、多个手机、错误方向和格式、阻塞读取、音量限制及 DLNA → 蓝牙 → AirPlay 换源。
 - [PCM 实验](miair/pcm_input_test.go.txt)以合成样本和内存输出验证 44.1、48、88.2、96、176.4、192 kHz 的双声道有符号小端 PCM，每个采样率分别测试 16、紧凑 24 和 32 位。输出统一为 44.1 kHz 双声道 16 位。另测空输入、截断、分块、跨协议接管和取消。实验不包含[华为 HiPlay](../docs/hiplay.md) 的无线发现、认证和媒体会话。
 
-### Intel 接收器 1.2.0-beta.1
+### Intel 接收器 1.2.0
 
 见 [AirPlay 2 与切歌](../docs/airplay2.md)、[接收器选择](miair/ap2.go.txt)、[接管补丁](miair/handoff.patch)与[回归用例](miair/handoff_test.go.txt)。
 
@@ -70,7 +70,7 @@ gh release download v2.2.0 --repo BearHero520/miair-plus \
 python3 lab/miair/runtime.py "$work/miair-plus-2.2.0-x86.fpk" "$work/intel"
 ./lab/miair/run.sh "$work/miair" app-x86
 ./packaging/receiver/build.sh dist/heyplay-receiver-linux-amd64 "$work/intel"
-python3 packaging/receiver/verify.py dist/heyplay-1.2.0-1-x86-debug.fpk
+python3 packaging/receiver/verify.py dist/heyplay-1.2.0-2-x86-debug.fpk
 ```
 
 - [运行库准备脚本](miair/runtime.py) 固定校验[上游发行包](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0)的 SHA-256。提取 FFmpeg、Shairport Sync、NQPTP、所需动态库、ALSA 配置和许可资料，静态检查 ELF 依赖。社区工程使用 sources 目录中补齐许可的对应运行库。
@@ -82,7 +82,7 @@ python3 packaging/receiver/verify.py dist/heyplay-1.2.0-1-x86-debug.fpk
 - [多路测试](miair/multistack_test.go.txt)让 AirPlay 回环、合成 FLAC 的 DLNA 播放和妙播 PCM 回调同时写入三个虚拟端点，检查每一路均到达后再放行。另有[旧版设置迁移、分配与恢复](miair/routing_test.go.txt)和[并发静音检查](miair/groupcheck_test.go.txt)，测试不需要真实声卡。
 - [接收器测试](miair/receiver_test.go.txt)用竞态检测重复三轮，覆盖管理授权、表单校验、启停与端口释放、端口冲突下其他协议继续工作、模拟音量和会话交接。另测上游发现报文和[妙播解码](miair/mi_bridge_test.go.txt)，后者把合成脉冲编码成 AAC 后从解码器标准输入送入，检查非零 PCM、失去写入权后及时释放。没有模拟完整手机连接。
 - `-mode check-all` 仅回环，禁用组播和声卡，检查三种监听能同时启动，以及经典 AirPlay 与 DLNA 的控制响应。部署状态见[实机记录](../docs/development.md)。不会在安装时自动执行测试。
-- 本地未签名调试包仅用于内部验证。[1.2.0-beta.1 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0-beta.1)提供两个架构的预编译工程。[sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.2.0-beta.1)提供对应源码、依赖、许可和构建脚本。要复现发行运行时，请按该目录中 `runtime/` 下对应架构的说明操作。本版 root 启动脚本不符合商店上架要求。
+- 本地未签名调试包仅用于内部验证。[1.2.0 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0)提供两个架构的预编译工程。[sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.2.0)提供对应源码、依赖、许可和构建脚本。要复现发行运行时，请按该目录中 `runtime/` 下对应架构的说明操作。本版 root 启动脚本不符合商店上架要求。
 
 ## FusionPlay 1.7.18
 

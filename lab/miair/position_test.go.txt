@@ -2,10 +2,12 @@ package localaudio
 
 import (
 	"bytes"
+	"context"
 	"math"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -82,4 +84,38 @@ func TestHeyPlayPlayFromPastEnd(t *testing.T) {
 	if err := old.WritePCM16LE(make([]byte, 4)); err != nil {
 		t.Fatalf("previous output lost on failed seek: %v", err)
 	}
+}
+
+func TestHeyPlayPlayFromPacing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var p dlnaPacer
+		const chunk = 441 * 4 // 10 ms
+		start := time.Now()
+		for range 100 {
+			if err := p.wait(t.Context(), chunk); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if elapsed := time.Since(start); elapsed != time.Second-dlnaLead {
+			t.Fatalf("one second decoded in %s", elapsed)
+		}
+		time.Sleep(3 * time.Second)
+		resumed := time.Now()
+		for range 21 {
+			if err := p.wait(t.Context(), chunk); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if elapsed := time.Since(resumed); elapsed != 10*time.Millisecond {
+			t.Fatalf("burst after resume: %s", elapsed)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		time.AfterFunc(time.Millisecond, cancel)
+		if err := p.wait(ctx, chunk); err != context.Canceled {
+			t.Fatalf("handoff: %v", err)
+		}
+		if time.Since(resumed) != 11*time.Millisecond {
+			t.Fatal("handoff waited on output clock")
+		}
+	})
 }

@@ -4,7 +4,7 @@
 
 | 手机上的入口 | 支持范围 | 仍需实测 |
 | --- | --- | --- |
-| iPhone、Mac 的隔空播放 | 优先 [AirPlay 2 Beta](airplay2.md)，保留经典模式 | 发现和真实音频。另测 AirPlay 2 的时钟权限、端口冲突、休眠恢复 |
+| iPhone、Mac 的隔空播放 | 优先 [AirPlay 2](airplay2.md)，保留经典模式 | 发现和真实音频。另测 AirPlay 2 的时钟权限、端口冲突、休眠恢复 |
 | 应用内 DLNA / UPnP 投放 | 音频 MediaRenderer。应用须能向播放器提供可读取的资源 | 华为音乐等应用的发现、曲目可用性、切歌和音量控制。受版权保护或需应用登录的资源可能无法播放 |
 | [小米妙播](https://os.mi.com/continuity/abilities/ab0006) | MiPlay 实验性音箱接收，可独立启停。复用 [MiAir Plus v2.2.0](https://github.com/BearHero520/miair-plus/tree/v2.2.0/internal/miplay) 的发现、控制和媒体模块 | 小米或 Redmi 手机发现、连接、开始播放、暂停和重新连接，记录机型和系统版本 |
 

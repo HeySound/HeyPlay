@@ -188,9 +188,9 @@ def main():
     args = parser.parse_args()
     files = project_files(args.stage)
     version = re.search(rb"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", files["heyplay/manifest"], re.M)[1].decode()
-    # fnpack accepts only a numeric revision. GitHub uses a SemVer pre-release.
-    if version == "1.2.0-1":
-        version = "1.2.0-beta.1"
+    # The fnOS revision orders upgrades from Beta 1. The GitHub tag uses SemVer.
+    if version == "1.2.0-2":
+        version = "1.2.0"
     stem = f"HeyPlay-{version}-x86_64"
     folder = stem + "-fnpack-project"
     files["README.md"] = (ROOT / "docs/local-build.md").read_bytes()

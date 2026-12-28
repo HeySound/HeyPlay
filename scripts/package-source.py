@@ -182,7 +182,7 @@ GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build \\
 '''
 
 
-def describe(tree, version, goversion, binary, changed):
+def describe(tree, version, goversion, binary_hash, changed):
     readme = f"""# HeyPlay {version} · Intel x86_64 接收器源码
 
 HeySound contributors 于 {changed} 修改 MiAir Plus v2.2.0。接收器及本次修改按
@@ -200,7 +200,7 @@ HeySound contributors 于 {changed} 修改 MiAir Plus v2.2.0。接收器及本�
 shasum -a 256 {BINARY}
 ```
 
-本次发布二进制的 SHA-256 为 `{sha(binary)}`。这只校验接收器程序，不含 FPK 外壳。
+本次发布二进制的 SHA-256 为 `{binary_hash}`。这只校验接收器程序，不含 FPK 外壳。
 
 离线构建时，将包含固定提交的 MiAir Plus Git 镜像或 v2.2.0 归档解压目录传给构建脚本。
 
@@ -274,9 +274,9 @@ def main():
     os.environ.update(GOWORK="off", GOTOOLCHAIN="local", GOENV="off", GOFLAGS="", GIT_NO_REPLACE_OBJECTS="1")
     verify(args.binary.is_file(), "first build the receiver with lab/miair/run.sh <upstream> app-x86")
     version = re.search(r"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", (PACKAGE / "manifest").read_text(), re.M)[1]
-    # fnpack accepts only a numeric revision. GitHub uses a SemVer pre-release.
-    if version == "1.2.0-1":
-        version = "1.2.0-beta.1"
+    # The fnOS revision orders upgrades from Beta 1. The GitHub tag uses SemVer.
+    if version == "1.2.0-2":
+        version = "1.2.0"
     target = args.destination.resolve()
     target.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target) as work:
@@ -285,7 +285,10 @@ def main():
         goversion = run(ROOT, "go", "env", "GOVERSION")
         assemble(args.upstream.resolve(), temp, tree)
         notices(tree, goversion)
-        describe(tree, version, goversion, args.binary, args.date)
+        # A concurrent build may replace dist/ while the archive is verified.
+        # Use the same digest in the README and the clean rebuild check.
+        binary_hash = sha(args.binary)
+        describe(tree, version, goversion, binary_hash, args.date)
         archive = temp / f"{tree.name}.tar.gz"
         pack(tree, archive)
         check = temp / "replay"
@@ -293,9 +296,9 @@ def main():
         run(check, "tar", "xzf", str(archive))
         replay = check / tree.name
         run(replay, "sh", "build.sh", str(args.upstream.resolve()))
-        verify(sha(replay / BINARY) == sha(args.binary),
+        verify(sha(replay / BINARY) == binary_hash == sha(args.binary),
                "binary mismatch. Build app-x86 using the same Go version, sources and -mod=vendor.")
-        print("Verified linux/amd64 receiver SHA-256", sha(args.binary))
+        print("Verified linux/amd64 receiver SHA-256", binary_hash)
         for path in (tree / NOTICE, archive):
             print(sha(path), path.name)
             path.replace(target / path.name)

@@ -34,7 +34,7 @@ cp "$root/lab/miair/COPYING" "$pkg/app/COPYING"
 validator="${FNOS_VALIDATOR:-$HOME/.codex/skills/fnos-developer/scripts/validate_fnos_project.py}"
 if [[ -f "$validator" ]]; then
     # fnOS flags any root lifecycle as ineligible for the app store. Only
-    # the local beta target can use the reviewed clock preparation hook.
+    # the local community target can use the reviewed clock preparation hook.
     if [[ "${HEYPLAY_BUILD:-debug}" == debug ]]; then
         python3 - "$validator" "$pkg" <<'PYVALIDATE'
 import json, subprocess, sys
@@ -44,7 +44,7 @@ for issue in issues:
     print(issue["severity"], issue["code"], issue["message"])
 blocked = [i["code"] for i in issues if i["severity"] in ("blocker", "high")]
 if blocked == ["privilege.root"] and result.returncode == 1:
-    print("Local beta only. Not eligible for fnOS store submission.")
+    print("Local builds only. Not eligible for fnOS store submission.")
 elif blocked or result.returncode:
     raise SystemExit("Validation failed")
 PYVALIDATE
@@ -64,6 +64,6 @@ esac
 files=("$pkg"/*.fpk)
 [[ ${#files[@]} == 1 && -f "${files[0]}" ]]
 python3 "$here/verify.py" "${files[0]}" --compare "$binary" "$runtime"
-out="$root/dist/heyplay-1.2.0-1-x86${suffix}.fpk"
+out="$root/dist/heyplay-1.2.0-2-x86${suffix}.fpk"
 mv "${files[0]}" "$out"
 shasum -a 256 "$out"

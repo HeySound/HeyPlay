@@ -364,7 +364,7 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		if m.Classic {
 			m.AirLabel = "经典隔空播放 · iPhone 与 Mac"
 		} else {
-			m.AirLabel = "AirPlay 2 · Beta"
+			m.AirLabel = "AirPlay 2"
 		}
 		m.Active, m.Message, m.Failed, m.playing = "", "", false, nil
 	case "start", "start-all", "quick", "apply", "route":
@@ -394,7 +394,7 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 		if next.Classic {
 			next.AirLabel = "经典隔空播放 · iPhone 与 Mac"
 		} else {
-			next.AirLabel = "AirPlay 2 · Beta"
+			next.AirLabel = "AirPlay 2"
 		}
 		next.Auto, next.Running = f("auto") == "1", action != "route"
 		next.Active, next.Message, next.Failed, next.playing = "", "", false, nil
