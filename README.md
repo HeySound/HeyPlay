@@ -4,7 +4,7 @@
 <p align="center">把 USB 音箱、USB DAC 或 3.5 mm 有源音箱接到飞牛 NAS，手机就能无线投送。原生适配飞牛 fnOS，无需 Docker。</p>
 <p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.3.2">发布说明</a> · <a href="https://fnnas.com/">飞牛 fnOS 官网</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
 
-<p align="center"><a href="#视频演示"><img src="docs/media/HeyPlay-poster.jpg" width="560" alt="观看 HeyPlay 短片，了解手机投送和音箱音量控制"></a></p>
+<p align="center"><a href="#视频演示"><img src="docs/media/HeyPlay-1.3.2-poster.jpg" width="560" alt="观看 HeyPlay 1.3.2 更新，了解如何在多路播放时选择音箱并调节音量"></a></p>
 
 **1.3.2**　新识别的 USB 音箱经确认后，音量从 30% 开始。网络恢复后，面板自动核对当前设置。[更新详情](docs/development.md#heyplay-132)
 
@@ -23,9 +23,9 @@
 
 ## 视频演示
 
-https://github.com/user-attachments/assets/5877c18a-007a-456b-98a6-0c84c3825a86
+https://github.com/user-attachments/assets/015ca8ed-0dca-4f21-a7ed-4329a0120ae4
 
-[下载 MP4](https://raw.githubusercontent.com/HeySound/HeyPlay/main/docs/media/HeyPlay.mp4) · 24.5 秒 · 1080p · 画面使用模拟数据。
+[下载 MP4](https://raw.githubusercontent.com/HeySound/HeyPlay/main/docs/media/HeyPlay-1.3.2.mp4) · 24.5 秒 · 1080p · HeyPlay 1.3.2 多路音量控制演示，使用模拟设备。
 
 ## 应用截图
 

@@ -4,7 +4,7 @@
 <p align="center">A native fnOS app for USB speakers, USB DACs and powered speakers connected to the 3.5 mm jack on your NAS. No Docker required.</p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="https://fnnas.com/">fnOS website</a> · <a href="docs/listening.md#local-packaging">Build guide</a> · <a href="docs/listening.md#troubleshooting">Troubleshooting</a> · <a href="BUILD.md">Source builds</a></p>
 
-<p align="center"><a href="#video"><img src="docs/media/HeyPlay-poster.jpg" width="560" alt="Watch HeyPlay cast music from a phone and adjust speaker volume"></a></p>
+<p align="center"><a href="#video"><img src="docs/media/HeyPlay-1.3.2-poster.jpg" width="560" alt="Watch HeyPlay 1.3.2 switch volume controls between active speakers"></a></p>
 
 **1.3.2**　When you confirm a newly detected USB speaker, its volume starts at 30%. The panel checks your current settings after reconnecting. [Release notes](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.2)
 
@@ -23,9 +23,9 @@ The community edition uses root to prepare the clock helper. Network services ru
 
 ## Video
 
-https://github.com/user-attachments/assets/5877c18a-007a-456b-98a6-0c84c3825a86
+https://github.com/user-attachments/assets/015ca8ed-0dca-4f21-a7ed-4329a0120ae4
 
-[Download MP4](https://raw.githubusercontent.com/HeySound/HeyPlay/main/docs/media/HeyPlay.mp4) · 24.5 s · 1080p · The demo uses simulated data.
+[Download MP4](https://raw.githubusercontent.com/HeySound/HeyPlay/main/docs/media/HeyPlay-1.3.2.mp4) · 24.5 s · 1080p · HeyPlay 1.3.2 shows per-speaker volume controls with simulated devices.
 
 ## Screenshots
 
