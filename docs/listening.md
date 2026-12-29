@@ -31,6 +31,10 @@
 
 ## 常见问题
 
+**飞牛 App 提示网页无法打开？** 先用同一账号打开另一个飞牛应用。若也报 `ERR_CONNECTION_CLOSED`，请检查手机代理或 VPN 对 NAS 地址的分流规则。若只有 HeyPlay 打不开，确认应用正在运行，并用管理员账号从飞牛桌面重试。[飞牛连接指南](https://help.fnnas.com/articles/v1/start/install-app)
+
+**更换 USB 音箱时要注意什么？** 在 1.3.1 中，替换的音箱如果复用同一个设备标识，播放通道可能保留之前的音量。请先停止服务，再换音箱、重新选择输出，调低音量后再开启。
+
 **手机搜不到 HeyPlay？** 检查手机的本地网络权限、所选网卡和路由器的访客隔离与组播设置。若只缺一种协议，检查对应开关和端口占用提示。
 
 **连接成功却没有声音？** 打开「播放诊断」，边播放边看「音频信号」。
@@ -84,6 +88,10 @@ Drag the **音箱音量** slider to adjust the output. Tap the speaker icon to m
 Enable 自动恢复 to restore the previous settings when the app restarts. A manual stop keeps the receiver off. Changing protocols, output or network interface may interrupt playback briefly.
 
 ### Troubleshooting
+
+**The panel does not open in the fnOS app.** Try another fnOS app with the same account. If both show `ERR_CONNECTION_CLOSED`, check your mobile proxy or VPN routing for the NAS address. If only HeyPlay fails, check that it is running and open it from the fnOS desktop as an administrator. [fnOS connection guide](https://help.fnnas.com/articles/v1/start/install-app)
+
+**Switching USB speakers.** In 1.3.1, a replacement with the same device ID may retain the previous output level. Stop reception before swapping speakers, select the new output, lower the volume and restart reception.
 
 **HeyPlay is missing from the device list.** Check local network permissions, the NAS interface, guest network isolation and multicast settings. If one protocol is missing, check its switch and look for port conflicts.
 

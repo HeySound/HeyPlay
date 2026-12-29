@@ -2,18 +2,20 @@
 <h1 align="center">HeyPlay</h1>
 <p align="center"><strong>Wired speakers. Wireless music.</strong></p>
 <p align="center">A native fnOS app for USB speakers, USB DACs and powered speakers connected to the 3.5 mm jack on your NAS. No Docker required.</p>
-<p align="center"><a href="README.md">简体中文</a> · <a href="docs/listening.md#local-packaging">Build guide</a> · <a href="docs/listening.md#troubleshooting">Troubleshooting</a> · <a href="BUILD.md">Source builds</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="https://fnnas.com/">fnOS website</a> · <a href="docs/listening.md#local-packaging">Build guide</a> · <a href="docs/listening.md#troubleshooting">Troubleshooting</a> · <a href="BUILD.md">Source builds</a></p>
 
-## Download 1.3.1
+## Install HeyPlay 1.3.1
+
+**fnOS App Center**　Version 1.3.1 is under review and is not publicly listed yet. Use fnOS 1.1.3100 or later. [Connect the fnOS mobile app](https://help.fnnas.com/articles/v1/start/install-app)
+
+**GitHub community edition**　Choose one project for your NAS and [build the FPK with fnpack](docs/listening.md#local-packaging) for manual installation.
 
 - [HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.3.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-arm64-fnpack-project.tar.gz) · ARM64 (experimental)
+- [HeyPlay-1.3.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-arm64-fnpack-project.tar.gz) · ARM64 (experimental, pending tests on fnOS hardware)
 
-Choose the package for your NAS and [build the FPK with fnpack](docs/listening.md#local-packaging) before installation. ARM64 has yet to be tested on an fnOS NAS.
+The community edition uses root to prepare the clock helper. Network services run under the app account. The App Center build runs with standard app permissions and normally falls back to AirPlay 1 if clock ports are unavailable. [Build differences](BUILD.md#飞牛开发者中心预览包)
 
 **[Xiaomi speaker groups](docs/airplay2-group.md) (experimental).** Pick up to six compatible MiPlay speakers in HeyPlay, then stream to HeyPlay over AirPlay 2. To include a HomePod, select it on your Apple device as well. Groups are off by default. Acoustic sync across brands still needs hardware testing.
-
-The startup script uses root to prepare the clock helper. Network services run under the app account. [Technical details](docs/airplay2.md) · [Previous release 1.2.0](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0)
 
 ## Screenshots
 

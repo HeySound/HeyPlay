@@ -2,7 +2,7 @@
 
 2026-12-27。独立检查包 `heyplaycheck` 有基础版 0.1.0 和 Intel 自测版 0.2.0。两者使用相同包名，均未附带 Shairport Sync、NQPTP、FFmpeg，也不提供实际播放入口。
 
-[1.3.1 社区版](#heyplay-131) · [1.2.0 社区版](#heyplay-120) · [1.1.2 社区版](#heyplay-112) · [1.1.1 社区版](#heyplay-111) · [1.1.0 测试版](#heyplay-110-测试版) · [1.0.1 社区版](#heyplay-101) · [接收器构建](../lab/README.md#intel-接收器-130) · [多路播放调研](multiroom-research.md)
+[1.3.1 社区版](#heyplay-131) · [1.2.0 社区版](#heyplay-120) · [1.1.2 社区版](#heyplay-112) · [1.1.1 社区版](#heyplay-111) · [1.1.0 测试版](#heyplay-110-测试版) · [1.0.1 社区版](#heyplay-101) · [接收器构建](../lab/README.md#intel-接收器-131) · [多路播放调研](multiroom-research.md)
 
 ## HeyPlay 1.3.1
 

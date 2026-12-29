@@ -2,18 +2,20 @@
 <h1 align="center">HeyPlay</h1>
 <p align="center"><strong>音箱接飞牛，手机点歌。</strong></p>
 <p align="center">把 USB 音箱、USB DAC 或 3.5 mm 有源音箱接到飞牛 NAS，手机就能无线投送。原生适配飞牛 fnOS，无需 Docker。</p>
-<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.3.1">发布说明</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
+<p align="center"><a href="https://github.com/HeySound/HeyPlay/releases/tag/v1.3.1">发布说明</a> · <a href="https://fnnas.com/">飞牛 fnOS 官网</a> · <a href="docs/interface.md">使用指南</a> · <a href="BUILD.md">源码构建</a> · <a href="README_EN.md">English</a></p>
 
-## 下载 1.3.1 社区版
+## 安装 HeyPlay 1.3.1
+
+**飞牛应用中心**　1.3.1 已提交审核，暂未公开上架。请使用 fnOS 1.1.3100 或更高版本。[飞牛 App 连接指南](https://help.fnnas.com/articles/v1/start/install-app)
+
+**GitHub 社区版**　按 NAS 的处理器选择一个工程，[用 fnpack 生成 FPK](docs/local-build.md) 后手动安装。
 
 - [HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.3.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-arm64-fnpack-project.tar.gz) · ARM64 (实验版)
+- [HeyPlay-1.3.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-arm64-fnpack-project.tar.gz) · ARM64（实验版，待飞牛真机验证）
 
-按 NAS 处理器选择一个工程，[用 fnpack 生成 FPK](docs/local-build.md) 后安装。ARM64 尚未在飞牛真机上验证。
+社区版启动脚本以 root 准备时钟权限，接收服务以应用用户运行。商店版使用普通应用权限，时钟端口受限时默认回退到 AirPlay 1。[两个版本的区别](BUILD.md#飞牛开发者中心预览包)
 
-**新增[小爱音箱组合](docs/airplay2-group.md)（实验性）。** 在 HeyPlay 选好最多 6 台支持妙播的小爱音箱，再从 iPhone 用 AirPlay 2 投到 HeyPlay。想让 HomePod 一起播放，在苹果设备上同时勾选它。组合默认关闭，跨品牌同步效果待实测。
-
-本版启动脚本需要 root 准备时钟权限，网络服务以应用用户运行。[权限与测试步骤](docs/airplay2.md) · [旧版 1.2.0](https://github.com/HeySound/HeyPlay/releases/tag/v1.2.0)
+**[小爱音箱组合](docs/airplay2-group.md)（实验性）**　在 HeyPlay 选好最多 6 台支持妙播的小爱音箱，再从 iPhone 用 AirPlay 2 投到 HeyPlay。想让 HomePod 一起播放，在苹果设备上同时勾选它。组合默认关闭，跨品牌同步效果待实测。
 
 ## 应用截图
 

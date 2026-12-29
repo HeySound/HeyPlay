@@ -23,7 +23,7 @@ Linux 可用 `sha256sum -c SHA256SUMS`。通过后按[构建说明](https://gith
 
 ## 从 main 构建当前接收器
 
-当前分支包含 HeyPlay 源码和上游补丁。先按[准备步骤](lab/README.md#准备)获取固定版本的上游代码，再执行[Intel 接收器构建和验证](lab/README.md#intel-接收器-130)。该分支的 `scripts/build.sh` 用于独立检查工具，接收器打包使用 `packaging/receiver/build.sh`。
+当前分支包含 HeyPlay 源码和上游补丁。先按[准备步骤](lab/README.md#准备)获取固定版本的上游代码，再执行[Intel 接收器构建和验证](lab/README.md#intel-接收器-131)。该分支的 `scripts/build.sh` 用于独立检查工具，接收器打包使用 `packaging/receiver/build.sh`。
 
 ## 来源与许可
 
