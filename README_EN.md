@@ -4,6 +4,8 @@
 <p align="center">A native fnOS app for USB speakers, USB DACs and powered speakers connected to the 3.5 mm jack on your NAS. No Docker required.</p>
 <p align="center"><a href="README.md">简体中文</a> · <a href="https://fnnas.com/">fnOS website</a> · <a href="docs/listening.md#local-packaging">Build guide</a> · <a href="docs/listening.md#troubleshooting">Troubleshooting</a> · <a href="BUILD.md">Source builds</a></p>
 
+<p align="center"><a href="#video"><img src="docs/media/HeyPlay-poster.jpg" width="560" alt="Watch HeyPlay cast music from a phone and adjust speaker volume"></a></p>
+
 ## Install HeyPlay 1.3.1
 
 **fnOS App Center**　Version 1.3.1 is under review and is not publicly listed yet. Use fnOS 1.1.3100 or later. [Connect the fnOS mobile app](https://help.fnnas.com/articles/v1/start/install-app)
@@ -16,6 +18,12 @@
 The community edition uses root to prepare the clock helper. Network services run under the app account. The App Center build runs with standard app permissions and normally falls back to AirPlay 1 if clock ports are unavailable. [Build differences](BUILD.md#飞牛开发者中心预览包)
 
 **[Xiaomi speaker groups](docs/airplay2-group.md) (experimental).** Pick up to six compatible MiPlay speakers in HeyPlay, then stream to HeyPlay over AirPlay 2. To include a HomePod, select it on your Apple device as well. Groups are off by default. Acoustic sync across brands still needs hardware testing.
+
+## Video
+
+https://github.com/user-attachments/assets/5877c18a-007a-456b-98a6-0c84c3825a86
+
+[Download MP4](https://raw.githubusercontent.com/HeySound/HeyPlay/main/docs/media/HeyPlay.mp4) · 24.5 s · 1080p · The demo uses simulated data.
 
 ## Screenshots
 
