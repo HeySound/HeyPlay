@@ -1,6 +1,6 @@
 # HeyPlay 1.3.2 · 社区版源码
 
-这份资料对应 1.3.2 维护候选。现有[公开版本](https://github.com/HeySound/HeyPlay/releases)仍可下载。以下命令在 `1.3.2/` 下执行。ARM64 仍待飞牛真机验证。
+这份资料对应 [HeyPlay 1.3.2 社区版](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.2)。以下命令在 `1.3.2/` 下执行。ARM64 仍待飞牛真机验证。
 
 ## 校验与编译
 

@@ -5,7 +5,7 @@
 ## 从源码构建
 
 1. 沿用 [1.2.0 基础运行库](../../1.2.0/runtime/)的 153 个文件。可在 [x86_64](../../1.2.0/runtime/x86_64/README.md) 或 [ARM64](../../1.2.0/runtime/arm64/README.md) 目录使用原来的 `restore.py` 还原基础文件。源码、补丁、配置和许可在同一分支的 [inputs](../../1.2.0/runtime/inputs/) 和 [AirPlay 2](../../1.2.0/runtime/airplay2/)。
-2. 解压 [HeyPlay-Group-source.tar.gz](HeyPlay-Group-source.tar.gz)。这与工程内的归档一致，附带固定的 CozyTing core、Rust 依赖、锁文件、构建脚本及许可。进入 `heyplay-group` 后按[组件说明](https://github.com/HeySound/HeyPlay/blob/v1.3.1/bridge/README.md)操作。已附依赖，可直接离线构建。AAC 编码器使用 [FFmpeg n8.1 原始归档](../../1.2.0/runtime/inputs/ffmpeg-n8.1.tar.gz)。
+2. 解压 [HeyPlay-Group-source.tar.gz](HeyPlay-Group-source.tar.gz)。这与工程内的归档一致，附带固定的 CozyTing core、Rust 依赖、锁文件、构建脚本及许可。进入 `heyplay-group` 后按[组件说明](https://github.com/HeySound/HeyPlay/blob/v1.3.2/bridge/README.md)操作。已附依赖，可直接离线构建。AAC 编码器使用 [FFmpeg n8.1 原始归档](../../1.2.0/runtime/inputs/ffmpeg-n8.1.tar.gz)。
 
 ~~~sh
 tar -xzf HeyPlay-Group-source.tar.gz
