@@ -111,6 +111,54 @@ async page=>{
     await click('.power');
     await until(()=>document.querySelector('main').dataset.mode==='off');
     assert(await page.locator('#active').innerText()==='服务已关闭','cannot stop after interruption');
+    // A draft must not select a newly attached audio device just because
+    // the kernel assigned it the same name and slot.
+    await page.goto(base+'?state=idle');
+    const current=await page.locator('[name=rev]').inputValue();
+    const newHardware=idle.replace(/name="rev" value="[^"]*"/,'name="rev" value="'+current+'"')
+      .replace(/name="inventory" value="[^"]*"/,'name="inventory" value="new-hardware"')
+      .replace(/data-identity="[^"]*"/g,'data-identity="different-port"');
+    await click('#settings .picker:first-child .choose');
+    await click('#chooser .option:first-child');
+    await click('#chooser .round');
+    assert(await page.locator('#device').inputValue(),'speaker draft missing');
+    await intercept(base+'/state',r=>respond(r,{revision:current,inventory:'new-hardware',active:'',problem:''}));
+    await intercept(base,r=>r.fulfill({status:200,contentType:'text/html',body:newHardware}));
+    await refresh();
+    await until(()=>document.querySelector('[name=inventory]').value==='new-hardware');
+    assert(!await page.locator('#device').inputValue()&&posts===4,'draft followed an unrelated replacement');
+    await page.unroute(...handlers.pop());await page.unroute(...handlers.pop());
+    await page.goto(base+'?state=replaced');
+    await click('#settings .picker:first-child .choose');
+    const nextSpeaker=page.locator('#chooser .option').filter({hasText:'Replacement'});
+    assert((await nextSpeaker.innerText()).includes('同时更新 DLNA'),'affected pin not disclosed');
+    const selected=page.waitForRequest(base+'/control',{timeout:4000});
+    if(touch)await nextSpeaker.tap();else await nextSpeaker.click();
+    assert(new URLSearchParams((await selected).postData()).get('device_confirm')==='1','explicit default selection lost');
+    await until(()=>!document.querySelector('main').hasAttribute('aria-busy'));
+    assert((await page.locator('[name=dlna_output]').getAttribute('data-replaced'))!=='1','confirmed pin still marked as replaced');
+    // A failed POST and reconciliation GET must lock the controls only
+    // while the panel is offline. Reconnect by reading, never by replaying.
+    for(const operation of ['level','stop']){
+      await page.goto(base+'?state=running');
+      const before=posts;
+      let offline=true;
+      await intercept(base,r=>offline?r.abort():r.continue());
+      await intercept(base+'/control',async r=>{
+        if(operation==='stop')await r.fetch({maxRedirects:0});
+        await r.abort();
+      });
+      if(operation==='stop')await click('.power');else await submit(98);
+      await until(()=>document.querySelector('#settings fieldset').disabled&&!document.querySelector('main').hasAttribute('aria-busy')&&!document.querySelector('#mixer').hasAttribute('aria-busy'));
+      assert(await page.locator('.power').isDisabled(),'unknown result left controls enabled');
+      offline=false;
+      await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+      await until(()=>!document.querySelector('#settings fieldset').disabled);
+      assert(!await page.locator('#mixer').evaluate(e=>e.inert)&&posts===before+1,'pending operation replayed');
+      if(operation==='level')assert(await page.locator(level).inputValue()==='30','offline volume propagated');
+      else assert(await page.locator('main').getAttribute('data-mode')==='off','lost stop response ignored');
+      await page.unroute(...handlers.pop());await page.unroute(...handlers.pop());
+    }
     return {touch,reads,posts};
   }finally{
     release?.();

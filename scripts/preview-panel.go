@@ -33,6 +33,8 @@ type choice struct {
 	Selected bool
 }
 
+func (c choice) Identity() string { return c.ID + "/" + c.Name }
+
 type routes struct{ AirPlay, DLNA, MiPlay string }
 
 type previewVolume struct {
@@ -445,6 +447,14 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 			next.AirLabel = "AirPlay 2"
 		}
 		next.Auto, next.Running = f("auto") == "1", action != "route"
+		if f("device_confirm") == "1" {
+			for key, id := range map[string]string{"airplay": next.Routes.AirPlay, "dlna": next.Routes.DLNA, "miplay": next.Routes.MiPlay} {
+				if next.Replaced[key] && id == f("device") {
+					delete(next.Replaced, key)
+					delete(next.levels, id)
+				}
+			}
+		}
 		next.Active, next.Message, next.Failed, next.playing = "", "", false, nil
 		*m = next
 	default:

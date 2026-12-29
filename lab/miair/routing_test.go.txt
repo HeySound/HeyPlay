@@ -439,3 +439,49 @@ func TestPinnedReplacementNeedsCurrentInventory(t *testing.T) {
 		t.Fatal("unrelated edit accepted changed network")
 	}
 }
+
+// A stopped receiver may pin an output that ALSA later reuses. Explicitly
+// selecting this replacement as the new default must not leave two labels for
+// one hardware address, or load() rejects the entire file at the next boot.
+func TestPromoteReusedPinnedOutput(t *testing.T) {
+	cfg := multiConfig(t)
+	cfg.auto = true
+	name := "USB · Second (hw:3,0)"
+	inputs := func(c setup) ([]choice, []choice) {
+		return []choice{{cfg.host, "Ethernet", true}}, []choice{
+			{usbA, "USB · First (hw:2,0)", c.device == usbA}, {usbB, name, c.device == usbB}, {analog, "3.5 mm (hw:0,0)", c.device == analog}}
+	}
+	p := &panel{cfg: cfg, parent: t.Context(), inputs: inputs, start: startStack}
+	h, d := inputs(cfg)
+	p.saved = preferenceFor(cfg, h, d)
+	p.saved.Volumes = map[string]speakerVolume{usbB: {Level: 98}, analog: {Level: 51, Muted: true}}
+	p.disable()
+	name = "USB · New (hw:3,0)"
+	form := url.Values{"action": {"route"}, "host": {cfg.host}, "device": {usbB}, "auto": {"1"}, "inventory": {p.snapshot().Inventory}}
+	// A network edit, stale intent or unrelated power toggle cannot
+	// implicitly promote a replacement even when the pin is disabled.
+	p.configure(form)
+	if p.problem == "" || p.saved.Device != usbA || p.saved.RouteLabels.AirPlay != "USB · Second" {
+		t.Fatal("accepted an unacknowledged change to the pinned speaker")
+	}
+	form.Set("device_confirm", "1")
+	form.Set("inventory", "outdated")
+	p.configure(form)
+	if p.problem == "" || p.saved.Device != usbA {
+		t.Fatal("stale replacement intent was accepted")
+	}
+	form.Set("inventory", p.snapshot().Inventory)
+	p.configure(form)
+	if p.problem != "" || p.saved.Enabled || p.saved.Device != usbB {
+		t.Fatal("explicit default change did not commit while stopped", p.problem)
+	}
+	restored := &panel{cfg: setup{data: cfg.data}, parent: t.Context(), inputs: inputs, start: startStack}
+	restored.load()
+	if restored.problem != "" || restored.pending || restored.saved.Device != usbB || !restored.saved.Automatic || restored.saved.Output != "USB · New" {
+		t.Fatal("valid speaker change broke saved settings", restored.problem)
+	}
+	v := restored.saved
+	if v.Routes.AirPlay != usbB || v.RouteLabels.AirPlay != v.Output || v.volume(usbB).Level != defaultOutputVolume || !v.volume(analog).Muted {
+		t.Fatal("wrong pin, inherited volume or lost unrelated mute")
+	}
+}

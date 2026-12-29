@@ -637,7 +637,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
           {{template "chevron"}}
           <select id="device" name="device" required aria-label="音频输出" {{if not .Outputs}}disabled{{end}}>
             {{if not $hasOutput}}<option value="" selected disabled>{{if .Outputs}}选择音箱{{else}}无可用音箱{{end}}</option>{{end}}
-            {{range .Outputs}}<option value="{{.ID}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>{{end}}
+            {{range .Outputs}}<option value="{{.ID}}" data-identity="{{.Identity}}" {{if .Selected}}selected{{end}}>{{.Name}}</option>{{end}}
           </select>
         </div>
         <div class="row picker">
@@ -774,7 +774,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
   const initial=new Map(fields.map(el=>[el,el.type==='checkbox'?el.defaultChecked:el.value]));
   const alert=$('#notice'), chooser=$('#chooser'), commit=$('#commit');
   let problem=alert.hidden?'':alert.querySelector('span').textContent;
-  let dirty=false,stale=false,posting=false,failures=0;
+  let dirty=false,stale=false,posting=false,failures=0,uncertain='';
   // WebKit can flag a dialog's default focus as keyboard focus after a tap.
   // Preserve the modal focus target for accessibility, suppress only its halo.
   document.addEventListener('pointerdown',()=>document.documentElement.setAttribute('data-pointer',''),true);
@@ -783,6 +783,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
   const diag=$('#diagnostics'), checkOut=$('#output-check'), resultOut=$('#diag-result');
   const checkAll=$('#output-check-all'), diagTabs=$('#diag-tabs');
   const assign=$('#assign'), assignOpen=$('#assign-open'), speaker=$('#device');
+  let confirmedDevice='';
   const outputs=fields.filter(f=>f.dataset.route).map(input=>{
     const key=input.dataset.route, toggle=settings.elements[key];
     const row=assign.querySelector('[data-protocol="'+key+'"]');
@@ -840,8 +841,10 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
   function choose(select, intent=null, route=null){
     const list=$('#options'), audio=select.id==='device';
     $('#choice-title').textContent=route?route.title+' 音频输出':select.getAttribute('aria-label');
+    const audioAdvice=outputs.some(r=>r.input.dataset.replaced==='1')?
+      '选择新音箱时，会一起更新下方标出的协议。':'选择默认音箱。单独指定的音箱保持不变。';
     $('#advice').textContent=route?'选择固定音箱，或随默认输出一起切换。':
-      (audio?'选择默认音箱。单独指定的音箱保持不变。':'选择与手机同网的网卡。')+(mode==='on'?'切换将短暂中断接收。':'');
+      (audio?audioAdvice:'选择与手机同网的网卡。')+(mode==='on'?'切换将短暂中断接收。':'');
     list.textContent='';
     const choices=Array.from(select.options).filter(o=>o.value&&!o.disabled);
     if(route)choices.unshift({value:'',textContent:'跟随默认输出'});
@@ -851,8 +854,12 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
       const prefix=parts.length>1?parts.shift():'';
       const full=parts.join(' · ');
       const name=full.split(' (hw:')[0];
-      const detail=!item.value?outputName(speaker.value):
+      let detail=!item.value?outputName(speaker.value):
         audio?[prefix,full.slice(name.length).replace(/[()]/g,'').trim()].filter(Boolean).join(' · '):full;
+      if(audio&&!route){
+        const pins=outputs.filter(r=>r.input.value===item.value&&r.input.dataset.replaced==='1');
+        if(pins.length)detail+=' · 同时更新 '+pins.map(r=>r.title).join('、')+'，音量从 30% 开始';
+      }
       const button=option(audio?name:prefix||full,(audio||prefix)?detail:'',isCurrent,select.closest('.picker').querySelector('.tile'));
       button.onclick=()=>{
         chooser.close();
@@ -864,6 +871,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
           return;
         }
         select.value=item.value;
+        if(audio)confirmedDevice=item.value;
         if(intent){
           sync();
           if(posting||stale)return;
@@ -1074,7 +1082,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
     roomsOpen.disabled=stale||mode==='pending'||!!missing()||dirty;
     assignOpen.disabled=stale||mode==='pending';
     const absent=$('#device').disabled?'请检查音箱连接和声卡权限':$('#host').disabled?'没有可用网卡，请检查网络':'';
-    setWarning(stale?'其他窗口已更新设置，请刷新后重新操作':problem||absent);
+    setWarning(uncertain||(stale?'其他窗口已更新设置，请刷新后重新操作':problem||absent));
     if(mode==='off')$('.power').disabled=!!absent||stale;
     if(stale){
       $('#mixer').inert=true;
@@ -1218,9 +1226,13 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
         // Never replay a volume increase after a failed or stale request.
         reconciling=true;
         mixer.inert=true;
-        try{reflect(await load('/app/heyplay'))}catch(unavailable){stale=true;sync()}
+        try{reflect(await load('/app/heyplay'))}catch(unavailable){
+          stale=true;
+          uncertain='音量尚未确认，连接恢复后自动核对';
+          sync();
+        }
         finally{pendingLevels.clear();reconciling=false;mixer.inert=posting||stale}
-        setWarning(volumeWarning);
+        setWarning(uncertain||volumeWarning);
         return false;
       }finally{
         writing=null;
@@ -1448,6 +1460,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
   }
   function reflect(doc){
     const updated=q=>doc.querySelector(q), form=updated('#settings'), next=updated('.power');
+    confirmedDevice='';
     mode=main.dataset.mode=updated('main').dataset.mode;
     main.dataset.interrupted=updated('main').dataset.interrupted;
     showSources(updated('main').dataset.playing);
@@ -1471,6 +1484,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
         const choices=Array.from(incoming.options,o=>{
           const item=new Option(o.textContent,o.value,o.selected,o.selected);
           item.disabled=o.disabled;
+          if(o.dataset.identity)item.dataset.identity=o.dataset.identity;
           return item;
         });
         el.replaceChildren(...choices);
@@ -1501,6 +1515,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
     e.preventDefault();
     const btn=e.submitter, body=new URLSearchParams(new FormData(settings));
     body.set('action',btn.value);
+    if(confirmedDevice&&confirmedDevice===speaker.value)body.set('device_confirm','1');
     if(btn.value==='assign'){
       for(const r of outputs)if(r.confirmed)body.set(r.key+'_confirm','1');
     }
@@ -1530,8 +1545,8 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
           else el.value=initial.get(el);
         }
         stale=true;
+        uncertain='操作尚未确认，连接恢复后自动核对';
         sync();
-        setWarning('无法确认操作结果，请刷新后查看当前设置');
       }
     }finally{
       clearTimeout(progress);
@@ -1552,7 +1567,24 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
     return chooser.open||assign.open||rooms.open||diag.open||pointers.size>0;
   }
   async function status(){
-    if(document.hidden||posting||stale||checking||location.protocol==='file:')return;
+    if(document.hidden||posting||checking||location.protocol==='file:')return;
+    if(stale){
+      // An unknown POST outcome is different from a conflicting edit in
+      // another window. Reconcile by GET only. Never retry the old action.
+      if(!uncertain||editing()||writing||reconciling)return;
+      checking=true;
+      try{
+        const doc=await load('/app/heyplay');
+        if(editing()||posting||document.hidden)return;
+        stale=false;
+        reflect(doc);
+        uncertain='';
+        mixer.inert=false;
+        sync();
+      }catch(e){stale=true;sync()}
+      finally{checking=false}
+      return;
+    }
     checking=true;
     const revision=settings.elements.rev.value, inventory=settings.elements.inventory.value;
     const outdated=()=>posting||stale||writing||pendingLevels.size||revision!==settings.elements.rev.value||inventory!==settings.elements.inventory.value;
@@ -1566,11 +1598,18 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
         if(outdated()||editing())return;
         // A newly available speaker must not erase the network chosen while
         // waiting for it. Never restore a draft across another admin's edit.
-        const draft=selects.filter(el=>el.value&&el.value!==initial.get(el)).map(el=>[el,el.value]);
+        const draft=selects.filter(el=>el.value&&el.value!==initial.get(el)).map(el=>[el,el.selectedOptions[0]]);
+        const confirmed=confirmedDevice;
         if(dirty&&doc.querySelector('#settings').elements.rev.value!==revision){stale=true;sync();return}
         reflect(doc);
-        for(const [el,value] of draft){
-          if(Array.from(el.options).some(o=>o.value===value&&!o.disabled))el.value=value;
+        for(const [el,old] of draft){
+          const current=Array.from(el.options).find(o=>o.value===old.value&&!o.disabled);
+          if(!current||current.textContent!==old.textContent)continue;
+          if(el===speaker){
+            if(!old.dataset.identity||current.dataset.identity!==old.dataset.identity)continue;
+            if(confirmed===old.value)confirmedDevice=confirmed;
+          }
+          el.value=old.value;
         }
         if(draft.length)sync();
         return;
@@ -1600,6 +1639,7 @@ dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
     }finally{checking=false}
   }
   document.addEventListener('visibilitychange',status);
+  window.addEventListener('online',status);
   function poll(){setTimeout(async()=>{await status();poll()},mode==='pending'?2500:6000)}
   poll();
 })();

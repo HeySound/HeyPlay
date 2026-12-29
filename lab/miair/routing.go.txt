@@ -76,7 +76,13 @@ func (p *panel) validateRoutes(c setup, h, d []choice, form url.Values) (prefere
 	// A moved default is shown unselected on the next panel render. An
 	// explicit new device selection can accept it, an assignment or power
 	// toggle must not authorize the change on a stale page.
-	reselect := (action == "apply" || action == "route") && c.host == p.cfg.host && c.device == p.saved.Device
+	reselect := !form.Has("inventory") && (action == "apply" || action == "route") && c.host == p.cfg.host && c.device == p.saved.Device
+	// Selecting the replacement as the default also confirms any pins to
+	// that very same output. Only accept a deliberate choice from the
+	// current inventory, including when the power button opened the picker.
+	if action == "apply" || action == "route" || action == "start-all" || action == "quick" {
+		reselect = reselect || form.Has("inventory") && form.Get("device_confirm") == "1" && form.Get("device") == c.device
+	}
 	if v.Network == "" || v.Output == "" {
 		p.fail("网卡或播放端点已变更，请重新选择")
 		return v, false
@@ -96,7 +102,9 @@ func (p *panel) validateRoutes(c setup, h, d []choice, form url.Values) (prefere
 		// each pinned output. Editing another route must not acknowledge it.
 		confirmed := action == "assign" && form.Has("inventory") && form.Get(key+"_confirm") == "1"
 		if !selected(d, id) || (unchanged && !confirmed && !(reselect && id == c.device) && !p.saved.identifies(d, id)) {
-			if c.enabled(key) || !unchanged || action == "assign" {
+			// A disabled pin must never overwrite the default speaker's new
+			// label or port. Two identities for one ID would break restore.
+			if c.enabled(key) || !unchanged || action == "assign" || id == c.device {
 				p.fail(protocolName(key) + " 的音箱已离线或已变更，请重新分配输出")
 				return v, false
 			}
@@ -114,6 +122,8 @@ func (p *panel) validateRoutes(c setup, h, d []choice, form url.Values) (prefere
 					v.Ports = map[string]string{}
 				}
 				v.Ports[id] = port
+			} else {
+				delete(v.Ports, id)
 			}
 		}
 	}

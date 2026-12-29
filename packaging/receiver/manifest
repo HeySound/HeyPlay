@@ -12,4 +12,4 @@ ctl_stop=true
 checkport=false
 disable_authorization_path=true
 os_min_version=1.1.3100
-changelog=修复更换音箱后可能沿用旧音量的问题。自动更新设备列表和接收状态，统一音箱、网卡和麦克风选框，优化小屏操作。
+changelog=修复更换 USB 音箱后可能沿用旧音量或无法恢复设置的问题。断线重连后自动核对设置，避免重复发送操作。统一音箱、网卡和麦克风选框，优化小屏操作与多路播放状态显示。

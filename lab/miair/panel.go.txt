@@ -107,6 +107,12 @@ func enumerate(cfg setup) ([]choice, []choice) {
 // /state. Ignore Selected: it describes the requested route, not the hardware.
 var inventorySeed = maphash.MakeSeed()
 
+// Drafts in a partially completed form can outlive a device change. Match
+// the individual speaker, including its USB port, without revealing the port.
+func (item choice) Identity() string {
+	return inventory(nil, []choice{item}, false, false, false)
+}
+
 func inventory(inputs, outputs []choice, mi, air, dl bool) string {
 	var h maphash.Hash
 	h.SetSeed(inventorySeed)

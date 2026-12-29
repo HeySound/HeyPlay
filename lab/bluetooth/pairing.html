@@ -107,6 +107,9 @@
   // Offline only. The normal form listeners already validated the selection.
   // Keep settings and the pairing sheet alive across protocol changes.
   const power=$('.power'),main=$('main'),statusDot=$('.status i');
+  // The offline pairing demo has no discovery server or audio diagnostics.
+  roomsOpen.hidden=true;
+  $('#diagnose').hidden=true;
   document.addEventListener('submit',e=>{
     if(e.defaultPrevented)return;
     e.preventDefault();
