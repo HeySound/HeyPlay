@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -53,13 +55,30 @@ type preferences struct {
 
 func (p *panel) settingsFile() string { return filepath.Join(p.cfg.data, "receiver.json") }
 
+const maxSettings = 8192
+
+// A running output captures its validator and gain when the stack starts.
+// ALSA may recycle the same card name for a different device or USB port.
+func (v preferences) sameEndpoints(old preferences) bool {
+	return v.Host == old.Host && v.Network == old.Network &&
+		v.Device == old.Device && v.Output == old.Output &&
+		v.Routes == old.Routes && v.RouteLabels == old.RouteLabels && maps.Equal(v.Ports, old.Ports)
+}
+
 func persist(path string, v preferences) error {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	if len(raw)+1 > maxSettings {
+		return errors.New("receiver settings too large")
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".receiver-*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	err = json.NewEncoder(tmp).Encode(v)
+	_, err = tmp.Write(append(raw, '\n'))
 	if err == nil {
 		err = tmp.Sync()
 	}
@@ -179,7 +198,8 @@ func (p *panel) setAutomatic(on bool) {
 // Read before serving the first HTTP request. Only an explicitly enabled
 // receiver may resume. A user's Stop takes precedence over any pending retry.
 func (p *panel) load() {
-	f, err := os.Open(p.settingsFile())
+	// A damaged settings entry must not stall startup while opening a FIFO.
+	f, err := os.OpenFile(p.settingsFile(), os.O_RDONLY|syscall.O_NONBLOCK|syscall.O_NOFOLLOW, 0)
 	if errors.Is(err, os.ErrNotExist) {
 		return
 	}
@@ -188,7 +208,6 @@ func (p *panel) load() {
 		return
 	}
 	defer f.Close()
-	const maxSettings = 8192
 	if st, e := f.Stat(); e != nil || !st.Mode().IsRegular() || st.Size() > maxSettings {
 		p.fail("上次设置无效，请重新选择")
 		return

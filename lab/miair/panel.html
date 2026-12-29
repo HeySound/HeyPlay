@@ -9,18 +9,20 @@
 /* Touch switch and glass treatments adapted from ios27-design-system.
    Copyright (c) 2026 Dcode Labs (Seunghan Kim), MIT, see LICENSE.ios27. */
 :root{
- color-scheme:light dark; --paper:#f4f6fb;--ink:#172031;--sub:#626d80;--muted:#637186;--panel:#fff;
+ color-scheme:light dark; --paper:#f4f6fb;--ink:#172031;--sub:#59677d;--muted:#5e6c82;--panel:#fff;
  --glass:#ffffffaa;--accent:#0064d8;--stroke:#fff;--line:#dfe4ee;--switch:#dcdfe6;--green:#34c759;
  --shadow:0 5px 18px #253b6509,0 1px 3px #26386008;--rim:inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff76,0 1px 5px #2c47720f,0 5px 18px #26456909;
- --mist:#dae8ff;--edge:#d4e5ff;--hero:#e8f3ff;--halo:#b6d9ff;--lilac:#d8d3ff;--hero-ink:#122445;
- --hero-sub:#405b82;--alert-bg:#fff1d9;--alert:#804300;--radius:24px;
+ --mist:#e0edff;--hero-ink:#122445;
+ --sky:radial-gradient(ellipse 73% 186% at 93% 121%,#d5cfff 4%,#bddbff 47%,#dcecff 80%,#ebf4ff 100%);
+ --hero-sub:#395474;--alert-bg:#fff1d9;--alert:#804300;--radius:24px;
  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Helvetica Neue","Microsoft YaHei",system-ui,sans-serif;
  -webkit-font-smoothing:antialiased;font-synthesis:none;
 }
 @media(prefers-color-scheme:dark){
  :root{--paper:#101115;--ink:#f6f7fb;--sub:#acb5c7;--muted:#a1adc2;--panel:#202127;--glass:#333944c9;
- --accent:#7ab7ff;--stroke:#ffffff27;--line:#393c45;--switch:#535763;--green:#31ca60;--mist:#222c44;--edge:#263e68;
- --hero:#172942;--halo:#3467a8;--lilac:#514792;--hero-ink:#f6f9ff;--hero-sub:#ccdefc;
+ --accent:#7ab7ff;--stroke:#ffffff27;--line:#393c45;--switch:#535763;--green:#31ca60;--mist:#202d45;
+ --hero-ink:#f6f9ff;--hero-sub:#cfdef6;
+ --sky:radial-gradient(ellipse 73% 186% at 93% 121%,#514995 4%,#315d97 47%,#20395d 80%,#172942 100%);
  --shadow:0 5px 18px #05061225,0 0 0 1px #ffffff09;--rim:inset 0 1px #ffffff2b,inset 0 -1px #ffffff0d,0 4px 16px #0607182b;
  --alert-bg:#422e1d;--alert:#ffd19b}
 }
@@ -66,31 +68,32 @@ header{margin:0 1px 23px}
 .glass{background:var(--glass);border:1px solid var(--stroke);box-shadow:var(--rim);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
 .round{width:44px;height:44px;min-height:44px;padding:0;flex:none}
 .hero{isolation:isolate;position:relative;overflow:hidden;border-radius:calc(var(--radius) + 5px);color:var(--hero-ink);box-shadow:inset 0 1px 1px #ffffff50,0 6px 20px #5070b50d;border:1px solid var(--stroke);
- background:radial-gradient(ellipse 45% 120% at 90% 117%,var(--lilac),transparent 90%),radial-gradient(ellipse 58% 117% at 82% -5%,var(--halo),transparent),linear-gradient(108deg,var(--hero) 12%,var(--edge) 92%)}
+ background:var(--sky)}
 .hero-inner{position:relative;padding:27px 34px 26px;display:flex;align-items:flex-start;flex-direction:column;min-height:217px;justify-content:center}
 .status{font-size:13px;line-height:20px;font-weight:560;gap:9px;color:var(--hero-sub)}
 .status i{width:8px;height:8px;border-radius:50%;background:#8794a9;box-shadow:0 0 0 4px #7589ab15;margin-left:4px}
 [data-mode="on"] .status i{background:#17b86b;box-shadow:0 0 0 4px #1dc98026}
-[data-mode="pending"] .status i{background:#ff9b29;box-shadow:0 0 0 4px #ffaf3926}
+[data-mode="pending"] .status i,[data-interrupted="1"] .status i{background:#ff9b29;box-shadow:0 0 0 4px #ffaf3926}
 h1{font-size:clamp(31px,4.5vw,38px);line-height:1.16;letter-spacing:-1.35px;font-weight:680;margin:9px 0 7px;overflow-wrap:anywhere}
 .hero p{font-size:15px;color:var(--hero-sub);line-height:1.5}
 .hero .power{margin-top:24px;font-size:14px;font-weight:600;padding:0 19px;gap:8px}
 svg.glyph{stroke:none;fill:currentColor;overflow:visible}
 .power.stop{background:var(--glass);color:var(--hero-ink)}
 .power.stop svg{color:#ed524b}
-.primary{color:#fff;background:#0874ee;box-shadow:inset 0 1px 2px #ffffff6e,0 4px 13px #245dd721}
+.primary{color:#fff;background:#0666df;box-shadow:inset 0 1px 2px #ffffff6e,0 4px 13px #245dd721}
 .wave{position:absolute;inset:0;height:100%;width:100%;z-index:-2;stroke:none;pointer-events:none}
 .speaker{position:absolute;right:8%;height:98%;width:auto;top:2%;z-index:-1;pointer-events:none;stroke:none}
 .playing .pulse{animation:breathe 2.3s ease-in-out infinite alternate}
 @keyframes breathe{from{opacity:.55}to{opacity:1}}
 [data-mode="off"] .light{opacity:.12}
-.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:26px}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:6px}
 fieldset{min-inline-size:0;width:100%}.panels section{min-width:0}
 h2{font-size:16px;font-weight:620;line-height:1.3;letter-spacing:-.3px;margin:0 6px 11px}
 .group{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:0 19px}
 .row{gap:13px;position:relative;min-height:78px;padding:12px 0;font-size:15px}
 .row+.row:before{content:"";position:absolute;top:0;left:51px;right:0;height:1px;background:var(--line);transform:scaleY(.72)}
 .label{flex:1;min-width:0;display:block}
+.activity{display:inline-flex;vertical-align:middle;align-items:center;gap:3px;margin:-2px 0 0 7px;padding:0 6px;height:17px;border-radius:12px;background:var(--choice);color:var(--accent);font-size:11px;line-height:1;letter-spacing:0;font-weight:560}
 .label b{font-size:16px;font-weight:575;line-height:1.3;display:block;letter-spacing:-.25px}
 .label small,select,.value{display:block;font-size:13px;line-height:1.45;font-weight:400;margin-top:4px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tile{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;color:#fff;background:linear-gradient(152deg,var(--top),var(--bottom));box-shadow:inset 0 1px 1px #ffffff78,inset 0 -1px 1px #07348121,0 2px 4px #0a40a00d}
@@ -108,8 +111,13 @@ h2{font-size:16px;font-weight:620;line-height:1.3;letter-spacing:-.3px;margin:0 
 .picker .label{pointer-events:none}
 .picker .value{font-variant-numeric:tabular-nums}
 .picker .value.placeholder{color:var(--accent)}
+.picker.unavailable .value{color:var(--sub)}
+.picker.unavailable .chevron{visibility:hidden}
+.picker.unavailable{cursor:default}
+#settings .row.unavailable:active::after{background:none}
 input[type=checkbox]{position:relative;display:block;flex-shrink:0;width:51px;height:31px;border:0;padding:0;margin:0;border-radius:999px;background-color:var(--switch);appearance:none;-webkit-appearance:none;box-shadow:inset 0 1px 2px #001c4410;transition:background-color .22s ease}
 input[type=checkbox]::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #0002,0 1px 1px #0002,inset 0 -1px 2px #001d370c;transition:transform .22s cubic-bezier(.2,.8,.3,1)}
+input[type=checkbox]:disabled{cursor:default;opacity:.58}
 input[type=checkbox]:checked{background-color:var(--green)}
 input[type=checkbox]:checked::before{transform:translateX(20px)}
 
@@ -117,11 +125,26 @@ fieldset:disabled .row{opacity:.63;cursor:default}
 .foot{gap:10px;color:var(--muted);font-size:12px;margin:19px 6px 0;font-variant-numeric:tabular-nums}
 .hint{gap:6px}
 .notice{background:var(--alert-bg);color:var(--alert);padding:12px 16px;line-height:1.55;border-radius:16px;gap:12px;font-size:14px;margin:15px 0 0;overflow-wrap:anywhere}
-dialog{width:min(92%,430px);padding:24px;border:0;border-radius:28px;background:var(--panel);color:var(--ink);box-shadow:0 16px 62px #09142b40;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
-dialog::backdrop{background:#0d193954;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
-.dialog-top{position:sticky;top:-24px;margin:-24px -24px 14px;padding:20px 24px 4px;background:var(--panel)}
-.dialog-top h2{font-size:22px;margin:0}
-.dialog-top button{background:var(--paper)}
+/* Every dialog uses the same title bar, scroll bounds and close target. */
+dialog{
+ --gutter:20px;--lower:20px;--surface:var(--panel);--close:var(--paper);
+ width:min(94%,460px);padding:0 var(--gutter) var(--lower);
+ border:0;border-radius:26px;background:var(--surface);color:var(--ink);
+ box-shadow:0 16px 60px #0a193c33;max-height:90vh;max-height:90dvh;
+ overflow:auto;overscroll-behavior:contain;scroll-padding:72px 0 20px
+}
+dialog:is(#rooms,#assign,#bt-panel){--surface:var(--paper);--close:var(--panel)}
+dialog::backdrop{background:#0e1b384e;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html:has(dialog[open]){overflow:hidden}
+.dialog-top{position:sticky;top:0;z-index:2;gap:10px;background:var(--surface);padding:14px var(--gutter) 10px;margin:0 calc(-1 * var(--gutter)) 2px}
+.dialog-top h2{color:var(--ink);font-size:20px;line-height:1.3;font-weight:650;letter-spacing:-.45px;margin:0}
+.dialog-top button.round{background:var(--close);color:var(--sub)}
+.dialog-top button.round svg{width:19px;height:19px}
+.dialog-top button.round:active{background:var(--press);color:var(--ink)}
+@media(hover:hover) and (pointer:fine){
+ .dialog-top button.round:hover,.routing button:not(:disabled):hover,.test-actions button.glass:not(:disabled):hover{background:var(--choice);color:var(--accent)}
+}
+dialog p.intro{border:0;padding:0;margin-bottom:14px}
 .tip{gap:14px;margin:18px 0;align-items:flex-start}
 .tip h3{font-size:16px;font-weight:600;line-height:1.35}
 .tip p,dialog>p{font-size:14px;line-height:1.55;margin-top:4px;color:var(--sub)}
@@ -132,7 +155,7 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
  .hero-inner{min-height:170px;padding:18px 28px}
  .hero .power{margin-top:17px}
  h1{font-size:31px;margin:5px 0}
- .panels{margin-top:19px}
+ .panels{margin-top:2px}
  .row{min-height:68px;padding:9px 0}
  .foot{margin-top:12px}
 }
@@ -140,9 +163,6 @@ dialog>p{border-top:1px solid var(--line);padding-top:15px;font-size:13px}
 .picker .choose{position:absolute;inset:0;width:100%;height:100%;padding:0;border-radius:12px}
 .picker .chevron{stroke-width:2}
 .picker .choose:disabled{cursor:default}
-#chooser{width:min(94%,460px);padding:20px 18px;max-height:84vh;max-height:84dvh}
-#chooser .dialog-top{top:-20px;margin:-20px -18px 0;padding:16px 18px 10px;z-index:1}
-#chooser .dialog-top h2{font-size:20px}
 #chooser .advice{font-size:13px;color:var(--sub);line-height:1.5;margin:0 3px 12px}
 .option{display:flex;gap:12px;justify-content:flex-start;width:100%;min-height:62px;border-radius:16px;padding:10px 12px;text-align:left;white-space:normal}
 .option+.option{margin-top:3px}
@@ -169,8 +189,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
  header{display:contents}
  .brand{grid-area:foot;align-self:center;margin:8px 0 0 3px;font-size:0;gap:0;width:28px}
  .mark{width:28px;height:28px}
- .tools{grid-area:tools;margin:8px 0 0}
- .tools{gap:3px}
+ .tools{grid-area:tools;margin:8px 0 0;gap:3px}
  .tools button{font-size:13px;padding:0 10px;gap:5px}
  .tools button,.tools a{box-shadow:none;border:0;background:none;color:var(--accent)}
  .tools a{width:44px}
@@ -182,11 +201,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
  .hero p{font-size:12px;line-height:1.4;max-width:63%}
  .hero .power{min-height:44px;margin-top:12px;font-size:13px;padding:0 15px;gap:6px}
  .speaker{width:48%;max-width:210px;height:auto;max-height:99%;top:50%;transform:translateY(-49%);right:0}
- .wave{width:133%;left:-20%}
+ .wave{width:115%;left:-4%;opacity:.85}
  .notice{grid-area:notice;margin-top:9px;font-size:13px;padding:10px 12px}
  #settings{grid-area:settings}
- .panels{grid-template-columns:minmax(0,1fr);gap:13px;margin-top:13px}
- .row{min-height:clamp(49px,13.6vw,62px);padding:4px 0;gap:12px}
+ .panels{grid-template-columns:minmax(0,1fr);gap:0;margin-top:0}
+ .row{min-height:clamp(46px,12.5vw,58px);padding:4px 0;gap:12px}
  .row+.row:before{left:46px}
  .tile{width:34px;height:34px;border-radius:9px}
  .tile svg{width:22px;height:22px}
@@ -195,25 +214,19 @@ main.wait #working{display:flex;align-items:center;gap:9px}
  h2{font-size:14px;font-weight:570;margin:0 6px 7px;color:var(--sub)}
  .foot{grid-area:foot;margin:8px 0 0 39px;display:block;font-size:12px}
  .foot .hint svg{display:none}
- .foot>span:last-child{display:block;font-size:10.5px;margin:2px 0 0}
- #chooser,#guide{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom))}
- #chooser .dialog-top,#guide .dialog-top{z-index:1;top:-20px;margin:-20px -16px 6px;padding:12px 16px 8px}
- #chooser .dialog-top h2,#guide .dialog-top h2{font-size:21px;color:var(--ink)}
+ .foot>span:last-child{display:block;font-size:11px;margin:2px 0 0}
+ dialog{--gutter:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));--lower:max(18px,env(safe-area-inset-bottom));
+  margin:auto 0 0;width:100%;max-width:100%;max-height:min(92dvh,calc(100dvh - env(safe-area-inset-top) - 8px));border-radius:26px 26px 0 0}
+ .dialog-top{padding-block:12px 8px}
+ .dialog-top h2{font-size:20px}
  #guide .tip{margin-block:14px}
 }
 @media(max-width:359px){
  .row{gap:8px}.group{padding:0 12px}
  .label small{font-size:11.5px}
  .tools button span{display:none}.tools button{width:44px;padding:0}
-}
-@media(max-width:359px){
  main{padding-top:4px;padding-bottom:max(3px,env(safe-area-inset-bottom))}
- .hero-inner{min-height:117px;padding:7px 13px}
- .hero .power{margin-top:5px}
  h1{font-size:21px;margin:1px 0}
- .hero p{font-size:11px}
- .panels{margin-top:6px;gap:6px}
- .panels h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
  .row{min-height:44px;padding:2px 0}
  .label small,.value{font-size:11px;margin-top:1px}
  .foot,.tools,.brand{margin-top:0}
@@ -226,10 +239,6 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 #bluetooth-button .chevron{color:var(--muted)}
 #bluetooth-button .manage{font-size:14px;color:var(--accent)}
 #bt-summary{font-variant-numeric:tabular-nums}
-#bt-panel{width:min(94%,450px);padding:20px;background:var(--paper)}
-#bt-panel .dialog-top{z-index:1;background:var(--paper);top:-20px;margin:-20px -20px 8px;padding:12px 20px 8px}
-#bt-panel .dialog-top .round{background:var(--panel)}
-#bt-panel .dialog-top h2{color:var(--ink);font-size:21px}
 @media(min-width:721px){
  .panels section:first-child .row{min-height:66px;padding-block:9px}
  .panels section:nth-child(2) .row{min-height:88px}
@@ -240,12 +249,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 }
 @media(max-width:720px){
  #bluetooth-button .manage{font-size:13px}
- #bt-panel{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(22px,env(safe-area-inset-bottom))}
- #bt-panel .dialog-top{margin-inline:-16px;padding-inline:16px}
 }
 @media(max-width:359px){
- #bt-panel{padding-inline:12px}
- #bt-panel .dialog-top{margin-inline:-12px;padding-inline:12px}
+ dialog{--gutter:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
  #bluetooth-button .manage{display:none}
 }
 #bt-panel h3{font-size:17px;font-weight:620;line-height:1.5}
@@ -261,7 +267,6 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 .bt-line.ok span{color:var(--accent)}
 #bt-recheck{margin:12px auto 0;display:flex;color:var(--accent)}
 #bt-panel>p{padding:0;border:0;margin:6px 0;font-size:13px}
-#diagnostics .dialog-top{z-index:2}
 #diagnostics dl{margin:10px 0 12px}
 #diagnostics dl div{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:43px;padding:8px 0;font-size:14px}
 #diagnostics dl div+div{border-top:1px solid var(--line)}
@@ -269,20 +274,28 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 #diagnostics dd{margin:0;text-align:right;font-weight:550;overflow-wrap:anywhere}
 #diag-signal{color:var(--accent)}
 #diagnostics p{border:0;padding:0}
+#diagnostics .dialog-top{z-index:3}
 #diagnostics #diag-tip{border-radius:16px;background:var(--choice);padding:12px;color:var(--ink);margin:8px 0 15px;line-height:1.6}
 #diag-tabs,.test-actions,.route-actions{display:flex;align-items:center;justify-content:center;gap:8px}
 #diag-tabs{background:var(--paper);padding:3px;border-radius:16px;gap:3px}
 #diag-tabs button{flex:1 1 0;min-width:0;padding:0;border-radius:13px;color:var(--sub)}
 #diag-tabs button[aria-pressed=true]{background:var(--panel);box-shadow:var(--shadow);color:var(--ink)}
 .mic-row{display:flex;align-items:center;gap:10px;min-height:46px;font-size:14px;border-top:1px solid var(--line)}
-.mic-row>span{flex:none}
+.mic-row>span{flex:none;display:flex;align-items:center;gap:5px}
+.mic-row>span svg{color:var(--sub)}
+#mic-choose{margin-left:auto;min-width:0;color:var(--accent);padding:0;justify-content:flex-end;gap:4px}
+#mic-choose span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#mic-choose:disabled{opacity:1;color:var(--sub)}
+#mic-choose:disabled svg{display:none}
+#mic-choose:not(:disabled):hover span{text-decoration:underline;text-underline-offset:3px}
+#mic-choose:not(:disabled):focus-visible{border-radius:9px}
 #mic-input{flex:1;min-width:0;padding:0 4px;min-height:44px;background:transparent;border:0;text-align-last:right;color:var(--accent);font-size:16px;text-overflow:ellipsis}
 #mic-input:disabled{color:var(--sub);opacity:1}
 #mic-input option{background:var(--panel);color:var(--ink)}
 #diagnostics #tone-tip{margin:0 0 12px;color:var(--sub);font-size:13px;line-height:1.5}
 .test-actions{display:grid;grid-template-columns:1fr 1fr;margin:0}
 #output-check-all{grid-column:1/-1}
-#test-tone{background:#0864dc;color:white;border-radius:99px}
+#test-tone{color:white}
 #test-tone:disabled{opacity:.42}
 #diagnostics #diag-result{margin:10px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:720px){
@@ -290,16 +303,14 @@ main.wait #working{display:flex;align-items:center;gap:9px}
  #diagnostics dl{margin:5px 0 8px}
  #diagnostics #diag-tip{padding:9px 11px;margin:6px 0 10px;font-size:13px;line-height:1.5}
 }
-.test-actions button{color:var(--accent);padding:0 13px}
+.test-actions button{color:var(--accent);padding:0 8px;min-width:0}
+.test-actions button.glass{box-shadow:inset 0 0 0 1px var(--line);background:var(--panel)}
 #diag-result{min-height:3.1em;margin:10px 0 0;text-align:center}
-.routing{position:relative;display:flex;align-items:center;justify-content:space-between;margin:0 6px 11px}
+.routing{display:flex;align-items:center;justify-content:space-between;margin:0 6px;min-height:44px}
+.routing button{color:var(--accent);font-size:14px;padding:0 8px;margin-right:-8px;gap:5px}
+.routing button:active{background:var(--press)}
 .routing h2{margin:0}
-#assign-open{position:absolute;right:-4px;color:var(--accent);font-size:14px;padding:0 4px 0 10px;gap:5px}
 #assign-count{font-size:12px;font-weight:550;line-height:20px;padding:0 7px;border-radius:99px;background:var(--choice)}
-#assign{width:min(94%,460px);background:var(--paper);padding:20px}
-#assign .dialog-top{z-index:1;top:-20px;margin:-20px -20px 0;padding:14px 20px 6px;background:var(--paper)}
-#assign .dialog-top button{background:var(--panel)}
-#assign .dialog-top h2{color:var(--ink);font-size:21px}
 #assign p{border:0;padding:0;overflow-wrap:anywhere}
 #assign .group{padding:0 14px;margin:14px 0 12px}
 #assign .row{min-height:62px;align-items:center;justify-content:flex-start;width:100%;text-align:left;border-radius:12px;padding:10px 0}
@@ -309,25 +320,19 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 #assign .row .chevron{color:var(--muted)}
 #assign .row[data-pinned] small{color:var(--accent)}
 #assign .row[data-missing] small{color:var(--alert)}
-.route-actions{margin-top:16px;justify-content:space-between}
+.route-actions{justify-content:space-between}
 #assign-reset{padding:0 5px;color:var(--accent)}
 #assign-save{min-width:102px}
 @media(max-width:720px){
  .tools #help span{display:none}
  .tools #help{width:44px;padding:0}
- #diagnostics{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 18px max(22px,env(safe-area-inset-bottom))}
- #diagnostics .dialog-top{top:-20px;margin:-20px -18px 0;padding:14px 18px 6px}
- .routing{margin:0 6px 10px}
- #assign-open{font-size:13px}
- #assign{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom))}
- #assign .dialog-top{margin-inline:-16px;padding-inline:16px}
+ .routing button{font-size:13px}
 }
 @media(max-width:359px){
- .routing{margin:0}
- .routing.ready+.group .picker:first-child{margin-right:95px}
- #assign-open{z-index:1;top:0;right:9px;padding-inline:3px;gap:3px;font-size:12px}
+ .routing{margin:0 4px}
+ .routing button{font-size:12px;padding-inline:4px;margin-right:-4px;gap:3px}
  #assign-count{padding:0 4px}
- .test-actions button{padding:0 10px;font-size:13px}
+ .test-actions button{padding:0 3px;font-size:13px}
 }
 @media(max-width:389px){.tools #diagnose span{display:none}.tools #diagnose{width:44px;padding:0}}
 /* Keep a single reachable slider even when all three outputs are in use. */
@@ -349,39 +354,71 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 .level input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:1px solid #182d5114;border-radius:50%;background:white;box-shadow:0 2px 6px #13274c36,0 1px 2px #13274c17}
 .level input::-moz-range-thumb{width:23px;height:23px;border:1px solid #182d5114;border-radius:50%;background:white;box-shadow:0 2px 6px #13274c36}
 .level input:active::-webkit-slider-thumb{box-shadow:0 0 0 6px var(--choice),0 2px 6px #13274c36}
-#mixer:not(:empty)~#settings .panels{margin-top:16px}
 @media(max-width:720px){
  #mixer{margin-top:9px;padding:0 13px 0 3px}
  .level{gap:9px;font-size:13px}
- .level .output-label{font-size:13px;margin-left:-7px}
- .level .output-label span{max-width:9ch}
- #mixer:not(:empty)~#settings .panels{margin-top:10px;gap:10px}
- .row{min-height:clamp(46px,12.5vw,58px)}
+ .level .output-label{font-size:13px;margin-left:-7px;flex:0 1 auto}
+ .level .output-label span{max-width:11ch}
 }
 @media(max-width:359px){
- .row{min-height:44px}
- #mixer:not(:empty)~#settings .panels{margin-top:6px;gap:6px}
- main:has(#mixer:not(:empty)){grid-template-areas:"status status" "notice notice" "settings settings" "volume tools"}
- main:has(#mixer:not(:empty)) :is(.foot,.brand){display:none}
+ #assign-count{line-height:17px;font-size:11px}
+ .hero p{display:none}
+ .hero-inner{min-height:86px;padding:4px 12px}
+ .hero .status{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .hero h1{margin-top:0}
+ .hero .power{margin-top:4px}
  #mixer{margin:0;padding:0 3px 0 0;box-shadow:none;background:none}
- .level{gap:3px;font-size:11px}
- .level .output-label{position:absolute;top:5px;right:10px;z-index:2;min-height:36px;color:var(--hero-ink)}
+ main{grid-template-areas:"status status" "notice notice" "settings settings" "volume tools"}
+ main :is(.foot,.brand){display:none}
+ .level{gap:3px;font-size:12px}
+ .level .output-label{margin:0}
  .level .output-label:disabled{display:none}
- .level .output-label:not(:disabled){background:var(--glass);border:1px solid var(--stroke);padding:0 7px}
+}
+@media(max-width:359px) and (max-height:574px){
+ .tools{gap:0}
+ .level:not(:only-child){position:relative;gap:2px}
+ .level:not(:only-child) .silence{padding-bottom:13px}
+ .level:not(:only-child) output{position:absolute;bottom:3px;left:0;width:44px;line-height:13px;text-align:center;pointer-events:none;font-size:11px}
+ .level:not(:only-child) .output-label{min-width:44px;max-width:62px;gap:0;font-size:12px}
+ .level:not(:only-child) .output-label svg{width:12px;flex:none}
+}
+@media(max-width:359px) and (min-height:575px){
+ .hero-inner{min-height:125px;padding:7px 13px}
+ .hero .status{position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+ .hero p{display:block;font-size:11px}
+ main{grid-template-areas:"status status" "volume volume" "notice notice" "settings settings" "foot tools"}
+ main .brand{display:flex}
+ main .foot{display:block}
 }
 @media(min-width:721px) and (max-height:660px){
  #mixer{margin-top:7px;padding-block:0}
- #mixer:not(:empty)~#settings .panels{margin-top:11px}
  .hero-inner{min-height:148px;padding:11px 28px}
  .hero .power{margin-top:8px}
  .foot{margin-top:8px}
 }
-@media(min-width:360px) and (max-width:400px){
- .panels .row{min-height:46px}
- .foot,.tools,.brand{margin-top:2px}
- .hero-inner{min-height:140px;padding-block:9px}
- .hero .power{margin-top:9px}
+/* Keep controls at the same position when the mobile toolbar changes height. */
+@media(min-width:360px) and (max-width:720px){
+ .panels .row{min-height:clamp(45px,6vw + 22px,57px);padding-block:2px}
+ .foot,.tools,.brand{margin-top:1px}
+ .hero-inner{min-height:clamp(134px,38vw - 10px,169px);padding-block:7px}
+ .hero .power{margin-top:7px}
 }
+@media(min-width:360px) and (max-width:720px) and (max-height:658px){
+ .panels .row{min-height:44px}
+ .panels .label small,.panels .value{margin-top:1px}
+ main{padding-top:5px}
+ .hero-inner{min-height:113px;padding-block:5px}
+ .hero h1{font-size:23px;margin-block:3px 1px}
+ .hero .power{margin-top:4px}
+ #mixer{margin-top:6px}
+}
+@media(max-width:359px),(max-width:720px) and (max-height:636px){
+ .panels{position:relative;gap:4px;padding-top:44px}
+ .panels h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+ .routing{position:absolute;top:0;right:8px}
+ .routing.room-heading{left:8px;right:auto}
+}
+@media(min-width:721px) and (max-height:595px){main{padding-block:7px}}
 @media(min-width:721px) and (max-height:660px){
  header{margin-bottom:10px}
  .hero-inner{padding-block:9px}
@@ -389,22 +426,12 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 @media(min-width:721px) and (min-height:661px) and (max-height:760px){
  main{padding-block:16px}
  header{margin-bottom:15px}
- .hero-inner{padding-block:16px;min-height:186px}
+ .hero-inner{padding-block:14px;min-height:180px}
+ .hero .power{margin-top:14px}
 }
 @media(forced-colors:active){.level input{appearance:auto}}
-#rooms-open{position:absolute;right:-4px;padding:0 4px 0 10px;font-size:14px;color:var(--accent)}
-#rooms-open[data-enabled]::before{content:"";width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:6px}
-@media(max-width:720px){#rooms-open{font-size:13px}}
-@media(max-width:359px){
- #rooms-open{top:0;right:74px;z-index:1;font-size:12px;padding:0 4px}
- .room-heading~.group .row:first-child .label small{display:none}
- .room-heading~.group .row:first-child .label{margin-right:82px}
-}
-#rooms{width:min(94%,464px);background:var(--paper);padding:20px}
-#rooms .dialog-top{z-index:1;top:-20px;margin:-20px -20px 0;padding:14px 20px 6px;background:var(--paper)}
-#rooms .dialog-top h2{font-size:21px}
-#rooms .round{background:var(--panel)}
-#rooms p{font-size:13px;line-height:1.55;color:var(--sub);margin:8px 0 12px}
+#rooms-open[data-enabled]::before{content:"";width:7px;height:7px;background:#17b86b;border-radius:50%;margin-right:2px}
+#rooms p{border:0;padding:0;font-size:13px;line-height:1.55;color:var(--sub);margin:8px 0 12px}
 #rooms .group{padding:0 14px;box-shadow:none;border-radius:18px}
 #rooms .row{min-height:55px;padding:7px 0}
 #rooms .row:before{left:0}
@@ -420,18 +447,26 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 #rooms-options summary{cursor:pointer;line-height:44px;font-size:14px;color:var(--accent)}
 #rooms-options{border-top:1px solid var(--line);padding-bottom:2px}
 #rooms-delay{display:flex;background:var(--paper);padding:3px;gap:3px;border-radius:14px}
-#rooms-delay button{flex:1;min-height:40px;font-size:14px;border-radius:12px;padding:0 3px}
+#rooms-delay button{flex:1;min-height:44px;font-size:14px;border-radius:12px;padding:0 3px}
 #rooms-delay button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px #0e25471a;color:var(--accent)}
-#rooms-trim{width:100%;margin:2px 0;accent-color:var(--accent);height:34px}
+#rooms-trim{width:100%;margin:2px 0;accent-color:var(--accent);height:44px}
 #rooms-label{display:flex;justify-content:space-between;font-size:14px;margin-top:15px}
 #rooms-info{overflow-wrap:anywhere}
 #rooms-save{min-width:116px}
-#rooms a{color:var(--accent)}
-#rooms .route-actions{position:sticky;bottom:-20px;background:var(--paper);margin:0 -4px -10px;padding:8px 4px 12px}
-@media(max-width:720px){
- #rooms{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;padding:20px 16px max(22px,env(safe-area-inset-bottom))}
- #rooms .dialog-top{margin-inline:-16px;padding-inline:16px}
+#rooms-save.remove{background:#c13531}
+#rooms-info.searching{display:flex;align-items:center;gap:8px}
+#rooms-info.searching::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--switch);border-top-color:var(--accent);animation:spin .7s linear infinite}
+#rooms-list:empty{display:none}
+#rooms-list:not(:empty){overflow-anchor:none}
+#rooms-list .option+.option{margin-top:6px}
+#rooms a{color:var(--accent);display:inline;padding:0;font-size:inherit}
+#assign .group+p{margin-bottom:14px}
+#rooms .route-actions,#assign .route-actions{
+ position:sticky;bottom:calc(-1 * var(--lower));z-index:1;
+ background:var(--surface);margin:0 calc(-1 * var(--gutter)) calc(-1 * var(--lower));
+ padding:10px var(--gutter) var(--lower);box-shadow:0 -1px 0 var(--line)
 }
+dialog:is(#assign,#rooms){scroll-padding-bottom:calc(65px + var(--lower))}
 </style>
 </head>
 <body>
@@ -505,9 +540,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 {{define "chevron"}}<svg class="glyph chevron" width="20" height="20" aria-hidden="true"><use href="#hp-chevron_right"/></svg>{{end}}
 {{define "power"}}<svg class="glyph" width="20" height="20" aria-hidden="true"><use href="#hp-power_settings_new"/></svg>{{end}}
 {{$running := or .Running .Pending}}
+{{$interrupted := and .Running (not (or .AirPlay .DLNA .MiPlay))}}
 {{$hasHost := false}}{{range .Inputs}}{{if .Selected}}{{$hasHost = true}}{{end}}{{end}}
 {{$hasOutput := false}}{{range .Outputs}}{{if .Selected}}{{$hasOutput = true}}{{end}}{{end}}
-<main data-mode="{{if .Pending}}pending{{else if .Running}}on{{else}}off{{end}}">
+{{define "activity"}}<span class="activity" hidden><svg class="glyph" width="14" height="14" aria-hidden="true"><use href="#hp-graphic_eq"/></svg>接收中</span>{{end}}
+<main data-interrupted="{{if $interrupted}}1{{end}}" data-playing="{{.Playing}}" data-mode="{{if .Pending}}pending{{else if .Running}}on{{else}}off{{end}}">
 <header>
   <div class="brand">
     <span class="mark">{{template "heyplay.svg"}}</span>
@@ -515,7 +552,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   </div>
   <div class="tools">
     <button id="diagnose" class="glass" type="button" aria-label="播放诊断" aria-haspopup="dialog" title="播放诊断">
-      <svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-volume_up"/></svg><span>播放诊断</span>
+      <svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-graphic_eq"/></svg><span>播放诊断</span>
     </button>
     <button id="help" class="glass" type="button" aria-label="投送指南" aria-haspopup="dialog">
       <svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-help"/></svg><span>投送指南</span>
@@ -528,9 +565,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 <section class="hero {{if .Active}}playing{{end}}" aria-label="接收状态">
   {{template "speaker"}}
   <div class="hero-inner">
-    <div class="status"><i></i>{{if .Pending}}正在准备{{else if .Running}}服务已开启{{else}}开启后接收三种协议{{end}}</div>
-    <h1 id="active" aria-live="polite">{{if .Pending}}正在连接{{else if .Running}}{{if .Active}}{{.Active}}{{else}}等待投送{{end}}{{else}}服务已关闭{{end}}</h1>
-    <p id="helptext">{{if .Pending}}正在恢复上次的设置{{else if .Running}}{{if .Active}}正在接收音频{{else}}在投送列表中选择 HeyPlay{{end}}{{else}}也可以直接打开下方的单个协议{{end}}</p>
+    <div class="status"><i></i>{{if .Pending}}正在准备{{else if $interrupted}}暂无可用协议{{else if .Running}}服务已开启{{else}}开启后接收三种协议{{end}}</div>
+    <h1 id="active" aria-live="polite">{{if .Pending}}正在连接{{else if $interrupted}}接收已中断{{else if .Running}}{{if .Active}}{{.Active}}{{else}}等待投送{{end}}{{else}}服务已关闭{{end}}</h1>
+    <p id="helptext">{{if .Pending}}正在恢复上次的设置{{else if $interrupted}}请重新打开下方协议{{else if .Running}}{{if .Active}}正在接收音频{{else}}在投送列表中选择 HeyPlay{{end}}{{else}}也可以直接打开下方的单个协议{{end}}</p>
     {{if $running}}
       <button class="power glass stop" name="action" value="stop" type="submit" form="settings" formnovalidate>{{template "power"}}停止服务</button>
     {{else}}
@@ -546,14 +583,15 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </div>{{end}}</section>
 <div id="notice" class="notice" role="status" {{if and (not .Problem) (not .Failed) .Outputs .Inputs}}hidden{{end}}>
   <svg class="glyph" width="20" height="20" aria-hidden="true"><use href="#hp-error"/></svg>
-  <span>{{if .Problem}}{{.Problem}}{{else if .Failed}}{{.Message}}{{else if not .Outputs}}没有可用的音频输出，请检查音箱连接与声卡权限{{else if not .Inputs}}没有可用的局域网接口，请检查网络{{end}}</span>
+  <span>{{if .Problem}}{{.Problem}}{{else if .Failed}}{{.Message}}{{else if not .Outputs}}无可用音箱，请检查连接和声卡权限{{else if not .Inputs}}没有可用的局域网接口，请检查网络{{end}}</span>
 </div>
 <form id="settings" method="post" autocomplete="off" action="/app/heyplay/control">
   <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="rev" value="{{.Revision}}">
+  <input type="hidden" name="inventory" value="{{.Inventory}}">
   <input type="hidden" name="classic" value="{{if .Classic}}1{{else}}0{{end}}">
-  <input type="hidden" name="airplay_output" data-route="airplay" value="{{with .Routes}}{{.AirPlay}}{{end}}" data-label="{{with .RouteLabels}}{{.AirPlay}}{{end}}">
-  <input type="hidden" name="dlna_output" data-route="dlna" value="{{with .Routes}}{{.DLNA}}{{end}}" data-label="{{with .RouteLabels}}{{.DLNA}}{{end}}">
-  <input type="hidden" name="miplay_output" data-route="miplay" value="{{with .Routes}}{{.MiPlay}}{{end}}" data-label="{{with .RouteLabels}}{{.MiPlay}}{{end}}">
+  <input type="hidden" name="airplay_output" data-route="airplay" data-replaced="{{if .Replaced.airplay}}1{{end}}" value="{{with .Routes}}{{.AirPlay}}{{end}}" data-label="{{with .RouteLabels}}{{.AirPlay}}{{end}}">
+  <input type="hidden" name="dlna_output" data-route="dlna" data-replaced="{{if .Replaced.dlna}}1{{end}}" value="{{with .Routes}}{{.DLNA}}{{end}}" data-label="{{with .RouteLabels}}{{.DLNA}}{{end}}">
+  <input type="hidden" name="miplay_output" data-route="miplay" data-replaced="{{if .Replaced.miplay}}1{{end}}" value="{{with .Routes}}{{.MiPlay}}{{end}}" data-label="{{with .RouteLabels}}{{.MiPlay}}{{end}}">
   <button type="submit" id="commit" name="action" value="quick" formnovalidate hidden></button>
   <fieldset class="panels" aria-label="接收设置" {{if .Pending}}disabled{{end}}>
     <section>
@@ -565,17 +603,17 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       <div class="group">
         <label class="row">
           {{template "air"}}
-          <span class="label"><b>AirPlay</b><small id="air-mode">{{if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2{{end}}</small></span>
+          <span class="label"><b>AirPlay{{template "activity"}}</b><small id="air-mode">{{if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2{{end}}</small></span>
           <input type="checkbox" name="airplay" value="1" {{if .AirPlay}}checked{{end}}>
         </label>
         <label class="row">
           {{template "dl"}}
-          <span class="label"><b>DLNA</b><small>网易云音乐、QQ 音乐等</small></span>
+          <span class="label"><b>DLNA{{template "activity"}}</b><small>网易云音乐、QQ 音乐等</small></span>
           <input type="checkbox" name="dlna" value="1" {{if .DLNA}}checked{{end}}>
         </label>
         <label class="row">
           {{template "mi"}}
-          <span class="label"><b>小米妙播</b><small>小米手机与平板 · 实验性</small></span>
+          <span class="label"><b>小米妙播{{template "activity"}}</b><small>小米手机与平板 · 实验性</small></span>
           <input type="checkbox" name="miplay" value="1" {{if .MiPlay}}checked{{end}}>
         </label>
         {{block "bt-row" .}}
@@ -623,7 +661,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 </form>
 <div class="foot">
   <span class="hint"><svg class="glyph" width="17" height="17" aria-hidden="true"><use href="#hp-volume_up"/></svg>音量仅影响 HeyPlay</span>
-  <span>HeyPlay 1.3.1</span>
+  <span>HeyPlay 1.3.2</span>
 </div>
 <div id="working" class="glass" role="status">正在更新…</div>
 </main>
@@ -644,11 +682,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
 <template id="rooms-config"><span data-delay="{{.Group.Delay}}" data-trim="{{.Group.Trim}}" data-local="{{.Group.Local}}">{{range .Group.Members}}<i data-id="{{.ID}}">{{.Name}}</i>{{end}}</span></template>
 <dialog id="rooms" aria-labelledby="rooms-title">
   <div class="dialog-top"><h2 id="rooms-title">小爱音箱组合</h2><button type="button" class="round" aria-label="关闭组合设置"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
-  <p>实验功能 · 选择同一局域网内支持妙播的音箱。想和 HomePod 一起听，请在苹果设备的隔空播放菜单里同时勾选 HeyPlay 和 HomePod。</p>
+  <p>选择同一局域网内支持妙播的小爱音箱。使用 AirPlay 2 投送到 HeyPlay 时，组合会一起播放。</p>
   <button type="button" id="rooms-find">搜索附近的小爱音箱</button>
   <div id="rooms-list" role="group" aria-label="可选音箱"></div>
   <p id="rooms-info" role="status"></p>
-  <div class="group">
+  <div class="group" id="rooms-settings" hidden>
     <label class="row"><span class="label"><b>NAS 音箱也播放</b><small>关闭后，这组投送只发给小爱</small></span><input id="rooms-local" type="checkbox"></label>
     <details id="rooms-options"><summary>同步校准</summary>
       <div id="rooms-delay" role="group" aria-label="播放缓冲">
@@ -659,8 +697,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       <p>断续时增大缓冲。小爱比 HomePod 慢就向右调，快就向左调。不同机型的实际延迟可能不同。</p>
     </details>
   </div>
-  <p>保存组合将优先使用 AirPlay 2，跟随该路输出音量。应用更改会短暂中断接收，请先调低音箱音量。<a href="/app/heyplay/group-source" target="_blank" rel="noopener noreferrer">发送组件源码</a></p>
-  <div class="route-actions">
+  <p>想与 HomePod 一起播放，在苹果设备的隔空播放菜单同时选中 HeyPlay 和 HomePod。不同音箱的延迟可能不同。</p>
+  <p>组合为实验功能，更改时会短暂中断接收。请先调低音量。<a href="/app/heyplay/group-source" target="_blank" rel="noopener noreferrer">发送组件源码</a></p>
+  <div class="route-actions" id="rooms-actions" hidden>
     <button id="rooms-clear" type="button">取消全选</button>
     <button id="rooms-save" type="button" class="primary" disabled>应用组合</button>
   </div>
@@ -674,7 +713,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     <button type="button" class="row" data-protocol="miplay" aria-haspopup="dialog">{{template "mi"}}<span class="label"><b>小米妙播</b><small></small></span>{{template "chevron"}}</button>
         <label class="row">
           {{template "air"}}
-          <span class="label"><b>AirPlay 1 兼容模式</b><small id="air-pref">{{if .Classic}}仅使用AirPlay 1{{else if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2{{end}}</small></span>
+          <span class="label"><b>AirPlay 1 兼容模式</b><small id="air-pref">{{if .Classic}}仅使用 AirPlay 1{{else if .AirLabel}}{{.AirLabel}}{{else}}优先 AirPlay 2{{end}}</small></span>
           <input type="checkbox" id="use-classic" value="1" {{if .Classic}}checked{{end}}>
         </label>
   </div>
@@ -700,22 +739,23 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     <div><dt>网络接口</dt><dd id="diag-host">—</dd></div>
   </dl>
   <p id="diag-tip">正在读取接收状态…</p>
-  <label class="mic-row" for="mic-input">
-    <span>飞牛麦克风</span>
-    <select id="mic-input" aria-describedby="tone-tip" autocomplete="off" disabled><option value="">关闭</option></select>
-  </label>
+  <div class="mic-row">
+    <span id="mic-name"><svg class="glyph" width="18" height="18" aria-hidden="true"><use href="#hp-mic"/></svg>飞牛麦克风</span>
+    <button type="button" id="mic-choose" aria-labelledby="mic-name mic-value" aria-haspopup="dialog" aria-controls="chooser" hidden disabled><span id="mic-value">关闭</span>{{template "chevron"}}</button>
+    <select id="mic-input" aria-label="飞牛麦克风" aria-describedby="tone-tip" autocomplete="off" disabled><option value="">关闭</option></select>
+  </div>
   <p id="tone-tip">仅播放测试音时可选用飞牛的录音输入。</p>
   <div class="test-actions">
     <button type="button" class="glass" id="output-check" disabled>静音检查输出</button>
-    <button type="button" id="test-tone" aria-describedby="tone-tip" disabled>播放测试音</button>
+    <button type="button" class="primary" id="test-tone" aria-describedby="tone-tip" disabled>播放测试音</button>
     <button type="button" class="glass" id="output-check-all" disabled hidden>同时静音检查全部</button>
   </div>
   <p role="status" id="diag-result">静音检查不发声，也不会启用麦克风。</p>
 </dialog>
 <dialog id="guide" aria-labelledby="title">
   <div class="dialog-top"><h2 id="title">投送指南</h2><button type="button" id="dismiss" class="round" aria-label="关闭指南"><svg class="glyph" width="21" height="21" aria-hidden="true"><use href="#hp-close"/></svg></button></div>
-  <p style="border:0;padding:0">将手机或电脑接入 NAS 所在的可信局域网。点击「开启服务」会开启全部协议，也可以直接点开单项。在下列入口中选择 <strong>HeyPlay</strong>。</p>
-  <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。默认优先 AirPlay 2，启动失败会自动回到AirPlay 1。若搜索或投送异常，请在「按协议分配」中开启AirPlay 1 兼容模式。切换模式会重启接收，建议空闲时操作。</p></div></div>
+  <p class="intro">把手机或电脑接入 NAS 所在的可信局域网。点击「开启服务」或单独开启所需协议，在以下入口选择 <strong>HeyPlay</strong>。</p>
+  <div class="tip">{{template "air"}}<div><h3>AirPlay</h3><p>在 iPhone 或 Mac 控制中心打开「隔空播放」。默认优先 AirPlay 2，时钟不可用时默认回退到 AirPlay 1。找不到设备时，先在「按协议分配」中试用 AirPlay 1 兼容模式。切换模式会重启接收。</p></div></div>
   <div class="tip">{{template "dl"}}<div><h3>DLNA</h3><p>在支持 DLNA 的音乐应用中选择设备投放。iPhone 需要允许音乐应用访问本地网络。</p></div></div>
   <div class="tip">{{template "mi"}}<div><h3>小米妙播</h3><p>在支持妙播的小米设备上，从控制中心选择音频设备。此功能仍在实验中。</p></div></div>
   <p>先选择默认音箱和网卡，再点「按协议分配」为各协议指定音箱。多只 USB 音箱和 3.5 mm 模拟输出可以分别接收不同的投送。</p>
@@ -749,6 +789,14 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const subtitle=toggle.closest('.row').querySelector('small');
     return {key,input,toggle,row,subtitle,hint:subtitle.textContent,title:row.querySelector('b').textContent};
   });
+  function showSources(keys){
+    const active=(keys||'').split(' ');
+    for(const r of outputs){
+      const badge=r.toggle.closest('.row').querySelector('.activity');
+      badge.hidden=!active.includes(r.key);
+    }
+  }
+  showSources($('main').dataset.playing);
   const idleNote=resultOut.textContent;
   if(!dialogs){$('#help').hidden=true;$('#diagnose').hidden=true}
   if(dialogs){
@@ -774,6 +822,19 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     el.textContent=content;
     return el;
   }
+  // Use the same single-selection list for routes, volume and microphone.
+  function option(label,detail,selected,icon){
+    const b=text('button','option',''),copy=text('span','label',''),check=text('span','check','');
+    b.type='button';
+    b.setAttribute('aria-pressed',String(selected));
+    copy.append(text('b','',label));
+    if(detail)copy.append(text('small','',detail));
+    check.setAttribute('aria-hidden','true');
+    if(selected)check.append($('#checkmark').content.cloneNode(true));
+    if(icon)b.append(icon.cloneNode(true));
+    b.append(copy,check);
+    return b;
+  }
   // Keep the requested action in this picker only. Closing it cancels the
   // intent, so a later change to a device cannot silently start a service.
   function choose(select, intent=null, route=null){
@@ -785,31 +846,20 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const choices=Array.from(select.options).filter(o=>o.value&&!o.disabled);
     if(route)choices.unshift({value:'',textContent:'跟随默认输出'});
     for(const item of choices){
-      const isCurrent=route?route.draft===item.value:item.selected;
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='option';
-      button.setAttribute('aria-pressed',String(isCurrent));
-      const icon=select.closest('.picker').querySelector('.tile').cloneNode(true);
-      icon.setAttribute('aria-hidden','true');
-      const label=text('span','label','');
+      const isCurrent=route?route.draft===item.value&&!replaced(route):item.selected;
       const parts=item.textContent.split(' · ');
       const prefix=parts.length>1?parts.shift():'';
       const full=parts.join(' · ');
       const name=full.split(' (hw:')[0];
       const detail=!item.value?outputName(speaker.value):
         audio?[prefix,full.slice(name.length).replace(/[()]/g,'').trim()].filter(Boolean).join(' · '):full;
-      label.append(text('b','',audio?name:prefix||full));
-      if(detail&&(audio||prefix))label.append(text('small','',detail));
-      const check=text('span','check','');
-      if(isCurrent)check.append($('#checkmark').content.cloneNode(true));
-      check.setAttribute('aria-hidden','true');
-      button.append(icon,label,check);
+      const button=option(audio?name:prefix||full,(audio||prefix)?detail:'',isCurrent,select.closest('.picker').querySelector('.tile'));
       button.onclick=()=>{
         chooser.close();
         if(isCurrent)return;
         if(route){
           route.draft=item.value;
+          route.confirmed=route.input.dataset.replaced==='1'&&item.value===route.input.value;
           showDraft();
           return;
         }
@@ -862,21 +912,26 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   // close independently, leaving the other draft choices intact.
   const classic=$('#use-classic');
   classic.onchange=showDraft;
+  function replaced(r){
+    return r.input.dataset.replaced==='1'&&r.draft===r.input.value&&!r.confirmed;
+  }
   function showDraft(){
-    $('#air-pref').textContent=classic.checked?'仅使用AirPlay 1':outputs.find(r=>r.key==='airplay').hint.startsWith('AirPlay 1')?outputs.find(r=>r.key==='airplay').hint:'优先 AirPlay 2';
+    const liveHint=outputs.find(r=>r.key==='airplay').hint;
+    const fallback=settings.elements.classic.value!=='1'&&liveHint.startsWith('AirPlay 1');
+    $('#air-pref').textContent=classic.checked?'仅使用 AirPlay 1':fallback?liveHint:'优先 AirPlay 2';
     let changed=classic.checked!==(settings.elements.classic.value==="1"), pinned=false, offline=false;
     for(const r of outputs){
-      const absent=!!r.draft&&!Array.from(speaker.options).some(o=>o.value===r.draft&&!o.disabled);
-      changed ||= r.draft!==r.input.value;
+      const absent=replaced(r)||(!!r.draft&&!Array.from(speaker.options).some(o=>o.value===r.draft&&!o.disabled));
+      changed ||= r.confirmed||r.draft!==r.input.value;
       pinned ||= !!r.draft;
       offline ||= absent;
       r.row.toggleAttribute('data-pinned',!!r.draft);
       r.row.toggleAttribute('data-missing',absent);
-      r.row.querySelector('small').textContent=r.draft?outputName(r.draft,r.input.dataset.label):'跟随默认输出';
+      r.row.querySelector('small').textContent=replaced(r)?'音箱已变化，请重新选择':r.draft?outputName(r.draft,r.input.dataset.label):'跟随默认输出';
     }
     $('#assign-reset').disabled=!pinned;
     $('#assign-save').disabled=!changed||offline;
-    $('#assign-notice').textContent=offline?'请重新选择离线音箱。':mode==='on'?'应用更改会短暂中断接收。':'保存分配不会开启服务。';
+    $('#assign-notice').textContent=offline?'请重新选择离线或已变化的音箱。':outputs.some(r=>r.confirmed)?'更换后音量从 30% 开始。':mode==='on'?'应用更改会短暂中断接收。':'保存分配不会开启服务。';
   }
   assignOpen.onclick=()=>{
     if(posting||stale||mode==='pending')return;
@@ -886,14 +941,14 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     }
     $('#assign-default').textContent='默认输出 · '+outputName(speaker.value);
     classic.checked=settings.elements.classic.value==='1';
-    for(const r of outputs)r.draft=r.input.value;
+    for(const r of outputs){r.draft=r.input.value;r.confirmed=false}
     showDraft();
     assign.showModal();
     assign.scrollTop=0;
   };
   for(const r of outputs)r.row.onclick=()=>choose(speaker,null,r);
   $('#assign-reset').onclick=()=>{
-    for(const r of outputs)r.draft='';
+    for(const r of outputs){r.draft='';r.confirmed=false}
     showDraft();
   };
   $('#assign-save').onclick=()=>{
@@ -912,9 +967,17 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     buffers.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.ms)===delay)));
     $('#rooms-ms').textContent=(+trim.value>0?'+':'')+trim.value+' ms';
     $('#rooms-clear').disabled=!chosen.size||scanning;
-    saveGroup.textContent=chosen.size?'应用组合 · '+chosen.size:'移除组合';
-    const have=groupData.querySelectorAll('i').length;
-    saveGroup.disabled=posting||stale||scanning||chosen.size>6||(!chosen.size&&!have);
+    const saved=Array.from(groupData.querySelectorAll('i'),i=>i.dataset.id);
+    const removing=!chosen.size&&saved.length>0;
+    const unchanged=saved.length===chosen.size&&saved.every(id=>chosen.has(id))&&
+      (!chosen.size||(Number(groupData.dataset.delay)===delay&&Number(groupData.dataset.trim)===+trim.value&&
+       (groupData.dataset.local==='true')===local.checked&&settings.elements.classic.value!=='1'));
+    saveGroup.textContent=removing?'移除组合':chosen.size?'应用组合 · '+chosen.size:'应用组合';
+    saveGroup.classList.toggle('remove',removing);
+    saveGroup.disabled=posting||stale||scanning||chosen.size>6||unchanged;
+    $('#rooms-settings').hidden=!chosen.size;
+    $('#rooms-actions').hidden=!saved.length&&!chosen.size;
+    $('#rooms-info').classList.toggle('searching',scanning);
     local.disabled=!chosen.size;
   }
   function listPeers(){
@@ -930,7 +993,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       btn.onclick=()=>{
         if(chosen.has(id))chosen.delete(id);
         else if(chosen.size<6)chosen.add(id);
-        else{info.textContent='每组最多 6 台';return}
+        else{info.textContent='每组最多选 6 台';return}
         btn.setAttribute('aria-pressed',String(chosen.has(id)));
         groupDraft();
       };
@@ -977,7 +1040,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     finally{if(id===epoch){scanning=scan.disabled=false;scan.textContent='重新搜索';groupDraft()}}
   };
   $('#rooms-clear').onclick=()=>{chosen.clear();listPeers()};
-  trim.oninput=groupDraft;
+  trim.oninput=local.onchange=groupDraft;
   for(const b of buffers)b.onclick=()=>{delay=Number(b.dataset.ms);groupDraft()};
   saveGroup.onclick=()=>{
     if(!rooms.open||saveGroup.disabled)return;
@@ -987,7 +1050,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   function showGroupStatus(){
     const enabled=!!$('#rooms-config').content.querySelector('i');
     roomsOpen.toggleAttribute('data-enabled',enabled);
-    if(enabled)$('#air-mode').textContent=$('#rooms-status').textContent;
+    if(enabled&&settings.elements.airplay_output.dataset.replaced!=='1')$('#air-mode').textContent=$('#rooms-status').textContent;
   }
   function sync(){
     dirty=fields.some(el=>(el.type==='checkbox'?el.checked:el.value)!==initial.get(el));
@@ -996,6 +1059,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       const selected=el.options[el.selectedIndex];
       if(selected)label.textContent=el===speaker&&el.value?outputName(el.value):selected.textContent.split(' (hw:')[0];
       label.classList.toggle('placeholder',!el.value);
+      row.classList.toggle('unavailable',el.disabled);
       if(dialogs)row.querySelector('.choose').setAttribute('aria-label',el.getAttribute('aria-label')+'，'+label.textContent);
     }
     const pinned=outputs.some(r=>r.input.value);
@@ -1004,7 +1068,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     count.hidden=!pinned;
     count.textContent=new Set(outputs.map(r=>r.input.value||speaker.value)).size+' 路';
     for(const r of outputs){
-      r.subtitle.textContent=pinned?outputName(r.input.value||speaker.value,r.input.dataset.label):r.hint;
+      r.subtitle.textContent=r.input.dataset.replaced==='1'?'音箱已变化，请重新分配':pinned?outputName(r.input.value||speaker.value,r.input.dataset.label):r.hint;
     }
     showGroupStatus();
     roomsOpen.disabled=stale||mode==='pending'||!!missing()||dirty;
@@ -1012,6 +1076,11 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const absent=$('#device').disabled?'请检查音箱连接和声卡权限':$('#host').disabled?'没有可用网卡，请检查网络':'';
     setWarning(stale?'其他窗口已更新设置，请刷新后重新操作':problem||absent);
     if(mode==='off')$('.power').disabled=!!absent||stale;
+    if(stale){
+      $('#mixer').inert=true;
+      settings.querySelector('fieldset').disabled=true;
+      $('.power').disabled=true;
+    }
   }
   function submit(action){
     commit.value=action;
@@ -1111,7 +1180,12 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   // Serialize volume changes so an older response can never undo the
   // user's last movement. Coalesce drag events, flush on release or mute.
   const mixer=$('#mixer'), pendingLevels=new Map();
-  let levelTimer, writing=null;
+  const volumeWarning='音量更改未确认，请核对音箱和连接后重试';
+  let levelTimer, writing=null, reconciling=false;
+  const pointers=new Set();
+  mixer.addEventListener('pointerdown',e=>pointers.add(e.pointerId));
+  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>pointers.delete(e.pointerId),true);
+  window.addEventListener('blur',()=>pointers.clear());
   function paintLevel(row,n){
     const control=row.querySelector('input'),button=row.querySelector('.silence');
     control.value=n;
@@ -1137,12 +1211,16 @@ main.wait #working{display:flex;align-items:center;gap:9px}
           if(!v.revision||!Number.isInteger(v.level)||v.level<0||v.level>100)throw Error('level');
           settings.elements.rev.value=v.revision;
           if(!pendingLevels.has(row))paintLevel(row,v.level);
+          if(alert.querySelector('span').textContent===volumeWarning)sync();
         }
       }catch(err){
         pendingLevels.clear();
         // Never replay a volume increase after a failed or stale request.
+        reconciling=true;
+        mixer.inert=true;
         try{reflect(await load('/app/heyplay'))}catch(unavailable){stale=true;sync()}
-        setWarning('音量更改未确认，请核对音箱和连接后重试');
+        finally{pendingLevels.clear();reconciling=false;mixer.inert=posting||stale}
+        setWarning(volumeWarning);
         return false;
       }finally{
         writing=null;
@@ -1153,7 +1231,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     return writing;
   }
   mixer.addEventListener('input',e=>{
-    if(posting||stale||!e.target.matches('input'))return;
+    if(posting||stale||reconciling||!e.target.matches('input'))return;
     const row=e.target.closest('.level');
     paintLevel(row,e.target.valueAsNumber);
     pendingLevels.set(row,e.target.value);
@@ -1167,7 +1245,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   }
   mixer.addEventListener('click',e=>{
     const row=e.target.closest('.level');
-    if(!row||posting||stale)return;
+    if(!row||posting||stale||reconciling)return;
     if(e.target.closest('.silence')){
       const value=row.querySelector('input').value==='0'?'restore':'0';
       if(value==='0')paintLevel(row,0);
@@ -1180,14 +1258,10 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       list.replaceChildren();
       for(const r of mixer.children){
         const route=outputs.find(o=>o.key===r.dataset.key);
-        const b=text('button','option',''),label=text('span','label','');
-        b.type='button';
-        b.setAttribute('aria-pressed',String(r===row));
-        label.append(text('b','',r.dataset.label+' · '+r.querySelector('output').textContent),
-          text('small','',outputName(route.input.value||speaker.value,route.input.dataset.label)));
-        const check=text('span','check','');
-        if(r===row)check.append($('#checkmark').content.cloneNode(true));
-        b.append(route.toggle.closest('.row').querySelector('.tile').cloneNode(true),label,check);
+        const device=route.input.value||speaker.value;
+        const playing=outputs.some(o=>(o.input.value||speaker.value)===device&&!o.toggle.closest('.row').querySelector('.activity').hidden);
+        const b=option(r.dataset.label+' · '+r.querySelector('output').textContent,
+          (playing?'接收中 · ':'')+outputName(device,route.input.dataset.label),r===row,route.toggle.closest('.row').querySelector('.tile'));
         b.onclick=()=>{chooser.close();selectLevel(r.dataset.key);r.querySelector('input').focus({preventScroll:true})};
         list.append(b);
       }
@@ -1198,7 +1272,35 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   // Passive while open. Only a click on the explicit check button may open ALSA.
   let diagGeneration=0, diagTimer, diagRevision='', diagProtocol='', testing=false;
   const tone=$('#test-tone'), mic=$('#mic-input'), toneTip=$('#tone-tip');
+  const micChoose=$('#mic-choose');
   let toneLevel=0;
+  function syncMic(){
+    if(!dialogs)return;
+    mic.hidden=true;
+    micChoose.hidden=false;
+    micChoose.disabled=mic.disabled;
+    $('#mic-value').textContent=mic.selectedOptions[0]?.textContent||'关闭';
+  }
+  micChoose.onclick=()=>{
+    if(mic.disabled||!diag.open||testing)return;
+    const list=$('#options');
+    $('#choice-title').textContent='飞牛麦克风';
+    $('#advice').textContent='仅在播放测试音时使用 NAS 的录音输入。静音检查不会启用麦克风。';
+    list.replaceChildren();
+    for(const item of mic.options){
+      const b=option(item.text,item.value?'仅检测测试音，不保存录音':'只试听，不启用麦克风',item.selected);
+      b.onclick=()=>{
+        chooser.close();
+        if(mic.disabled||!diag.open||testing||!mic.contains(item))return;
+        mic.value=item.value;
+        mic.dispatchEvent(new Event('change'));
+      };
+      list.append(b);
+    }
+    chooser.showModal();
+    chooser.scrollTop=0;
+  };
+  syncMic();
   function showToneTip(){
     const level=toneLevel>0?'三声短音 · 1.2 秒 · 音量 '+toneLevel+'%':'试音前请先取消静音并调高音量';
     toneTip.textContent=level+(mic.value?'。飞牛收音最多 3 秒，仅本机检测，不保存。':'。');
@@ -1207,25 +1309,32 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     const inputs=d.Microphones||[], old=mic.value;
     const choices=[{ID:'',Name:inputs.length?'关闭（仅试听）':'未发现录音输入'},...inputs];
     if(choices.length!==mic.length||choices.some((v,i)=>mic.options[i].value!==v.ID||mic.options[i].text!==v.Name)){
+      if(chooser.open&&diag.open)chooser.close();
       mic.replaceChildren(...choices.map(v=>new Option(v.Name,v.ID)));
       mic.value=choices.some(v=>v.ID===old)?old:'';
     }
     toneLevel=d.TestLevel||0;
     tone.disabled=testing||!d.CanCheck||!toneLevel;
     mic.disabled=tone.disabled||!inputs.length;
+    if(mic.disabled&&!testing){
+      mic.value='';
+      if(chooser.open&&diag.open)chooser.close();
+    }
+    syncMic();
     if(d.Source==='服务未开启'||d.Source==='正在恢复'||!d.Outputs){
       toneTip.textContent='开启服务后，在音箱空闲时试音。';
     }else if(!d.CanCheck){
       toneTip.textContent='音箱空闲且连接正常时可以试音。';
     }else showToneTip();
   }
-  mic.onchange=()=>{showToneTip();resultOut.textContent=idleNote};
+  mic.onchange=()=>{syncMic();showToneTip();resultOut.textContent=idleNote};
   function clearDiagnostic(){
     for(const k of ['source','signal','output','host','device'])$('#diag-'+k).textContent='—';
     $('#diag-tip').textContent='正在读取接收状态…';
     resultOut.textContent=idleNote;
     checkOut.disabled=checkAll.disabled=tone.disabled=mic.disabled=true;
     mic.value='';
+    syncMic();
     toneTip.textContent='仅播放测试音时可选用飞牛的录音输入。';
   }
   function updateTabs(){
@@ -1311,6 +1420,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     clearTimeout(diagTimer);
     const gen=++diagGeneration;
     checkOut.disabled=checkAll.disabled=tone.disabled=mic.disabled=true;
+    syncMic();
     updateTabs();
     resultOut.textContent=audible?(mic.value?'正在播放测试音，飞牛麦克风检测中…':'正在播放测试音，请试听…'):all?'正在同时静音检查各路输出…':'正在静音检查所选音频输出…';
     try{
@@ -1339,9 +1449,12 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   function reflect(doc){
     const updated=q=>doc.querySelector(q), form=updated('#settings'), next=updated('.power');
     mode=main.dataset.mode=updated('main').dataset.mode;
+    main.dataset.interrupted=updated('main').dataset.interrupted;
+    showSources(updated('main').dataset.playing);
     outputs.find(r=>r.key==='airplay').hint=updated('#air-mode').textContent;
     $('#rooms-config').content.replaceChildren(updated('#rooms-config').content.cloneNode(true));
     $('#rooms-status').textContent=updated('#rooms-status').textContent;
+    settings.elements.inventory.value=form.elements.inventory.value;
     settings.elements.classic.value=form.elements.classic.value;
     settings.elements.rev.value=form.elements.rev.value;
     settings.elements.csrf.value=form.elements.csrf.value;
@@ -1353,6 +1466,7 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       }else if(el.dataset.route){
         el.value=incoming.value;
         el.dataset.label=incoming.dataset.label;
+        el.dataset.replaced=incoming.dataset.replaced;
       }else{
         const choices=Array.from(incoming.options,o=>{
           const item=new Option(o.textContent,o.value,o.selected,o.selected);
@@ -1387,6 +1501,9 @@ main.wait #working{display:flex;align-items:center;gap:9px}
     e.preventDefault();
     const btn=e.submitter, body=new URLSearchParams(new FormData(settings));
     body.set('action',btn.value);
+    if(btn.value==='assign'){
+      for(const r of outputs)if(r.confirmed)body.set(r.key+'_confirm','1');
+    }
     if(btn.value==='group'){
       body.set('members',Array.from(chosen).join(','));
       body.set('local',local.checked?'1':'0');
@@ -1431,26 +1548,40 @@ main.wait #working{display:flex;align-items:center;gap:9px}
   window.addEventListener('pageshow',e=>{if(e.persisted)status()});
   // A late poll must not undo a newer choice or interrupt a picker.
   let checking=false;
+  function editing(){
+    return chooser.open||assign.open||rooms.open||diag.open||pointers.size>0;
+  }
   async function status(){
     if(document.hidden||posting||stale||checking||location.protocol==='file:')return;
     checking=true;
-    const revision=settings.elements.rev.value;
+    const revision=settings.elements.rev.value, inventory=settings.elements.inventory.value;
+    const outdated=()=>posting||stale||writing||pendingLevels.size||revision!==settings.elements.rev.value||inventory!==settings.elements.inventory.value;
     try{
       const s=await load('/app/heyplay/state');
-      if(posting||stale||writing||pendingLevels.size||revision!==settings.elements.rev.value)return;
-      if(s.revision!==revision){
-        if(chooser.open||assign.open||rooms.open)return;
-        if(dirty){stale=true;sync();return}
+      if(outdated())return;
+      if(s.revision!==revision||(s.inventory&&s.inventory!==inventory)){
+        if(editing())return;
+        if(dirty&&s.revision!==revision){stale=true;sync();return}
         const doc=await load('/app/heyplay');
-        if(!posting&&!stale&&!dirty&&!writing&&!pendingLevels.size&&!chooser.open&&!assign.open&&!rooms.open&&revision===settings.elements.rev.value)reflect(doc);
+        if(outdated()||editing())return;
+        // A newly available speaker must not erase the network chosen while
+        // waiting for it. Never restore a draft across another admin's edit.
+        const draft=selects.filter(el=>el.value&&el.value!==initial.get(el)).map(el=>[el,el.value]);
+        if(dirty&&doc.querySelector('#settings').elements.rev.value!==revision){stale=true;sync();return}
+        reflect(doc);
+        for(const [el,value] of draft){
+          if(Array.from(el.options).some(o=>o.value===value&&!o.disabled))el.value=value;
+        }
+        if(draft.length)sync();
         return;
       }
+      showSources(s.playing);
       if(s.group){
         $('#rooms-status').textContent=s.group;
         showGroupStatus();
         if(rooms.open&&!scanning&&scan.textContent==='重新搜索'&&info.dataset.live==='1')info.textContent=s.group;
       }
-      if(mode==='on'){
+      if(mode==='on'&&!main.dataset.interrupted){
         const title=s.active||'等待投送';
         if($('#active').textContent!==title){
           $('#active').textContent=title;
@@ -1464,12 +1595,13 @@ main.wait #working{display:flex;align-items:center;gap:9px}
       }
       failures=0;
     }catch(e){
-      if(posting||stale||writing||pendingLevels.size||revision!==settings.elements.rev.value)return;
+      if(outdated())return;
       if(++failures>=2)setWarning('状态暂时无法更新，请检查网络或重新打开 HeyPlay');
     }finally{checking=false}
   }
   document.addEventListener('visibilitychange',status);
-  setInterval(status,mode==='pending'?2500:6000);
+  function poll(){setTimeout(async()=>{await status();poll()},mode==='pending'?2500:6000)}
+  poll();
 })();
 </script>
 </body>

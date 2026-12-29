@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/maphash"
 	"html/template"
 	"net"
 	"net/http"
@@ -33,6 +34,9 @@ type choice struct {
 	Selected bool
 }
 type model struct {
+	Replaced                                               map[string]bool
+	Playing                                                string
+	Inventory                                              string
 	Group                                                  groupConfig
 	GroupStatus                                            string
 	Classic                                                bool
@@ -97,6 +101,25 @@ func enumerate(cfg setup) ([]choice, []choice) {
 	}
 	return inputs, outputs
 }
+
+// A revision changes on edits, not hotplug or a receiver exiting. Give the
+// panel a small, process-local change token without exposing device paths in
+// /state. Ignore Selected: it describes the requested route, not the hardware.
+var inventorySeed = maphash.MakeSeed()
+
+func inventory(inputs, outputs []choice, mi, air, dl bool) string {
+	var h maphash.Hash
+	h.SetSeed(inventorySeed)
+	fmt.Fprintf(&h, "%t %t %t\n", mi, air, dl)
+	for _, item := range inputs {
+		fmt.Fprintf(&h, "net %q %q\n", item.ID, item.Name)
+	}
+	for _, item := range outputs {
+		fmt.Fprintf(&h, "out %q %q %q\n", item.ID, item.Name, portOf(outputs, item.ID))
+	}
+	return fmt.Sprintf("%016x", h.Sum64())
+}
+
 func selected(options []choice, id string) bool {
 	n := 0
 	for _, o := range options {
@@ -176,7 +199,8 @@ func (p *panel) startOrRestore(cfg setup, v preferences) (*stack, error) {
 	old := p.stack
 	if old != nil {
 		mi, air, dl := old.protocols()
-		if cfg.host == p.cfg.host && cfg.device == p.cfg.device && cfg.routes == p.cfg.routes && cfg.group.equal(p.cfg.group) && (!cfg.air || cfg.classic == p.cfg.classic) && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
+		if v.sameEndpoints(p.saved) && cfg.group.equal(p.cfg.group) &&
+			(!cfg.air || cfg.classic == p.cfg.classic) && cfg.mi == mi && cfg.air == air && cfg.dl == dl {
 			return old, nil // An automatic restore preference does not affect playback.
 		}
 		old.close()
@@ -273,7 +297,17 @@ func (p *panel) configure(form url.Values) {
 		}
 	}
 	h, d := p.inputs(cfg)
-	next, ok := p.validateRoutes(cfg, h, d, action)
+	if form.Has("inventory") {
+		var mi, air, dl bool
+		if p.stack != nil {
+			mi, air, dl = p.stack.protocols()
+		}
+		if form.Get("inventory") != inventory(h, d, mi, air, dl) {
+			p.fail("设备或接收状态已变化，已刷新列表，请重新选择")
+			return
+		}
+	}
+	next, ok := p.validateRoutes(cfg, h, d, form)
 	if !ok {
 		return
 	}
@@ -373,6 +407,25 @@ func (p *panel) control(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, prefix, http.StatusSeeOther)
 }
 
+// Include only fixed local protocol names in the activity indicator. A title
+// or a remote speaker name must never become a badge or device selector.
+func (m *model) receiving(source string) {
+	var key string
+	switch source {
+	case "AirPlay 1", "AirPlay 2", "AirPlay 2 · 小爱":
+		key = "airplay"
+	case "DLNA":
+		key = "dlna"
+	case "小米妙播":
+		key = "miplay"
+	default:
+		return
+	}
+	if m.Playing != "" {
+		m.Playing += " "
+	}
+	m.Playing += key
+}
 func (p *panel) snapshot() model {
 	p.mu.Lock()
 	cfg, s, saved := p.cfg, p.stack, p.saved
@@ -388,6 +441,20 @@ func (p *panel) snapshot() model {
 	}
 	m.Inputs, m.Outputs = p.inputs(cfg)
 	m.HostName, m.DeviceName = routeName(m.Inputs, cfg.host), routeName(m.Outputs, cfg.device)
+	if cfg.host == saved.Host && saved.Network != "" && m.HostName != saved.Network {
+		m.HostName = ""
+		for i := range m.Inputs {
+			m.Inputs[i].Selected = false
+		}
+	}
+	for _, key := range protocolKeys {
+		if id := cfg.routes.get(key); selected(m.Outputs, id) && !saved.identifies(m.Outputs, id) {
+			if m.Replaced == nil {
+				m.Replaced = make(map[string]bool)
+			}
+			m.Replaced[key] = true
+		}
+	}
 	if saved.Device == cfg.device && saved.Output != "" && !saved.identifies(m.Outputs, cfg.device) {
 		m.DeviceName = ""
 		for i := range m.Outputs {
@@ -419,11 +486,13 @@ func (p *panel) snapshot() model {
 			} else if active != "" {
 				playing++
 				m.Active = active
+				m.receiving(active)
 			}
 		}
 		if s.group != nil && !cfg.group.Local && s.group.active() {
 			playing++
 			m.Active = "AirPlay 2 · 小爱"
+			m.receiving(m.Active)
 		}
 		if playing > 1 {
 			m.Active = fmt.Sprintf("%d 路播放中", playing)
@@ -448,7 +517,7 @@ func (p *panel) snapshot() model {
 				problems = append(problems, "小爱组合需要 AirPlay 2，请检查时钟服务")
 			} else if s.ap2 != nil {
 				m.AirLabel = "AirPlay 2 已中断"
-				problems = append(problems, "AirPlay 2 已中断，请重新打开 AirPlay 或启用AirPlay 1 兼容模式")
+				problems = append(problems, "AirPlay 2 已中断，请重新打开 AirPlay 或启用 AirPlay 1 兼容模式")
 			} else {
 				problems = append(problems, airFailed)
 			}
@@ -470,6 +539,7 @@ func (p *panel) snapshot() model {
 			problems = append(problems, "已选网卡离线，请重新连接或选择其他网卡")
 		}
 	}
+	m.Inventory = inventory(m.Inputs, m.Outputs, m.MiPlay, m.AirPlay, m.DLNA)
 	m.Problem = strings.Join(problems, "。")
 	m.Failed = m.Problem != ""
 	if m.Failed {
@@ -557,7 +627,7 @@ func (p *panel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m := p.snapshot()
 	if r.URL.Path == prefix+"/state" {
 		h.Set("Content-Type", "application/json; charset=utf-8")
-		status := map[string]string{"revision": m.Revision, "active": m.Active, "problem": m.Problem}
+		status := map[string]string{"revision": m.Revision, "inventory": m.Inventory, "active": m.Active, "playing": m.Playing, "problem": m.Problem}
 		if m.Group.enabled() {
 			status["group"] = m.GroupStatus
 		}

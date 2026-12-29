@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle a staged HeyPlay x86_64 project for local packaging with official fnpack."""
+"""Bundle a staged HeyPlay project for local packaging with official fnpack."""
 
 import argparse
 import gzip
@@ -127,13 +127,13 @@ if __name__ == "__main__":
 '''
 
 
-def project_files(stage):
+def project_files(stage, arch):
     check = VERIFY["check"]
     check(not stage.is_symlink() and stage.is_dir(), "expected a fnpack project directory")
     required = (VERIFY["OUTER"] - {"app.tgz"}) | {
         "app/" + name for name in VERIFY["APP"] - VERIFY["CONFIG"]
     }
-    refs = {name: PACKAGE / name for name in ("manifest", "cmd/main", "app/ui/config", *VERIFY["CONFIG"])}
+    refs = {name: PACKAGE / name for name in ("cmd/main", "app/ui/config", *VERIFY["CONFIG"])}
     refs.update({"app/COPYING": ROOT / "lab/miair/COPYING",
                  "app/LICENSE.material": PACKAGE / "LICENSE.material",
                  "app/LICENSE.ios27": PACKAGE / "LICENSE.ios27"})
@@ -150,7 +150,9 @@ def project_files(stage):
             r"app/runtime/(bin/(?:(?:ffmpeg|shairport-sync)(?:\.real)?|nqptp|heyplay-(?:group|aac))|lib/lib[\w.-]+\.so\.\d+|licenses/[\w.+-]+|share/alsa/[\w.+/-]+\.conf)",
             name), "unexpected project file " + name)
         data = path.read_bytes()
-        VERIFY["inspect"](name[4:] if name.startswith("app/") else name, data, path.stat().st_mode)
+        if name == "manifest":
+            check(data == VERIFY["manifest_for"](arch), "unexpected version or platform")
+        VERIFY["inspect"](name[4:] if name.startswith("app/") else name, data, path.stat().st_mode, arch)
         if name in refs:
             check(data == refs[name].read_bytes(), "stale project file " + name)
         if name in EXEC:
@@ -186,10 +188,14 @@ def main():
     parser.add_argument("destination", type=Path)
     parser.add_argument("--notices", required=True, type=Path, help=NOTICE)
     args = parser.parse_args()
-    files = project_files(args.stage)
-    version = re.search(rb"^version=(\d+\.\d+\.\d+(?:-\d+)?)$", files["heyplay/manifest"], re.M)[1].decode()
-    # The fnOS revision orders upgrades from Beta 1. The GitHub tag uses SemVer.
-    stem = f"HeyPlay-{version}-x86_64"
+    manifest = args.stage / "manifest"
+    if manifest.is_symlink() or not manifest.is_file():
+        parser.error("expected a project manifest")
+    arch = next((a for a in VERIFY["TARGETS"] if manifest.read_bytes() == VERIFY["manifest_for"](a)), None)
+    if not arch:
+        parser.error("unexpected project metadata")
+    files = project_files(args.stage, arch)
+    stem = f'HeyPlay-{VERIFY["VERSION"]}-{VERIFY["TARGETS"][arch][1]}'
     folder = stem + "-fnpack-project"
     files["README.md"] = (ROOT / "docs/local-build.md").read_bytes()
     if args.notices.is_symlink() or not args.notices.is_file() or args.notices.name != NOTICE:

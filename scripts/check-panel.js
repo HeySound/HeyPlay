@@ -24,7 +24,7 @@ async page=>{
     await page.goto(base+'?state=running');
     await page.locator('#bt-summary').getByText('未检测到蓝牙').waitFor({timeout:3000});
     const first=await page.evaluate(()=>performance.timeOrigin);
-    const sizes=[[320,500],[375,667],[390,748],[393,751],[430,820],[1100,596]];
+    const sizes=[[320,500],[360,600],[360,640],[375,667],[390,748],[393,751],[414,703],[430,820],[600,812],[768,648],[820,590],[1100,596]];
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
       const result=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,
@@ -156,8 +156,12 @@ async page=>{
     await click(tab('dlna'));
     await matches('#diag-device',/3.5 mm/);
     const mic=page.locator('#mic-input');
+    const pickMic=async label=>{
+      await click(page.locator('#mic-choose'));
+      await click(page.locator('#chooser .option').filter({hasText:label}));
+    };
     assert(await mic.inputValue()===''&&await mic.isEnabled(),'mic should start off');
-    await mic.selectOption('demo-usb');
+    await pickMic('Studio Mic');
     await matches('#tone-tip',/最多 3 秒/);
     await press('#output-check');
     await matches('#diag-result',/模拟检查通过/);
@@ -167,7 +171,7 @@ async page=>{
     await matches('#diag-device',/FiiO/);
     assert(!(await page.locator('#diag-result').innerText()).includes('通过'),'stale probe result on different output');
     assert(await mic.inputValue()==='','mic retained across routes');
-    await mic.selectOption('demo-pch');
+    await pickMic('Analog');
     await press('#output-check-all');
     await matches('#diag-result',/共 3 路/);
     assert(forms.at(-1).get('action')==='check-all'&&!forms.at(-1).has('mic')&&posts.length===assignmentStart+3,'wrong simultaneous probe');
@@ -283,8 +287,8 @@ async page=>{
     await press('#test-tone');
     await matches('#diag-result',/模拟试听/);
     assert(!forms.at(-1).has('mic')&&forms.at(-1).get('action')==='test-tone','unexpected mic');
-    await enabled('#mic-input');
-    await mic.selectOption('demo-usb');
+    await enabled('#mic-choose');
+    await pickMic('Studio Mic');
     await press('#test-tone');
     await matches('#diag-result',/模拟检测完成/);
     assert(forms.at(-1).get('mic')==='demo-usb'&&forms.at(-1).get('protocol')==='airplay'&&posts.length===prior+2,'explicit mic');

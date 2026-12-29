@@ -25,7 +25,7 @@ import (
 const (
 	panelPath = "/app/heyplay"
 	page      = "lab/miair/panel.html"
-	states    = "idle, pending, running, playing, partial, no-output, multi, multi-playing, disconnected, twins"
+	states    = "idle, pending, running, playing, partial, no-output, multi, multi-playing, disconnected, twins, replaced, interrupted"
 )
 
 type choice struct {
@@ -49,6 +49,9 @@ type previewGroup struct {
 var speakers = []previewMember{{"one", "客厅 · 小爱音箱", "192.0.2.80"}, {"two", "书房 · 小爱触屏音箱", "192.0.2.81"}, {"three", "卧室 · Xiaomi Sound", "192.0.2.82"}}
 
 type model struct {
+	Replaced    map[string]bool
+	Playing     string
+	Inventory   string
 	Group       previewGroup
 	GroupStatus string
 	Classic     bool
@@ -67,7 +70,7 @@ type model struct {
 
 func preset(state, token string) (model, bool) {
 	// Documentation addresses only. Never enumerate the host's interfaces.
-	m := model{GroupStatus: "将 AirPlay 2 投送到多台小爱",
+	m := model{Inventory: "preview-" + state, GroupStatus: "将 AirPlay 2 投送到多台小爱",
 		levels: make(map[string]int), CSRF: token, Nonce: "preview", Revision: randomID(), Auto: true,
 		Inputs: []choice{
 			{"192.0.2.24", "eth0 · 192.0.2.24", false},
@@ -86,28 +89,38 @@ func preset(state, token string) (model, bool) {
 	case "no-output", "empty":
 		m.Outputs = nil
 		m.Failed = true
-		m.Message = "未找到可用的音频输出，请检查 USB 音箱连接和声卡权限"
+		m.Message = "无可用音箱，请检查连接和声卡权限"
 		return m, true
+	case "interrupted":
+		m.Running, m.Failed, m.Message = true, true, "AirPlay 2 已中断，请重新打开 AirPlay 或启用 AirPlay 1 兼容模式"
 	case "pending", "starting":
 		m.Pending = true
 		m.MiPlay, m.AirPlay, m.DLNA = true, true, true
 		m.Message = "等待上次选定的网卡和音箱就绪"
-	case "running", "playing", "partial", "multi", "multi-playing", "disconnected", "twins":
+	case "running", "playing", "partial", "multi", "multi-playing", "disconnected", "twins", "replaced":
 		m.Running = true
 		m.MiPlay, m.AirPlay, m.DLNA = true, true, true
 		if state == "playing" {
 			m.Active = "小米妙播"
+			m.Playing = "miplay"
 			m.playing = map[string]string{m.Outputs[0].ID: m.Active}
 		}
 		if state == "twins" {
 			m.Outputs[3].Name = "USB · Audioengine A2+ (hw:3,0)"
 			m.setRoutes(routes{DLNA: m.Outputs[3].ID})
 		}
+		if state == "replaced" {
+			m.setRoutes(routes{DLNA: m.Outputs[3].ID})
+			m.Outputs[3].Name = "USB · Replacement (hw:3,0)"
+			m.Replaced = map[string]bool{"dlna": true}
+			m.Failed, m.Message = true, "DLNA 的音箱已变化，请重新选择输出"
+		}
 		if state == "multi" || state == "multi-playing" || state == "disconnected" {
 			m.setRoutes(routes{DLNA: m.Outputs[1].ID, MiPlay: m.Outputs[3].ID})
 			if state == "multi-playing" {
 				m.playing = map[string]string{m.Outputs[0].ID: "AirPlay 1", m.Outputs[1].ID: "DLNA"}
 				m.Active = "2 路播放中"
+				m.Playing = "airplay dlna"
 			}
 			if state == "disconnected" {
 				m.Outputs = m.Outputs[:3]
@@ -214,6 +227,7 @@ func (m *model) stop() {
 	m.MiPlay, m.AirPlay, m.DLNA = false, false, false
 	m.Message = ""
 	m.playing = nil
+	m.Playing = ""
 }
 
 func (m *model) setRoutes(r routes) bool {
@@ -393,13 +407,14 @@ func (p *preview) control(w http.ResponseWriter, r *http.Request) {
 			m.Failed, m.Message = true, "请重新选择音箱和网卡"
 			break
 		}
+		m.Replaced = nil
 		m.Classic = f("classic") == "1"
 		if m.Classic {
 			m.AirLabel = "AirPlay 1 · 兼容模式"
 		} else {
 			m.AirLabel = "AirPlay 2"
 		}
-		m.Active, m.Message, m.Failed, m.playing = "", "", false, nil
+		m.Active, m.Message, m.Failed, m.playing, m.Playing = "", "", false, nil, ""
 	case "start", "start-all", "quick", "apply", "route":
 		next := *m
 		next.AirPlay, next.DLNA, next.MiPlay = f("airplay") == "1", f("dlna") == "1", f("miplay") == "1"
@@ -458,7 +473,7 @@ func (p *preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "GET" && r.URL.Path == panelPath+"/state" {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{
-			"revision": p.m.Revision, "active": p.m.Active, "problem": p.m.problem(), "group": p.m.GroupStatus,
+			"revision": p.m.Revision, "inventory": p.m.Inventory, "active": p.m.Active, "playing": p.m.Playing, "problem": p.m.problem(), "group": p.m.GroupStatus,
 		})
 		return
 	}

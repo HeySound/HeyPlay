@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the x86 receiver's source and notices. Verify against the release binary."""
+"""Assemble receiver sources and notices. Verify clean builds against release binaries."""
 
 import argparse
 from datetime import date
@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAB = ROOT / "lab/miair"
 PACKAGE = ROOT / "packaging/receiver"
 BINARY = "heyplay-receiver-linux-amd64"
+ARM_BINARY = "heyplay-receiver-linux-arm64"
 PIN = "78b830eb9e62003dfe1fe615a04c93cef807c2ae"
 BASE = "https://github.com/BearHero520/miair-plus"
 EXTERNAL = "internal/airplay/airport.go"
@@ -177,13 +178,19 @@ fi
 cd "$(dirname "$0")"
 python3 restore.py "$@"
 export GOWORK=off GOTOOLCHAIN=local GOPROXY=off GOFLAGS='' GOENV=off
-GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build \\
-    -mod=vendor -trimpath -buildvcs=false -ldflags="-s -w" -o {BINARY} ./receiver
+case "${{HEYPLAY_ARCH:-amd64}}" in
+    amd64) export GOARCH=amd64 GOAMD64=v1 ;;
+    arm64) export GOARCH=arm64 GOARM64=v8.0 ;;
+    *) echo 'HEYPLAY_ARCH must be amd64 or arm64' >&2; exit 2 ;;
+esac
+GOOS=linux CGO_ENABLED=0 go build \\
+    -mod=vendor -trimpath -buildvcs=false -ldflags="-s -w" -o "heyplay-receiver-linux-$GOARCH" ./receiver
 '''
 
 
-def describe(tree, version, goversion, binary_hash, changed):
-    readme = f"""# HeyPlay {version} · Intel x86_64 接收器源码
+def describe(tree, version, goversion, binary_hash, arm_hash, changed):
+    arm_digest = f"ARM64 接收器 SHA-256 为 `{arm_hash}`。" if arm_hash else ""
+    readme = f"""# HeyPlay {version} · x86_64 与 ARM64 接收器源码
 
 HeySound contributors 于 {changed} 修改 MiAir Plus v2.2.0。接收器及本次修改按
 [GPL-3.0](COPYING) 发布。第三方库、图标和界面样式保留各自许可。
@@ -200,7 +207,8 @@ HeySound contributors 于 {changed} 修改 MiAir Plus v2.2.0。接收器及本�
 shasum -a 256 {BINARY}
 ```
 
-本次发布二进制的 SHA-256 为 `{binary_hash}`。这只校验接收器程序，不含 FPK 外壳。
+x86_64 接收器 SHA-256 为 `{binary_hash}`。{arm_digest}
+如需 ARM64，执行 `HEYPLAY_ARCH=arm64 ./build.sh`，再校验 `{ARM_BINARY}`。这些值只校验接收器程序。
 
 离线构建时，将包含固定提交的 MiAir Plus Git 镜像或 v2.2.0 归档解压目录传给构建脚本。
 
@@ -235,6 +243,8 @@ go run -mod=vendor ./receiver -mode check-all
 * FFmpeg、ALSA 和 AirPlay 2 运行库资料见[构建目录](https://github.com/HeySound/HeyPlay/tree/sources/{version}/runtime)。FPK 打包需安装 fnpack，
   准备与本版匹配的 x86 运行库目录，再运行
   `bash packaging/receiver/build.sh ./{BINARY} /path/to/runtime`。
+  ARM64 需准备对应架构的运行库，执行
+  `HEYPLAY_ARCH=arm64 bash packaging/receiver/build.sh ./{ARM_BINARY} /path/to/runtime`。
 """
     for name, data in (("README.md", readme), ("restore.py", RESTORE), ("build.sh", BUILD)):
         (tree / name).write_text(data, encoding="utf-8")
@@ -269,6 +279,7 @@ def main():
     parser.add_argument("upstream", type=Path, help="MiAir Plus Git clone containing v2.2.0")
     parser.add_argument("destination", type=Path, help="directory for source archive and notices")
     parser.add_argument("--binary", type=Path, default=ROOT / "dist" / BINARY)
+    parser.add_argument("--arm-binary", type=Path, help="also verify the ARM64 receiver from app-both")
     parser.add_argument("--date", type=date.fromisoformat, default=date.today(), help="modification date (YYYY-MM-DD)")
     args = parser.parse_args()
     os.environ.update(GOWORK="off", GOTOOLCHAIN="local", GOENV="off", GOFLAGS="", GIT_NO_REPLACE_OBJECTS="1")
@@ -286,17 +297,23 @@ def main():
         # A concurrent build may replace dist/ while the archive is verified.
         # Use the same digest in the README and the clean rebuild check.
         binary_hash = sha(args.binary)
-        describe(tree, version, goversion, binary_hash, args.date)
+        arm_hash = sha(args.arm_binary) if args.arm_binary else None
+        describe(tree, version, goversion, binary_hash, arm_hash, args.date)
         archive = temp / f"{tree.name}.tar.gz"
         pack(tree, archive)
         check = temp / "replay"
         check.mkdir()
         run(check, "tar", "xzf", str(archive))
         replay = check / tree.name
-        run(replay, "sh", "build.sh", str(args.upstream.resolve()))
+        run(replay, "env", "HEYPLAY_ARCH=amd64", "sh", "build.sh", str(args.upstream.resolve()))
         verify(sha(replay / BINARY) == binary_hash == sha(args.binary),
                "binary mismatch. Build app-x86 using the same Go version, sources and -mod=vendor.")
         print("Verified linux/amd64 receiver SHA-256", binary_hash)
+        if args.arm_binary:
+            run(replay, "env", "HEYPLAY_ARCH=arm64", "sh", "build.sh", str(args.upstream.resolve()))
+            verify(sha(replay / ARM_BINARY) == arm_hash == sha(args.arm_binary),
+                   "ARM64 binary mismatch. Rebuild with app-both before packaging.")
+            print("Verified linux/arm64 receiver SHA-256", arm_hash)
         for path in (tree / NOTICE, archive):
             print(sha(path), path.name)
             path.replace(target / path.name)

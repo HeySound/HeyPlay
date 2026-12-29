@@ -154,14 +154,14 @@ func TestRouteAssignmentsAndRestore(t *testing.T) {
 	if _, err := dl.Write([]byte{5, 6, 7, 8}); err != nil {
 		t.Fatal(err)
 	}
-	if p.snapshot().Active != "2 路播放中" || p.diagnostic("airplay").Source != "AirPlay 1" || p.diagnostic("dlna").Source != "DLNA" {
+	if active := p.snapshot(); active.Active != "2 路播放中" || active.Playing != "airplay dlna" || p.diagnostic("airplay").Source != "AirPlay 1" || p.diagnostic("dlna").Source != "DLNA" {
 		t.Fatal("simultaneous playback reported incorrectly")
 	}
 	if p.diagnostic("airplay").CanCheckAll || !p.diagnostic("miplay").CanCheck {
 		t.Fatal("unrelated bus unavailable")
 	}
 	a.Close()
-	if p.snapshot().Active != "DLNA" {
+	if active := p.snapshot(); active.Active != "DLNA" || active.Playing != "dlna" {
 		t.Fatal("closed unrelated stream")
 	}
 	dl.Close()
@@ -258,5 +258,184 @@ func TestRouteIdentityAndObservation(t *testing.T) {
 	p.load()
 	if p.problem == "" || p.pending {
 		t.Fatal("invalid restore")
+	}
+}
+
+// An ALSA name can be reused while the old listeners are still up. Re-selecting
+// the replacement must bind a fresh identity check and reset the *live* gain.
+func TestReselectLiveReplacement(t *testing.T) {
+	cfg := multiConfig(t)
+	cfg.routes = routes{}
+	name := "USB · Original (hw:2,0)"
+	inputs := func(c setup) ([]choice, []choice) {
+		return []choice{{cfg.host, "Ethernet", true}}, []choice{{usbA, name, true}}
+	}
+	p := &panel{cfg: cfg, parent: t.Context(), inputs: inputs, start: startStack}
+	defer p.stop()
+	h, d := inputs(cfg)
+	p.saved = preferenceFor(cfg, h, d)
+	p.saved.Volumes = map[string]speakerVolume{usbA: {Level: 94}}
+	old, err := p.launch(cfg, p.saved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.stack = old
+	f := url.Values{"action": {"apply"}, "host": {cfg.host}, "device": {usbA}, "airplay": {"1"}, "dlna": {"1"}, "miplay": {"1"}}
+	p.configure(f)
+	if p.stack != old || old.bus.volume.Load() != 94 {
+		t.Fatal("no-op edit interrupted playback")
+	}
+	name = "USB · Replacement (hw:2,0)"
+	if p.snapshot().DeviceName != "" {
+		t.Fatal("replacement auto-selected")
+	}
+	p.configure(f)
+	if p.problem != "" || p.stack == nil || p.saved.volume(usbA).Level != defaultOutputVolume {
+		t.Fatal("replacement selection failed", p.problem)
+	}
+	if p.stack == old || p.stack.bus.volume.Load() != defaultOutputVolume {
+		t.Fatalf("old live gain retained on new device: %d", p.stack.bus.volume.Load())
+	}
+	p.stop()
+	p.load()
+	if p.saved.Output != "USB · Replacement" || p.saved.volume(usbA).Level != defaultOutputVolume {
+		t.Fatal("saved device or level incorrect")
+	}
+}
+
+func TestRejectOversizedSave(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "receiver.json")
+	saved := preferences{Device: usbA, Output: "DAC", Network: "Ethernet", Host: "127.0.0.1"}
+	if err := persist(path, saved); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved.Output = strings.Repeat("X", 8193)
+	if err := persist(path, saved); err == nil {
+		t.Fatal("saved a file that cannot be read back")
+	}
+	after, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatal("oversize write replaced existing settings")
+	}
+}
+
+func TestInventoryFollowsHotplugNotSettings(t *testing.T) {
+	cfg := multiConfig(t)
+	cfg.routes = routes{}
+	name := "USB · First (hw:2,0)"
+	inputs := func(c setup) ([]choice, []choice) {
+		return []choice{{cfg.host, "Ethernet", c.host == cfg.host}}, []choice{{usbA, name, c.device == usbA}}
+	}
+	p := &panel{cfg: cfg, parent: t.Context(), inputs: inputs, start: startStack}
+	defer p.stop()
+	before := p.snapshot()
+	h, d := inputs(setup{})
+	if before.Inventory == "" || inventory(h, d, false, false, false) != before.Inventory || inventory(h, d, false, false, true) == before.Inventory {
+		t.Fatal("token must ignore selection but track listeners")
+	}
+	if p.snapshot().Inventory != before.Inventory {
+		t.Fatal("inventory not stable across identical reads")
+	}
+	name = "USB · Second (hw:2,0)"
+	after := p.snapshot()
+	if after.Inventory == before.Inventory || after.Revision != before.Revision {
+		t.Fatal("device replacement did not invalidate the device list independently of settings")
+	}
+	f := url.Values{"action": {"route"}, "host": {cfg.host}, "device": {usbA}, "inventory": {before.Inventory}}
+	p.configure(f)
+	if p.problem == "" || p.saved.Device != "" {
+		t.Fatal("old selection accepted the new speaker")
+	}
+	f.Set("inventory", after.Inventory)
+	p.configure(f)
+	if p.problem != "" || p.saved.Output != "USB · Second" || p.saved.Enabled {
+		t.Fatal("new selection did not commit or started reception")
+	}
+}
+
+func TestPortOnlyReplacementAndNonRegularPreferences(t *testing.T) {
+	orig := preferences{Device: usbA, Output: "USB · DAC", Ports: map[string]string{usbA: "3-1"}}
+	moved := orig
+	moved.Ports = map[string]string{usbA: "3-2"}
+	if orig.sameEndpoints(moved) {
+		t.Fatal("same ALSA card on a different port")
+	}
+	cfg := multiConfig(t)
+	p := &panel{cfg: cfg}
+	file := filepath.Join(cfg.data, "old.json")
+	if err := persist(file, preferences{Host: cfg.host, Device: usbA, Output: "USB · DAC"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(file, p.settingsFile()); err != nil {
+		t.Fatal(err)
+	}
+	p.load()
+	if p.problem == "" || p.saved.Device != "" {
+		t.Fatal("linked settings used")
+	}
+}
+
+// The replacement inherits neither a high gain nor an implicit selection.
+// Changing a different route, the interface, or the inventory invalidates it.
+func TestPinnedReplacementNeedsCurrentInventory(t *testing.T) {
+	cfg := multiConfig(t)
+	network := "Ethernet"
+	second := "USB · Second (hw:3,0)"
+	inputs := func(c setup) ([]choice, []choice) {
+		return []choice{{cfg.host, network, true}}, []choice{{usbA, "USB · First (hw:2,0)", true}, {usbB, second, false}, {analog, "3.5 mm (hw:0,0)", false}}
+	}
+	p := &panel{cfg: cfg, parent: t.Context(), inputs: inputs, start: startStack}
+	defer p.stop()
+	h, d := inputs(cfg)
+	p.saved = preferenceFor(cfg, h, d)
+	p.saved.Volumes = map[string]speakerVolume{usbA: {Level: 52}, usbB: {Level: 90}, analog: {Level: 61, Muted: true}}
+	old, err := p.launch(cfg, p.saved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.stack = old
+	f := url.Values{"action": {"assign"}, "airplay_output": {usbB}, "dlna_output": {analog}, "miplay_output": {""}}
+	second = "USB · Other (hw:3,0)"
+	model := p.snapshot()
+	if !model.Replaced["airplay"] || model.Replaced["dlna"] {
+		t.Fatal("wrong changed route")
+	}
+	expectRejected := func() {
+		t.Helper()
+		p.configure(f)
+		if p.problem == "" || p.stack != old || p.saved.volume(usbB).Level != 90 || p.saved.RouteLabels.AirPlay != "USB · Second" {
+			t.Fatal("replacement accepted unintentionally")
+		}
+	}
+	f.Set("airplay_confirm", "1")
+	expectRejected()
+	f.Set("inventory", model.Inventory)
+	f.Del("airplay_confirm")
+	f.Set("dlna_confirm", "1")
+	expectRejected()
+	second = "USB · Latest (hw:3,0)"
+	f.Set("airplay_confirm", "1")
+	expectRejected()
+	f.Set("inventory", p.snapshot().Inventory)
+	p.configure(f)
+	if p.problem != "" || p.stack == nil || p.stack == old || p.snapshot().Replaced["airplay"] {
+		t.Fatal("could not reselect the replacement", p.problem)
+	}
+	if p.stack.busFor(usbB).volume.Load() != defaultOutputVolume || p.stack.busFor(usbA).volume.Load() != 52 || p.stack.busFor(analog).volume.Load() != 0 {
+		t.Fatal("wrong level after replacement")
+	}
+	network = "Different LAN"
+	model = p.snapshot()
+	if model.HostName != "" || model.Inputs[0].Selected {
+		t.Fatal("replacement network selected automatically")
+	}
+	f.Set("inventory", model.Inventory)
+	p.configure(f)
+	if p.saved.Network == network || p.problem == "" {
+		t.Fatal("unrelated edit accepted changed network")
 	}
 }

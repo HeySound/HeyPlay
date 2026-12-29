@@ -387,7 +387,7 @@ func TestPanelSettingsAndState(t *testing.T) {
 		w := request("/state", "42", nil, 200)
 		var fields map[string]string
 		if !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") ||
-			json.Unmarshal(w.Body.Bytes(), &fields) != nil || len(fields) != 3 ||
+			json.Unmarshal(w.Body.Bytes(), &fields) != nil || len(fields) != 5 || fields["inventory"] == "" ||
 			fields["revision"] == "" || strings.Contains(w.Body.String(), "fixture.invalid") ||
 			strings.Contains(w.Body.String(), p.csrf) || strings.Contains(w.Body.String(), host) {
 			t.Fatal("unexpected state response")
@@ -479,11 +479,11 @@ func TestPanelSettingsAndState(t *testing.T) {
 	b := p.stack.bus
 	b.source = b.begin(t.Context(), "DLNA")
 	before := state()
-	if before["active"] != "DLNA" || before["problem"] != "" {
+	if before["active"] != "DLNA" || before["playing"] != "dlna" || before["problem"] != "" {
 		t.Fatal("missing current protocol")
 	}
 	b.lastError = true
-	if now := state(); now["active"] != "" || now["problem"] == "" || now["revision"] != before["revision"] {
+	if now := state(); now["active"] != "" || now["playing"] != "" || now["problem"] == "" || now["revision"] != before["revision"] {
 		t.Fatal("output failure leaked into protocol name or invalidated settings")
 	}
 	f.Set("device", dev)

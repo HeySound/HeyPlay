@@ -1,8 +1,8 @@
-# HeyPlay 1.3.1 · 飞牛本地打包
+# HeyPlay 1.3.2 · 飞牛本地打包
 
-飞牛应用中心显示 `1.3.1`。社区版启动脚本以 root 准备应用目录和 NQPTP 时钟权限。接收服务降权为 heyplay 用户。应用商店检查会报告 `privilege.root`。本版不提交商店。
+适用于飞牛 fnOS 1.1.3100 及以上。应用版本为 `1.3.2`。社区版启动脚本以 root 准备应用目录和 NQPTP 时钟权限。接收服务降权为 heyplay 用户。应用商店检查会报告 `privilege.root`。本版不提交商店。
 
-按 **NAS 的处理器** 在 [1.3.1 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.1) 选择一个工程。Intel 或 AMD 选 x86_64，64 位 ARM 选 arm64。ARM64 工程尚未在飞牛真机上验证，不适用于 32 位 ARM。
+按 **NAS 的处理器** 选择一个同版本工程。Intel 或 AMD 选 x86_64，64 位 ARM 选 arm64。ARM64 工程尚未在飞牛真机上验证，不适用于 32 位 ARM。
 
 两个工程均含预编译的接收器和音频库。只需在 macOS 或 Linux 上用 Python 3.8+ 和 fnpack 生成 FPK，无须另下源码。开发机和 NAS 可以使用不同架构。
 
@@ -12,7 +12,7 @@
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.3.1-${arch}-fnpack-project"
+project="HeyPlay-1.3.2-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 
@@ -59,10 +59,10 @@ fnpack cert status
 
 `heyplay/` 是待打包工程，包含 `manifest`、`cmd/`、`config/`、`wizard/`、图标和 `app/`。打包脚本只将校验通过的清单文件复制到临时目录，不修改源工程。工程有改动时应自行复核，使用官方工具重新打包。
 
-接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。对应源码及补充构建资料见 [sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.3.1)。重新编译请看[构建说明](https://github.com/HeySound/HeyPlay/blob/v1.3.1/BUILD.md)。
+接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。对应源码及补充构建资料见 [sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.3.2)。重新编译请看[构建说明](https://github.com/HeySound/HeyPlay/blob/v1.3.2/BUILD.md)。
 
 ## 小爱音箱组合（实验性）
 
-升级后仍按原来的输出播放，组合默认关闭。先指定本地声卡与网卡，启用 AirPlay 2。在「小爱音箱组合」中搜索、选择并应用，再从 iPhone 投送到 HeyPlay。需要 HomePod 时也在苹果设备上勾选它。请先调低音箱音量。查看[设置和校准](https://github.com/HeySound/HeyPlay/blob/v1.3.1/docs/airplay2-group.md)。实体多音箱同步效果待实测。
+升级后仍按原来的输出播放，组合默认关闭。先指定本地声卡与网卡，启用 AirPlay 2。在「小爱音箱组合」中搜索、选择并应用，再从 iPhone 投送到 HeyPlay。需要 HomePod 时也在苹果设备上勾选它。请先调低音箱音量。查看[设置和校准](https://github.com/HeySound/HeyPlay/blob/v1.3.2/docs/airplay2-group.md)。实体多音箱同步效果待实测。
 
 工程内独立的 HeyPlay Group 采用 AGPL-3.0-only。对应源码和依赖见 `heyplay/app/runtime/licenses/HeyPlay-Group-source.tar.gz`，许可证见同目录的 `Group-AGPL.txt`。

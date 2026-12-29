@@ -6,10 +6,12 @@ src=${1:?Pass a local miair-plus git checkout containing v2.2.0}
 mode=${2:-patched}
 out=heyplay-lab-linux-amd64
 pcm_lab=false
+build_arm=false
 if [[ "$mode" == pcm-input ]]; then
   pcm_lab=true
   mode=receiver-x86
-elif [[ "$mode" == app-x86 ]]; then
+elif [[ "$mode" == app-x86 || "$mode" == app-both ]]; then
+  if [[ "$mode" == app-both ]]; then build_arm=true; fi
   out=heyplay-receiver-linux-amd64
   mode=receiver-x86
 fi
@@ -90,6 +92,10 @@ if [[ "$mode" == build || "$mode" == prototype || "$mode" == receiver-x86 ]]; th
     go mod vendor
     GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -mod=vendor -trimpath -buildvcs=false -ldflags="-s -w" -o "$dest/$out" ./receiver
     file "$dest/$out"
+    if [[ "$build_arm" == true ]]; then
+      GOOS=linux GOARCH=arm64 GOARM64=v8.0 CGO_ENABLED=0 go build -mod=vendor -trimpath -buildvcs=false -ldflags="-s -w" -o "$dest/heyplay-receiver-linux-arm64" ./receiver
+      file "$dest/heyplay-receiver-linux-arm64"
+    fi
     exit 0
   fi
   if [[ "$mode" == prototype ]]; then
