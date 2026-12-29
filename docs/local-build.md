@@ -52,17 +52,17 @@ fnpack cert status
 - 以管理员身份打开 HeyPlay，选中已连接的 USB 音箱或 3.5 mm 模拟输出，以及和手机同网的网卡。仅在可信局域网开启服务。应用用独立包用户运行，加入 `audio` 组以访问声卡。
 - 在「播放诊断」中确认输出和网卡。服务开启且空闲时可点「静音检查输出」。这会写入 150 毫秒全零数据，只检查播放组件能否完成写入并正常退出。首次失败可稍等再试，反复失败请检查连接、权限和设备占用。
 - 手机可用 AirPlay 2、AirPlay 1、DLNA 或实验性小米妙播测试。先调低实体音箱音量，再确认发现、播放、暂停、切换和停止。在状态卡下拖动音量滑杆，点喇叭图标可静音和恢复。AirPlay 2 时钟不可用时会自动切到 AirPlay 1。蓝牙接收仍处于检测阶段。
-- 验证升级前先记录已有网卡、音箱和自动恢复设置。升级会短暂中断接收。若网卡或设备发生变化，请重新选择。
+- 验证升级前先记录已有网卡、音箱和自动恢复设置。升级会短暂中断接收。若网卡或设备发生变化，请重新选择。可识别的新输出默认 30%，换音箱前仍请先调低音量。
 - 找不到 fnpack 时检查工具路径和可执行权限。文件校验失败时，解压到新的空目录。重复构建时先移走 `out/` 里的同名文件，脚本不会覆盖旧包。
 
 ## 工程与源码
 
 `heyplay/` 是待打包工程，包含 `manifest`、`cmd/`、`config/`、`wizard/`、图标和 `app/`。打包脚本只将校验通过的清单文件复制到临时目录，不修改源工程。工程有改动时应自行复核，使用官方工具重新打包。
 
-接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。对应源码及补充构建资料见 [sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.3.2)。重新编译请看[构建说明](https://github.com/HeySound/HeyPlay/blob/v1.3.2/BUILD.md)。
+接收器基于 MiAir Plus v2.2.0，适用 GNU GPL v3。许可见 `heyplay/app/COPYING`、`THIRD-PARTY-GO.txt`、`heyplay/app/LICENSE.*` 和 `heyplay/app/runtime/licenses/`。已发行版本的补充资料位于 [sources 分支](https://github.com/HeySound/HeyPlay/tree/sources)，请按版本选择对应目录。开发中的版本请使用与工程配套的源码和构建说明。
 
 ## 小爱音箱组合（实验性）
 
-升级后仍按原来的输出播放，组合默认关闭。先指定本地声卡与网卡，启用 AirPlay 2。在「小爱音箱组合」中搜索、选择并应用，再从 iPhone 投送到 HeyPlay。需要 HomePod 时也在苹果设备上勾选它。请先调低音箱音量。查看[设置和校准](https://github.com/HeySound/HeyPlay/blob/v1.3.2/docs/airplay2-group.md)。实体多音箱同步效果待实测。
+升级后仍按原来的输出播放，组合默认关闭。先指定本地声卡与网卡，启用 AirPlay 2。在「小爱音箱组合」中搜索、选择并应用，再从 iPhone 投送到 HeyPlay。需要 HomePod 时也在苹果设备上勾选它。请先调低音箱音量。查看[设置和校准](https://github.com/HeySound/HeyPlay/blob/main/docs/airplay2-group.md)。实体多音箱同步效果待实测。
 
 工程内独立的 HeyPlay Group 采用 AGPL-3.0-only。对应源码和依赖见 `heyplay/app/runtime/licenses/HeyPlay-Group-source.tar.gz`，许可证见同目录的 `Group-AGPL.txt`。

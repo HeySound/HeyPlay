@@ -6,6 +6,8 @@
 
 <p align="center"><a href="#video"><img src="docs/media/HeyPlay-poster.jpg" width="560" alt="Watch HeyPlay cast music from a phone and adjust speaker volume"></a></p>
 
+This branch contains the **1.3.2 maintenance candidate**. [Preview the mobile panel](docs/interface.md#132-维护预览) or [see the test coverage](docs/development.md#heyplay-132). Downloads below are for 1.3.1.
+
 ## Install HeyPlay 1.3.1
 
 **fnOS App Center**　Version 1.3.1 is under review and is not publicly listed yet. Use fnOS 1.1.3100 or later. [Connect the fnOS mobile app](https://help.fnnas.com/articles/v1/start/install-app)

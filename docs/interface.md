@@ -4,6 +4,21 @@ HeyPlay 原生适配飞牛 fnOS，无需 Docker。第一次使用时，在飞牛
 
 看到「等待投送」后，用手机的投送列表选择 **HeyPlay**。在面板点「投送指南」可以查看各协议的入口。显示「正在接收音频」表示接收端已有音源，仍需在现场确认音箱出声。
 
+## 1.3.2 维护预览
+
+下图使用本地演示数据。打开「按协议分配」可以让不同协议分别连接不同音箱。多路同时播放时，协议行和音量选择列表会标出正在接收的音源。
+
+<table>
+  <tr><th width="33%">同时接收两路</th><th width="33%">选择要调的音箱</th><th width="33%">飞牛麦克风</th></tr>
+  <tr>
+    <td><img src="images/preview-multi.png" alt="AirPlay 和 DLNA 同时接收，分别输出到 USB 和模拟音箱"></td>
+    <td><img src="images/preview-volume.png" alt="对照协议、输出设备和当前百分比选择要调节的音箱"></td>
+    <td><img src="images/preview-mic.png" alt="飞牛麦克风默认关闭，可选择接在 NAS 上的录音输入"></td>
+  </tr>
+</table>
+
+插拔设备后，面板会更新可选列表。选择框打开或正在拖动音量时，面板会等操作结束再刷新。换音箱后请先核对接线和音量。系统把旧编号分配给另一只可识别的音箱时，需要在「音频输出」或「按协议分配」重新选中它。新音箱起始音量为 30%。同一接口上外观和设备信息都相同的音箱可能无法区分，换线前请先调低音量。
+
 ## 调节音箱音量
 
 - 选好音箱和网卡后，拖动「音箱音量」滑杆，可在 0–100% 之间调节。点左侧扬声器图标或滑到 0 即可静音，再点图标恢复上一次非零音量。
@@ -83,7 +98,7 @@ HeyPlay 原生适配飞牛 fnOS，无需 Docker。第一次使用时，在飞牛
 
 [应用入口配置](../packaging/receiver/app/ui/config)沿用桌面端的飞牛网关和管理员校验，无须在 NAS 另开管理端口。按照[飞牛 WebUI 容器规范](https://developer.fnnas.com/docs/core-concepts/app-entry/)，飞牛 App 1.36.0 及以上支持 `feature.app`。保留原生返回按钮，允许横竖屏和「请求桌面模式」。旧版本忽略这些配置，默认容器内仍按实际宽度排版。
 
-[同一份模板](../lab/miair/panel.html)在宽度不超过 720 CSS 像素时切成单列。保留音箱、波形、状态和启停卡片，移除重复标题，将[应用图标](icons.md)、指南和刷新移至页脚。音箱和网卡使用同一套选择面板，手机底部弹出，桌面居中。不支持对话框的浏览器仍可用系统选择器。适配安全区域、深色外观和减少动态效果偏好。后台页面停止轮询，回到前台再更新。无需字体下载、外部脚本或网络图片。
+[同一份模板](../lab/miair/panel.html)在宽度不超过 720 CSS 像素时切成单列。保留音箱、波形、状态和启停卡片，移除重复标题，将[应用图标](icons.md)、指南和刷新移至页脚。音箱、网卡、音量目标和飞牛麦克风使用同一套选择面板，手机底部弹出，桌面居中。不支持对话框的浏览器仍可用系统选择器。适配安全区域、深色外观和减少动态效果偏好。后台页面停止轮询，回到前台再更新。无需字体下载、外部脚本或网络图片。
 
 手机布局按宽度确定卡片和列表的高度。状态栏收起或展开时，同一宽度下的各行位置保持稳定。触摸会高亮当前行。键盘导航会显示单层焦点框。音频与网络菜单的每项右侧均有圆形标记，选中时显示勾号。
 
@@ -102,9 +117,18 @@ HeyPlay 原生适配飞牛 fnOS，无需 Docker。第一次使用时，在飞牛
 
 ## 本地预览与验证
 
-在仓库根目录运行 `go run scripts/preview-panel.go`，打开 [本机模拟面板](http://127.0.0.1:18763/app/heyplay?state=running)。仅绑定本机回环地址。多个页面共用模拟状态，访问带 `state` 参数的地址会重设状态。可用值是 `idle`、`pending`、`running`、`playing`、`partial`、`no-output`、`multi`、`multi-playing`、`twins` 和 `disconnected`。模拟器不会扫描设备、启动接收器或播放音频。
+在仓库根目录运行 `go run scripts/preview-panel.go`，打开 [本机模拟面板](http://127.0.0.1:18763/app/heyplay?state=running)。仅绑定本机回环地址。多个页面共用模拟状态，访问带 `state` 参数的地址会重设状态。可用值是 `idle`、`pending`、`running`、`playing`、`partial`、`no-output`、`multi`、`multi-playing`、`twins`、`disconnected`、`replaced` 和 `interrupted`。模拟器不会扫描设备、启动接收器或播放音频。
 
 [交互回归脚本](../scripts/check-panel.js)只在回环模拟器上执行。用 Playwright CLI 打开本机预览，在仓库根目录执行 `playwright-cli run-code --filename scripts/check-panel.js`。分别使用 Edge 和 WebKit 的 iPhone 15 模拟环境。用例会重置模拟设置，两个浏览器应依次执行。
+
+同一预览还可依次运行[热插拔与慢请求测试](../scripts/check-refresh.js)和[小爱组合测试](../scripts/check-group.js)。检查会改变模拟数据，限本机预览使用。
+
+```sh
+playwright-cli run-code --filename scripts/check-refresh.js
+playwright-cli run-code --filename scripts/check-group.js
+```
+
+1.3.2 在 Edge 和 WebKit 中各检查 12 个尺寸。另用 WebKit 检查 23 个尺寸下的 6 种状态，正常待机和播放没有横向溢出或页面滚动，出错时保留完整提示，必要时纵向滚动。
 
 0.4.3 和 0.4.4 在 320×500、375×667、390×748、393×751、430×820、1100×596 下检查了所有行的最小点击高度和页面边界。390 像素宽度下将高度从 748 改为 667，主卡、设置行和页脚纵坐标不变。两种浏览器各执行十次设置提交，切换协议、启停、修改网卡和音频输出均未发生整页导航。
 

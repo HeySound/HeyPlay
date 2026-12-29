@@ -6,11 +6,13 @@
 
 <p align="center"><a href="#视频演示"><img src="docs/media/HeyPlay-poster.jpg" width="560" alt="观看 HeyPlay 短片，了解手机投送和音箱音量控制"></a></p>
 
+本分支为 **1.3.2 维护候选**。[预览手机面板](docs/interface.md#132-维护预览) · [查看验证范围](docs/development.md#heyplay-132)。下方下载仍为 1.3.1。
+
 ## 安装 HeyPlay 1.3.1
 
 **飞牛应用中心**　1.3.1 已提交审核，暂未公开上架。请使用 fnOS 1.1.3100 或更高版本。[飞牛 App 连接指南](https://help.fnnas.com/articles/v1/start/install-app)
 
-**GitHub 社区版**　按 NAS 的处理器选择一个工程，[用 fnpack 生成 FPK](docs/local-build.md) 后手动安装。
+**GitHub 社区版**　按 NAS 的处理器选择一个工程，[用 fnpack 生成 FPK](https://github.com/HeySound/HeyPlay/blob/v1.3.1/docs/local-build.md) 后手动安装。
 
 - [HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
 - [HeyPlay-1.3.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-arm64-fnpack-project.tar.gz) · ARM64（实验版，待飞牛真机验证）

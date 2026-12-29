@@ -58,27 +58,36 @@ go run scripts/preview-pairing.go > "$work/HeyPlay.html"
 - [BlueALSA 接收测试](miair/bluealsa_test.go.txt)模拟 D-Bus，使用操作系统管道。19 个场景覆盖新旧采样率字段、授权与配对复核、启动后序号变化、多个手机、错误方向和格式、阻塞读取、音量限制及 DLNA → 蓝牙 → AirPlay 换源。
 - [PCM 实验](miair/pcm_input_test.go.txt)以合成样本和内存输出验证 44.1、48、88.2、96、176.4、192 kHz 的双声道有符号小端 PCM，每个采样率分别测试 16、紧凑 24 和 32 位。输出统一为 44.1 kHz 双声道 16 位。另测空输入、截断、分块、跨协议接管和取消。实验不包含[华为 HiPlay](../docs/hiplay.md) 的无线发现、认证和媒体会话。
 
-### Intel 接收器 1.3.1
+### 构建接收器
 
 见 [AirPlay 2 与切歌](../docs/airplay2.md)、[接收器选择](miair/ap2.go.txt)、[接管补丁](miair/handoff.patch)与[回归用例](miair/handoff_test.go.txt)。
 
-在仓库根目录运行，使用本页开头创建的 `$work` 和上游克隆。另需 GitHub CLI、fnpack 及支持 lavfi、AAC、FLAC、libmp3lame 编码和 FLV 封装的本机 FFmpeg。输出目录须为空或不存在。
+在仓库根目录使用本页开头创建的 `$work` 和上游克隆。另需 GitHub CLI、fnpack 及支持 lavfi、AAC、FLAC、libmp3lame 编码和 FLV 封装的本机 FFmpeg。本分支构建 1.3.2，沿用 1.3.1 的音频运行库。用同一个版本的已发布工程和校验清单还原运行库。输出目录须为空或不存在。
 
 ```sh
 gh release download v1.3.1 --repo HeySound/HeyPlay \
-  --pattern 'HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz' --dir "$work"
+  --pattern 'HeyPlay-1.3.1-*-fnpack-project.tar.gz' --dir "$work"
 git clone --depth 1 --branch sources --single-branch https://github.com/HeySound/HeyPlay.git "$work/sources"
-python3 "$work/sources/1.3.1/runtime/restore.py" x86_64 \
-  "$work/HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz" "$work/intel"
-./lab/miair/run.sh "$work/miair" app-x86
-HEYPLAY_BUILD=debug bash packaging/receiver/build.sh dist/heyplay-receiver-linux-amd64 "$work/intel"
-python3 packaging/receiver/verify.py dist/heyplay-1.3.1-x86-debug.fpk
+./lab/miair/run.sh "$work/miair" app-both
+for arch in amd64 arm64; do
+  case "$arch" in
+    amd64) target=x86_64 ;;
+    arm64) target=arm64 ;;
+  esac
+  python3 "$work/sources/1.3.1/runtime/restore.py" "$target" \
+    "$work/HeyPlay-1.3.1-$target-fnpack-project.tar.gz" "$work/lib-$arch"
+  HEYPLAY_ARCH="$arch" HEYPLAY_BUILD=debug bash packaging/receiver/build.sh \
+    "dist/heyplay-receiver-linux-$arch" "$work/lib-$arch"
+  python3 packaging/receiver/verify.py --arch "$arch"
+done
 ```
+
+只需要 Intel 或 AMD 时，可使用 `app-x86` 并将循环限制为 `amd64`。命令只生成本地调试包。签名包和开发者中心的核验见[构建指南](../BUILD.md#飞牛开发者中心预览包)。
 
 - [运行库准备脚本](miair/runtime.py) 固定校验[上游发行包](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0)的 SHA-256。提取 FFmpeg、Shairport Sync、NQPTP、所需动态库、ALSA 配置和许可资料，静态检查 ELF 依赖。本版还需要 [HeyPlay Group 和 AAC 编码器](../bridge/README.md)。上面的命令会一并校验并恢复。
 - `app-x86` 和 `receiver-x86` 编译相同代码，分别生成接收器和检查工具所需的文件名。面板入口使用[三协议服务](miair/stack.go.txt)、[每个端点的音频处理](miair/audio.go.txt)与[协议分配](miair/routing.go.txt)及[设备适配](miair/audio_hook.go.txt)，不使用旧的命令行双协议播放模式。临时树增加上游 miplay 包。[新补丁](miair/miplay.patch)在写入端失效时取消妙播解码，并在接收器待机时刷新发现记录。
 - [响应式控制面板](../docs/interface.md)可在本机模拟。总开关与单项联动、停用中修改路由、运行中只改自动恢复、切换输出失败、部分协议失效和过期提交均有独立用例。修改界面前执行 `go run scripts/preview-panel.go` 可直接预览。
-- 0.3.1 起的 [DLNA 补丁](miair/music.patch)只在两个 Intel 接收器构建模式启用，配合[本机定位](miair/position.patch)、[本地状态检查](miair/dlna_hook.go.txt)和[流格式适配](miair/music.go.txt)。[应用投放测试](miair/music_test.go.txt)和[定位用例](miair/position_test.go.txt)用合成信号。另在仓库根执行 `go test -race -count=1 ./...` 与 `go vet ./...`，覆盖[纯音频 FLV 提取](../internal/flvaudio)。
+- 0.3.1 起的 [DLNA 补丁](miair/music.patch)用于两个架构的接收器，配合[本机定位](miair/position.patch)、[本地状态检查](miair/dlna_hook.go.txt)和[流格式适配](miair/music.go.txt)。[应用投放测试](miair/music_test.go.txt)和[定位用例](miair/position_test.go.txt)用合成信号。另在仓库根执行 `go test -race -count=1 ./...` 与 `go vet ./...`，覆盖[纯音频 FLV 提取](../internal/flvaudio)。
 - [音量测试](miair/volume_test.go.txt)验证 DLNA 的 SetVolume、GetVolume 和静音，比较三协议处理后的 PCM 采样值，并检查切换、保存和重启时的音量隔离。
 - [试音测试](miair/tone_test.go.txt)检查三脉冲时序、音量上限、静音保护、投送抢占、模拟输入、错误节奏、噪声和输出失败。麦克风采集使用 [purego](https://github.com/ebitengine/purego/tree/v0.11.3) 调用随包提供的 ALSA，校验值见 [microphone.sum](miair/microphone.sum)。仅在管理员选定飞牛输入并点击试音后运行短时采集进程。
 - [多路测试](miair/multistack_test.go.txt)让 AirPlay 回环、合成 FLAC 的 DLNA 播放和妙播 PCM 回调同时写入三个虚拟端点，检查每一路均到达后再放行。另有[旧版设置迁移、分配与恢复](miair/routing_test.go.txt)和[并发静音检查](miair/groupcheck_test.go.txt)，测试不需要真实声卡。

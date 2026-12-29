@@ -238,3 +238,60 @@ printf '\000\100\000\100'
 		t.Fatal("remote sender changed speaker level")
 	}
 }
+
+// Two panels can control the same physical speaker through different
+// protocol names. Changing a volume consumes the shared edit revision once.
+func TestConcurrentPanelGainSingleRevision(t *testing.T) {
+	cfg := multiConfig(t)
+	cfg.routes = routes{}
+	inputs := func(c setup) ([]choice, []choice) {
+		return []choice{{c.host, "Ethernet", true}}, []choice{{c.device, "USB · Shared (hw:2,0)", true}}
+	}
+	p := &panel{cfg: cfg, parent: t.Context(), csrf: "lab", inputs: inputs}
+	h, d := inputs(cfg)
+	p.saved = preferenceFor(cfg, h, d)
+	initial := p.snapshot()
+	type result struct{ level, code int }
+	start := make(chan struct{})
+	const clients = 6
+	results := make(chan result, clients)
+	for i := 0; i < clients; i++ {
+		go func(i int) {
+			level := 41 + i
+			f := url.Values{"action": {"volume"}, "protocol": {protocolKeys[i%len(protocolKeys)]}, "value": {fmt.Sprint(level)}, "csrf": {"lab"}, "rev": {initial.Revision}}
+			r := httptest.NewRequest(http.MethodPost, prefix+"/control", strings.NewReader(f.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			r.Header.Set("X-Trim-Isadmin", "true")
+			r.Header.Set("X-Trim-Userid", "42")
+			w := httptest.NewRecorder()
+			<-start
+			p.ServeHTTP(w, r)
+			results <- result{level, w.Code}
+		}(i)
+	}
+	close(start)
+	winner, conflicts := 0, 0
+	for i := 0; i < clients; i++ {
+		r := <-results
+		switch r.code {
+		case http.StatusOK:
+			winner = r.level
+		case http.StatusConflict:
+			conflicts++
+		default:
+			t.Errorf("volume status %d", r.code)
+		}
+	}
+	if winner == 0 || conflicts != clients-1 {
+		t.Fatalf("winner=%d conflicts=%d", winner, conflicts)
+	}
+	after := p.snapshot()
+	if after.Inventory != initial.Inventory || after.Revision == initial.Revision || len(after.Volumes) != 1 || after.Volumes[0].Level != winner {
+		t.Fatal("shared speaker or panel revision does not match the accepted edit")
+	}
+	restored := &panel{cfg: cfg}
+	restored.load()
+	if restored.problem != "" || len(restored.saved.Volumes) != 1 || restored.saved.volume(cfg.device).effective() != winner {
+		t.Fatal("a stale write replaced the accepted value on disk")
+	}
+}

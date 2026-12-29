@@ -1,6 +1,6 @@
 # HeyPlay 1.3.1 · 投送与排查
 
-[返回下载页](../README.md) · [本地打包](local-build.md) · [English](#english)
+[返回下载页](../README.md) · [1.3.1 打包指南](https://github.com/HeySound/HeyPlay/blob/v1.3.1/docs/local-build.md) · [English](#english)
 
 ## 开始投送
 

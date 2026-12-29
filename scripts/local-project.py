@@ -197,7 +197,12 @@ def main():
     files = project_files(args.stage, arch)
     stem = f'HeyPlay-{VERIFY["VERSION"]}-{VERIFY["TARGETS"][arch][1]}'
     folder = stem + "-fnpack-project"
-    files["README.md"] = (ROOT / "docs/local-build.md").read_bytes()
+    instructions = (ROOT / "docs/local-build.md").read_text(encoding="utf-8")
+    version = VERIFY["VERSION"]
+    VERIFY["check"](instructions.startswith(f"# HeyPlay {version} ·") and
+                    f'project="HeyPlay-{version}-${{arch}}-fnpack-project"' in instructions,
+                    "packaging guide version differs from manifest")
+    files["README.md"] = instructions.encode()
     if args.notices.is_symlink() or not args.notices.is_file() or args.notices.name != NOTICE:
         parser.error("expected a regular " + NOTICE)
     files[NOTICE] = args.notices.read_bytes()
