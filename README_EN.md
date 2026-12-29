@@ -6,18 +6,18 @@
 
 <p align="center"><a href="#video"><img src="docs/media/HeyPlay-poster.jpg" width="560" alt="Watch HeyPlay cast music from a phone and adjust speaker volume"></a></p>
 
-This branch contains the **1.3.2 maintenance candidate**. [Preview the mobile panel](docs/interface.md#132-维护预览) or [see the test coverage](docs/development.md#heyplay-132). Downloads below are for 1.3.1.
+**1.3.2**　When you confirm a newly detected USB speaker, its volume starts at 30%. The panel checks your current settings after reconnecting. [Release notes](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.2)
 
-## Install HeyPlay 1.3.1
+## Install HeyPlay 1.3.2
 
-**fnOS App Center**　Version 1.3.1 is under review and is not publicly listed yet. Use fnOS 1.1.3100 or later. [Connect the fnOS mobile app](https://help.fnnas.com/articles/v1/start/install-app)
+**fnOS App Center**　Version 1.3.2 is under review and is not publicly listed yet. Use fnOS 1.1.3100 or later. [Connect the fnOS mobile app](https://help.fnnas.com/articles/v1/start/install-app)
 
 **GitHub community edition**　Choose one project for your NAS and [build the FPK with fnpack](docs/listening.md#local-packaging) for manual installation.
 
-- [HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-x86_64-fnpack-project.tar.gz) · Intel / AMD
-- [HeyPlay-1.3.1-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.1/HeyPlay-1.3.1-arm64-fnpack-project.tar.gz) · ARM64 (experimental, pending tests on fnOS hardware)
+- [HeyPlay-1.3.2-x86_64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.2/HeyPlay-1.3.2-x86_64-fnpack-project.tar.gz) · Intel / AMD
+- [HeyPlay-1.3.2-arm64-fnpack-project.tar.gz](https://github.com/HeySound/HeyPlay/releases/download/v1.3.2/HeyPlay-1.3.2-arm64-fnpack-project.tar.gz) · ARM64 (experimental, pending tests on fnOS hardware)
 
-The community edition uses root to prepare the clock helper. Network services run under the app account. The App Center build runs with standard app permissions and normally falls back to AirPlay 1 if clock ports are unavailable. [Build differences](BUILD.md#飞牛开发者中心预览包)
+The community edition uses root to prepare the clock helper. Network services run under the app account. The App Center build runs with standard app permissions and normally falls back to AirPlay 1 if clock ports are unavailable. [Build differences](BUILD.md#飞牛开发者中心送审包)
 
 **[Xiaomi speaker groups](docs/airplay2-group.md) (experimental).** Pick up to six compatible MiPlay speakers in HeyPlay, then stream to HeyPlay over AirPlay 2. To include a HomePod, select it on your Apple device as well. Groups are off by default. Acoustic sync across brands still needs hardware testing.
 
@@ -30,10 +30,10 @@ https://github.com/user-attachments/assets/5877c18a-007a-456b-98a6-0c84c3825a86
 ## Screenshots
 
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/phone-dark.png">
-  <source media="(max-width: 600px)" srcset="docs/images/phone-light.png">
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/mobile-dark.png">
+  <source media="(max-width: 600px)" srcset="docs/images/mobile-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-dark.png">
-  <img src="docs/images/desktop-light.png" alt="HeyPlay on fnOS with all three receivers listening and USB speakers selected" width="100%">
+  <img src="docs/images/desktop-light.png" alt="AirPlay and DLNA playing through separate speakers on fnOS while Xiaomi MiPlay is on standby" width="100%">
 </picture>
 
 <table>
@@ -45,7 +45,7 @@ https://github.com/user-attachments/assets/5877c18a-007a-456b-98a6-0c84c3825a86
   </tr>
 </table>
 
-Screenshots show the 1.3.1 interface with sample devices.
+Screenshots show the 1.3.2 interface with sample devices.
 
 ## Start listening
 

@@ -62,11 +62,11 @@ go run scripts/preview-pairing.go > "$work/HeyPlay.html"
 
 见 [AirPlay 2 与切歌](../docs/airplay2.md)、[接收器选择](miair/ap2.go.txt)、[接管补丁](miair/handoff.patch)与[回归用例](miair/handoff_test.go.txt)。
 
-在仓库根目录使用本页开头创建的 `$work` 和上游克隆。另需 GitHub CLI、fnpack 及支持 lavfi、AAC、FLAC、libmp3lame 编码和 FLV 封装的本机 FFmpeg。本分支构建 1.3.2，沿用 1.3.1 的音频运行库。用同一个版本的已发布工程和校验清单还原运行库。输出目录须为空或不存在。
+在仓库根目录使用本页开头创建的 `$work` 和上游克隆。另需 GitHub CLI、fnpack 及支持 lavfi、AAC、FLAC、libmp3lame 编码和 FLV 封装的本机 FFmpeg。1.3.2 的音频运行库与前一版相同。用同一个版本的已发布工程和校验清单还原运行库。输出目录须为空或不存在。
 
 ```sh
-gh release download v1.3.1 --repo HeySound/HeyPlay \
-  --pattern 'HeyPlay-1.3.1-*-fnpack-project.tar.gz' --dir "$work"
+gh release download v1.3.2 --repo HeySound/HeyPlay \
+  --pattern 'HeyPlay-1.3.2-*-fnpack-project.tar.gz' --dir "$work"
 git clone --depth 1 --branch sources --single-branch https://github.com/HeySound/HeyPlay.git "$work/sources"
 ./lab/miair/run.sh "$work/miair" app-both
 for arch in amd64 arm64; do
@@ -74,15 +74,15 @@ for arch in amd64 arm64; do
     amd64) target=x86_64 ;;
     arm64) target=arm64 ;;
   esac
-  python3 "$work/sources/1.3.1/runtime/restore.py" "$target" \
-    "$work/HeyPlay-1.3.1-$target-fnpack-project.tar.gz" "$work/lib-$arch"
+  python3 "$work/sources/1.3.2/runtime/restore.py" "$target" \
+    "$work/HeyPlay-1.3.2-$target-fnpack-project.tar.gz" "$work/lib-$arch"
   HEYPLAY_ARCH="$arch" HEYPLAY_BUILD=debug bash packaging/receiver/build.sh \
     "dist/heyplay-receiver-linux-$arch" "$work/lib-$arch"
   python3 packaging/receiver/verify.py --arch "$arch"
 done
 ```
 
-只需要 Intel 或 AMD 时，可使用 `app-x86` 并将循环限制为 `amd64`。命令只生成本地调试包。签名包和开发者中心的核验见[构建指南](../BUILD.md#飞牛开发者中心预览包)。
+只需要 Intel 或 AMD 时，可使用 `app-x86` 并将循环限制为 `amd64`。命令只生成本地调试包。签名包和开发者中心的核验见[构建指南](../BUILD.md#飞牛开发者中心送审包)。
 
 - [运行库准备脚本](miair/runtime.py) 固定校验[上游发行包](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0)的 SHA-256。提取 FFmpeg、Shairport Sync、NQPTP、所需动态库、ALSA 配置和许可资料，静态检查 ELF 依赖。本版还需要 [HeyPlay Group 和 AAC 编码器](../bridge/README.md)。上面的命令会一并校验并恢复。
 - `app-x86` 和 `receiver-x86` 编译相同代码，分别生成接收器和检查工具所需的文件名。面板入口使用[三协议服务](miair/stack.go.txt)、[每个端点的音频处理](miair/audio.go.txt)与[协议分配](miair/routing.go.txt)及[设备适配](miair/audio_hook.go.txt)，不使用旧的命令行双协议播放模式。临时树增加上游 miplay 包。[新补丁](miair/miplay.patch)在写入端失效时取消妙播解码，并在接收器待机时刷新发现记录。
@@ -93,7 +93,7 @@ done
 - [多路测试](miair/multistack_test.go.txt)让 AirPlay 回环、合成 FLAC 的 DLNA 播放和妙播 PCM 回调同时写入三个虚拟端点，检查每一路均到达后再放行。另有[旧版设置迁移、分配与恢复](miair/routing_test.go.txt)和[并发静音检查](miair/groupcheck_test.go.txt)，测试不需要真实声卡。
 - [接收器测试](miair/receiver_test.go.txt)用竞态检测重复三轮，覆盖管理授权、表单校验、启停与端口释放、端口冲突下其他协议继续工作、模拟音量和会话交接。另测上游发现报文和[妙播解码](miair/mi_bridge_test.go.txt)，后者把合成脉冲编码成 AAC 后从解码器标准输入送入，检查非零 PCM、失去写入权后及时释放。没有模拟完整手机连接。
 - `-mode check-all` 仅回环，禁用组播和声卡，检查三种监听能同时启动，以及 AirPlay 1 与 DLNA 的控制响应。部署状态见[实机记录](../docs/development.md)。不会在安装时自动执行测试。
-- 本地未签名调试包仅用于内部验证。[1.3.1 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.1)提供两个架构的预编译工程。[sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.3.1)提供对应源码、依赖、许可和构建脚本。要复现发行运行时，请按该目录中的 `runtime/README.md` 操作。本版 root 启动脚本不符合商店上架要求。
+- 本地未签名调试包仅用于内部验证。[1.3.2 发布页](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.2)提供两个架构的预编译工程。[sources 分支](https://github.com/HeySound/HeyPlay/tree/sources/1.3.2)提供对应源码、依赖、许可和构建脚本。要复现发行运行时，请按该目录中的 `runtime/README.md` 操作。本版 root 启动脚本不符合商店上架要求。
 
 ## FusionPlay 1.7.18
 

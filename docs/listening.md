@@ -1,6 +1,6 @@
-# HeyPlay 1.3.1 · 投送与排查
+# HeyPlay 1.3.2 · 投送与排查
 
-[返回下载页](../README.md) · [1.3.1 打包指南](https://github.com/HeySound/HeyPlay/blob/v1.3.1/docs/local-build.md) · [English](#english)
+[返回下载页](../README.md) · [1.3.2 打包指南](local-build.md) · [English](#english)
 
 ## 开始投送
 
@@ -33,7 +33,7 @@
 
 **飞牛 App 提示网页无法打开？** 先用同一账号打开另一个飞牛应用。若也报 `ERR_CONNECTION_CLOSED`，请检查手机代理或 VPN 对 NAS 地址的分流规则。若只有 HeyPlay 打不开，确认应用正在运行，并用管理员账号从飞牛桌面重试。[飞牛连接指南](https://help.fnnas.com/articles/v1/start/install-app)
 
-**更换 USB 音箱时要注意什么？** 在 1.3.1 中，替换的音箱如果复用同一个设备标识，播放通道可能保留之前的音量。请先停止服务，再换音箱、重新选择输出，调低音量后再开启。
+**更换 USB 音箱时要注意什么？** 换线前先调低实体音箱音量。HeyPlay 检测到不同设备时，请重新选择输出，新音箱从 30% 开始。同型号设备接在同一接口且系统标识相同时，可能无法区分。播放前请核对音量。
 
 **手机搜不到 HeyPlay？** 检查手机的本地网络权限、所选网卡和路由器的访客隔离与组播设置。若只缺一种协议，检查对应开关和端口占用提示。
 
@@ -57,13 +57,13 @@
 
 ### Local packaging
 
-The community release uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.3.1`.
+The community release uses a privileged setup step for NQPTP. Network listeners run as the app user. The fnOS package version is `1.3.2`.
 
-Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.1). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
+Choose the **x86** (Intel or AMD) or **ARM64** (experimental) project on the [release page](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.2). Use Python 3.8+ and the official [fnpack tool](https://developer.fnnas.com/docs/cli/fnpack/). Set `arch=arm64` for 64-bit ARM. On Linux, replace `shasum -a 256` with `sha256sum`.
 
 ```sh
 arch=x86_64
-project="HeyPlay-1.3.1-${arch}-fnpack-project"
+project="HeyPlay-1.3.2-${arch}-fnpack-project"
 shasum -a 256 "$project.tar.gz"
 ```
 
@@ -91,7 +91,7 @@ Enable 自动恢复 to restore the previous settings when the app restarts. A ma
 
 **The panel does not open in the fnOS app.** Try another fnOS app with the same account. If both show `ERR_CONNECTION_CLOSED`, check your mobile proxy or VPN routing for the NAS address. If only HeyPlay fails, check that it is running and open it from the fnOS desktop as an administrator. [fnOS connection guide](https://help.fnnas.com/articles/v1/start/install-app)
 
-**Switching USB speakers.** In 1.3.1, a replacement with the same device ID may retain the previous output level. Stop reception before swapping speakers, select the new output, lower the volume and restart reception.
+**Switching USB speakers.** Turn down the speaker before swapping cables. When HeyPlay detects a different device, select it again. The new output starts at 30%. Two speakers of the same model may share a system identifier on the same port. Check the volume before playing.
 
 **HeyPlay is missing from the device list.** Check local network permissions, the NAS interface, guest network isolation and multicast settings. If one protocol is missing, check its switch and look for port conflicts.
 

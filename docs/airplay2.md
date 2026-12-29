@@ -1,6 +1,6 @@
 # AirPlay 2 与连续切歌
 
-飞牛应用中心版本为 `1.3.1`，对应 [GitHub 社区版](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.1)。[1.1.2 旧版](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2)仍可下载。
+提交飞牛应用中心审核的版本为 `1.3.2`，对应 [GitHub 社区版](https://github.com/HeySound/HeyPlay/releases/tag/v1.3.2)。[1.1.2 旧版](https://github.com/HeySound/HeyPlay/releases/tag/v1.1.2)仍可下载。
 
 ## 怎么看当前模式
 
@@ -43,6 +43,6 @@
 
 ## 运行条件与权限
 
-原生组件使用 [Shairport Sync](https://github.com/mikebrady/shairport-sync/tree/ae361563cc0b67bd123899e6a12f13eaa5ce00b0) 和 [NQPTP 1.2.9](https://github.com/mikebrady/nqptp/tree/1.2.9)。它们来自 [MiAir Plus 2.2.0](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0) 的固定运行库。见[源码及校验清单](https://github.com/HeySound/HeyPlay/tree/sources/1.3.1/runtime)。AirPlay 2 使用 TCP 17002、PTP UDP 319/320、回环 UDP 9000、动态会话端口和 Avahi。请勿向公网转发。
+原生组件使用 [Shairport Sync](https://github.com/mikebrady/shairport-sync/tree/ae361563cc0b67bd123899e6a12f13eaa5ce00b0) 和 [NQPTP 1.2.9](https://github.com/mikebrady/nqptp/tree/1.2.9)。它们来自 [MiAir Plus 2.2.0](https://github.com/BearHero520/miair-plus/releases/tag/v2.2.0) 的固定运行库。见[源码及校验清单](https://github.com/HeySound/HeyPlay/tree/sources/1.3.2/runtime)。AirPlay 2 使用 TCP 17002、PTP UDP 319/320、回环 UDP 9000、动态会话端口和 Avahi。请勿向公网转发。
 
 依据[飞牛应用权限说明](https://developer.fnnas.com/docs/core-concepts/privilege)，社区版在启动时准备目录和时钟权限。按层校正应用根目录、`runtime`、`runtime/bin` 的属主与写权限，不递归改动其他目录。升级时若私有配置属主发生变化，启动脚本会为接收设置、妙播设备标识、AirPlay 2 运行配置和启动锁恢复包用户访问。只处理指定目录中的普通单链接文件，跳过符号链接。仅对通过摘要与文件属性检查的 NQPTP 独立副本设置 `CAP_NET_BIND_SERVICE`。随后降权为 heyplay 用户，接收进程和面板均以包用户运行，沿用 audio 附加组。不会安装系统服务或停止其他接收器。启动脚本声明 `run-as=root`，商店检查会提示 `privilege.root`，此版供社区本地打包使用。
